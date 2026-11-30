@@ -1269,6 +1269,11 @@
       if (navigator.onLine) syncData();
     }
   })();
+  if ('serviceWorker' in navigator) {
+    window.addEventListener('load', () => {
+      navigator.serviceWorker.register('/Cristinipem/sw.js').catch(() => {});
+    });
+  }
 </script>
 </body>
 </html>
