@@ -1,1 +1,8 @@
-
+[{
+      "relation": ["delegate_permission/common.handle_all_urls"],
+      "target": {
+        "namespace": "android_app",
+        "package_name": "io.github.innaiortsam.twa",
+        "sha256_cert_fingerprints": ["FD:D7:D9:51:4B:4F:6D:2B:94:76:0C:9B:C1:94:12:E9:C4:4A:97:FA:08:FA:91:44:12:BE:BD:88:9B:78:63:0F"]
+      }
+    }]
