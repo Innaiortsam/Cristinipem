@@ -1,16 +1,34 @@
 {
+  "id": "/Cristinipem/ufficio.html",
   "name": "Cristini P&M · Gestionale Ufficio",
   "short_name": "Cristini Ufficio",
+  "description": "Console gestionale ufficio per presenze mensili, rapporti giornalieri, cantieri e richieste assenze Cristini P&M Impianti Tecnologici S.r.l.",
   "start_url": "/Cristinipem/ufficio.html",
   "scope": "/Cristinipem/",
   "display": "standalone",
+  "display_override": ["standalone"],
+  "orientation": "any",
+  "lang": "it",
+  "dir": "ltr",
+  "categories": ["business", "productivity"],
+  "prefer_related_applications": false,
+  "launch_handler": {
+    "client_mode": "focus-existing"
+  },
   "background_color": "#1B1F24",
   "theme_color": "#0095D9",
   "icons": [
     {
+      "src": "icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
       "src": "icon-512.png",
       "sizes": "512x512",
-      "type": "image/png"
+      "type": "image/png",
+      "purpose": "any maskable"
     }
   ]
 }
