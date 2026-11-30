@@ -6,10 +6,15 @@
   "start_url": "/Cristinipem/index.html",
   "scope": "/Cristinipem/",
   "display": "standalone",
+  "display_override": ["standalone"],
   "orientation": "portrait",
   "lang": "it",
   "dir": "ltr",
   "categories": ["business", "productivity"],
+  "prefer_related_applications": false,
+  "launch_handler": {
+    "client_mode": "focus-existing"
+  },
   "background_color": "#1B1F24",
   "theme_color": "#0095D9",
   "icons": [
