@@ -754,6 +754,11 @@
   loadInit().then(() => {
     if (AUTH && AUTH.nome) startApp();
   });
+  if ('serviceWorker' in navigator) {
+    window.addEventListener('load', () => {
+      navigator.serviceWorker.register('/Cristinipem/sw.js').catch(() => {});
+    });
+  }
 </script>
 </body>
 </html>
