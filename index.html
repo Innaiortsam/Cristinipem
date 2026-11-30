@@ -406,7 +406,6 @@
   </div>
 
 <script>
-  // >>> CONFIRA ESTAS DUAS LINHAS <<<
   const API_URL = "https://script.google.com/macros/s/AKfycbwxr1ZivVYCFzTaOZ-6zuGYasel5dmjlh-4LSSC7d6o7ObQPnvZLcMoKjJlEJNnOIBd/exec";
   const ONESIGNAL_APP_ID = "0cce1988-9c6d-49d0-92fa-89de27d103bc";
 
@@ -469,15 +468,20 @@
     populateLoginSelect();
     if (!navigator.onLine) return;
     try {
-      const res = await fetch(`${}?action=init`);
+      const res = await fetch(`${API_URL}?action=init`);
       const json = await res.json();
       if (json.operai) {
         INIT_DATA = json;
         localStorage.setItem('cristiniInit', JSON.stringify(json));
         populateLoginSelect();
         populateAppSelects();
+        document.getElementById('loginErr').textContent = '';
       }
-    } catch (e) {}
+    } catch (e) {
+      if (!INIT_DATA.operai.length) {
+        document.getElementById('loginErr').textContent = 'Errore di connessione al server. Riprova o verifica internet.';
+      }
+    }
   }
 
   function populateLoginSelect() {
@@ -541,7 +545,7 @@
     if (!AUTH || !navigator.onLine) return;
     try {
       await flushOutbox();
-      const res = await fetch(`${}?action=sync&operaio=${encodeURIComponent(AUTH.nome)}&ruolo=${encodeURIComponent(AUTH.ruolo)}`);
+      const res = await fetch(`${API_URL}?action=sync&operaio=${encodeURIComponent(AUTH.nome)}&ruolo=${encodeURIComponent(AUTH.ruolo)}`);
       const json = await res.json();
       SYNC_DATA = json;
       localStorage.setItem('cristiniSync', JSON.stringify(json));
