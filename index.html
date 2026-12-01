@@ -72,7 +72,7 @@
     }
     .card-title {
       font-size: 15px; font-weight: 800; color: var(--charcoal); margin: 0 0 12px;
-      display: flex; align-items: center; justify-content: space-between; gap: 8px;
+      display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap;
     }
 
     .field { margin-bottom: 12px; }
@@ -379,11 +379,17 @@
         <div class="card">
           <div class="card-title">
             <span>📋 Rapporto Giornaliero</span>
-            <button class="btn btn-primary btn-sm" onclick="admSetOggi()">📅 Oggi</button>
+            <div style="display:flex; gap:6px;">
+              <button class="btn btn-primary btn-sm" onclick="admSetOggi()">📅 Oggi</button>
+              <button class="btn btn-outline btn-sm" onclick="admClearRap()">Pulisci</button>
+            </div>
           </div>
           <div class="row-2">
-            <div class="field"><label>Giorno</label><input type="date" id="admRapData" onchange="renderAdminRap()"></div>
-            <div class="field">
+            <div class="field"><label>Dal (o giorno singolo)</label><input type="date" id="admRapDal" onchange="renderAdminRap()"></div>
+            <div class="field"><label>Al (opzionale)</label><input type="date" id="admRapAl" onchange="renderAdminRap()"></div>
+          </div>
+          <div class="row-2">
+            <div class="field" style="margin:0;">
               <label>Gruppo</label>
               <select id="admRapGruppo" onchange="renderAdminRap()">
                 <option value="">Tutti</option>
@@ -392,10 +398,10 @@
                 <option value="Admin">Admin</option>
               </select>
             </div>
-          </div>
-          <div class="field" style="margin:0;">
-            <label>Cerca</label>
-            <input type="text" id="admRapSearch" placeholder="Nome, cantiere, testo..." oninput="renderAdminRap()">
+            <div class="field" style="margin:0;">
+              <label>Cerca</label>
+              <input type="text" id="admRapSearch" placeholder="Nome, cantiere..." oninput="renderAdminRap()">
+            </div>
           </div>
         </div>
         <div id="admRapList"></div>
@@ -601,7 +607,8 @@
       document.getElementById('navOperaio').style.display = 'none';
       document.getElementById('admDashMese').value = ym;
       document.getElementById('admPresMese').value = ym;
-      document.getElementById('admRapData').value = today;
+      document.getElementById('admRapDal').value = today;
+      document.getElementById('admRapAl').value = '';
       switchTab('adm-dash', document.querySelector('#navAdmin .bnav-btn'));
       renderAdminAll();
       syncAdmin();
@@ -688,19 +695,35 @@
   }
 
   function admSetOggi() {
-    document.getElementById('admRapData').value = new Date().toISOString().slice(0, 10);
+    document.getElementById('admRapDal').value = new Date().toISOString().slice(0, 10);
+    document.getElementById('admRapAl').value = '';
+    renderAdminRap();
+  }
+
+  function admClearRap() {
+    document.getElementById('admRapDal').value = '';
+    document.getElementById('admRapAl').value = '';
+    document.getElementById('admRapGruppo').value = '';
+    document.getElementById('admRapSearch').value = '';
     renderAdminRap();
   }
 
   function renderAdminRap() {
-    const data = document.getElementById('admRapData').value;
+    const dal = document.getElementById('admRapDal').value;
+    const al = document.getElementById('admRapAl').value;
     const gruppo = document.getElementById('admRapGruppo').value;
     const q = document.getElementById('admRapSearch').value.trim().toLowerCase();
     const rMap = getRuoloMap();
 
     const rows = (ADMIN_DATA.rapporti || []).filter(r => {
       const ruolo = rMap[String(r.dipendente || '').trim().toLowerCase()] || 'Operaio';
-      if (data && r.data !== data) return false;
+      if (dal && al) {
+        if (r.data < dal || r.data > al) return false;
+      } else if (dal) {
+        if (r.data !== dal) return false;
+      } else if (al) {
+        if (r.data !== al) return false;
+      }
       if (!matchGruppo(ruolo, gruppo)) return false;
       if (q && !(r.dipendente + ' ' + r.cantiere + ' ' + r.descrizione).toLowerCase().includes(q)) return false;
       return true;
