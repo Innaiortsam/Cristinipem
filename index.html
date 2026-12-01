@@ -6,7 +6,7 @@
   <meta name="theme-color" content="#1B1F24">
   <title>Cristini P&M · App</title>
   <link rel="manifest" href="manifest.json">
-  <script src="[https://cdn.onesignal.com/sdks/web/v16/OneSignalSDK.page.js](https://cdn.onesignal.com/sdks/web/v16/OneSignalSDK.page.js)" defer></script>
+  <script src="https://cdn.onesignal.com/sdks/web/v16/OneSignalSDK.page.js" defer></script>
   <style>
     :root {
       --cyan: #0095D9;
@@ -196,7 +196,7 @@
   <div id="loginScreen">
     <div class="login-card">
       <div class="login-logo">
-        <svg viewBox="0 0 340 95" width="235" height="66" xmlns="[http://www.w3.org/2000/svg](http://www.w3.org/2000/svg)">
+        <svg viewBox="0 0 340 95" width="235" height="66" xmlns="http://www.w3.org/2000/svg">
           <polygon points="222,12 332,4 332,12" fill="#0095D9"/>
           <polygon points="222,22 332,15 332,22" fill="#0095D9"/>
           <polygon points="222,32 332,26 332,32" fill="#0095D9"/>
@@ -226,7 +226,7 @@
   <div id="appScreen" style="display:none;">
     <header class="app-header">
       <div class="h-left">
-        <svg viewBox="0 0 340 95" width="112" height="32" xmlns="[http://www.w3.org/2000/svg](http://www.w3.org/2000/svg)" style="flex-shrink:0;">
+        <svg viewBox="0 0 340 95" width="112" height="32" xmlns="http://www.w3.org/2000/svg" style="flex-shrink:0;">
           <polygon points="222,12 332,4 332,12" fill="#0095D9"/>
           <polygon points="222,22 332,15 332,22" fill="#0095D9"/>
           <polygon points="222,32 332,26 332,32" fill="#0095D9"/>
@@ -263,15 +263,16 @@
           <div class="field"><label>Cantiere</label><select id="rCant"></select></div>
           <div class="field"><label>Settore</label><select id="rSett"></select></div>
           <div class="row-2">
-            <div class="field"><label>Ora Inizio</label><input type="time" id="rInizio" value="08:00"></div>
-            <div class="field"><label>Ora Uscita</label><input type="time" id="rFine" value="17:00"></div>
+            <div class="field"><label id="lblInizio">Ora Inizio</label><input type="time" id="rInizio" value="08:00"></div>
+            <div class="field"><label id="lblFine">Ora Uscita</label><input type="time" id="rFine" value="17:00"></div>
           </div>
           <div class="field" id="boxPausaUfficio" style="display:none;">
-            <label>Pausa Pranzo (Ufficio)</label>
+            <label>Pausa Pranzo (Opzionale)</label>
             <select id="rPausa">
+              <option value="" selected>-- Non impostata --</option>
               <option value="0">Nessuna pausa (0h)</option>
               <option value="0.5">30 minuti (0.5h)</option>
-              <option value="1" selected>1 ora (1h)</option>
+              <option value="1">1 ora (1h)</option>
               <option value="1.5">1 ora e 30 min (1.5h)</option>
               <option value="2">2 ore (2h)</option>
               <option value="2.5">2 ore e 30 min (2.5h)</option>
@@ -290,7 +291,7 @@
             </div>
             <div class="field"><label>Veicolo</label><select id="rVeic"><option value="">Nessuno</option></select></div>
           </div>
-          <div class="field"><label>Descrizione Lavoro Svolto</label><textarea id="rDesc" placeholder="Descrivi brevemente i lavori eseguiti oggi..."></textarea></div>
+          <div class="field"><label id="lblDesc">Descrizione Lavoro Svolto</label><textarea id="rDesc" placeholder="Descrivi brevemente i lavori eseguiti oggi..."></textarea></div>
           <button class="btn btn-primary" onclick="inviaRapporto()">💾 Invia Rapporto</button>
         </div>
       </section>
@@ -493,7 +494,7 @@
   </div>
 
 <script>
-  const API_URL = "[https://script.google.com/macros/s/AKfycbwxr1ZivVYCFzTaOZ-6zuGYasel5dmjlh-4LSSC7d6o7ObQPnvZLcMoKjJlEJNnOIBd/exec](https://script.google.com/macros/s/AKfycbwxr1ZivVYCFzTaOZ-6zuGYasel5dmjlh-4LSSC7d6o7ObQPnvZLcMoKjJlEJNnOIBd/exec)";
+  const API_URL = "https://script.google.com/macros/s/AKfycbwxr1ZivVYCFzTaOZ-6zuGYasel5dmjlh-4LSSC7d6o7ObQPnvZLcMoKjJlEJNnOIBd/exec";
   const ONESIGNAL_APP_ID = "0cce1988-9c6d-49d0-92fa-89de27d103bc";
 
   let INIT_DATA = JSON.parse(localStorage.getItem('cristiniInit') || '{"operai":[],"cantieri":[],"settori":[],"veicoli":[]}');
@@ -637,13 +638,14 @@
       document.getElementById('admDashMese').value = ym;
       document.getElementById('admPresMese').value = ym;
       document.getElementById('admCantMese').value = ym;
+
       const now = new Date();
       const y = now.getFullYear(), m = now.getMonth();
       const firstDay = `${y}-${String(m + 1).padStart(2, '0')}-01`;
       const lastDay = `${y}-${String(m + 1).padStart(2, '0')}-${String(new Date(y, m + 1, 0).getDate()).padStart(2, '0')}`;
-
       document.getElementById('admRapDal').value = firstDay;
       document.getElementById('admRapAl').value = lastDay;
+
       switchTab('adm-dash', document.querySelector('#navAdmin .bnav-btn'));
       renderAdminAll();
       syncAdmin();
@@ -656,6 +658,12 @@
     if (AUTH.ruolo === 'Ufficio') {
       document.getElementById('boxPausaUfficio').style.display = 'block';
       document.getElementById('cardGestioneAssenze').style.display = 'block';
+      document.getElementById('lblInizio').textContent = 'Ora Inizio (Opzionale)';
+      document.getElementById('lblFine').textContent = 'Ora Uscita (Opzionale)';
+      document.getElementById('lblDesc').textContent = 'Descrizione Lavoro Svolto (Opzionale)';
+      document.getElementById('rInizio').value = '';
+      document.getElementById('rFine').value = '';
+      document.getElementById('rDesc').placeholder = 'Opzionale per ufficio...';
     }
     ['rData','aDal','aAl','dData'].forEach(id => document.getElementById(id).value = today);
     populateAppSelects();
@@ -746,7 +754,7 @@
           <span class="item-title">${r.dipendente}</span>
           <span class="badge b-cyan">${r.data} · ${calcOre(r).toFixed(1)}h</span>
         </div>
-        <div class="item-meta">${r.cantiere} · ${r.inizio || '-'} - ${r.fine || '-'} (Pausa ${r.pausa}h)</div>
+        <div class="item-meta">${r.cantiere} · ${r.inizio || '-'} - ${r.fine || '-'} ${r.pausa !== '' ? '(Pausa ' + r.pausa + 'h)' : ''}</div>
         <div class="item-body">${r.descrizione}</div>
       </div>
     `).join('') || '<div class="item-meta">Nessun rapporto nel periodo.</div>';
@@ -800,7 +808,7 @@
           <span class="item-title">${r.dipendente}</span>
           <span class="badge ${rCls}">${ruolo}</span>
         </div>
-        <div class="item-meta">📅 ${r.data} · 🕒 <strong>${r.inizio || '-'} → ${r.fine || '-'}</strong> · Pausa ${r.pausa}h · <strong>${calcOre(r).toFixed(1)}h</strong></div>
+        <div class="item-meta">📅 ${r.data} · 🕒 <strong>${r.inizio || '-'} → ${r.fine || '-'}</strong> ${r.pausa !== '' ? '· Pausa ' + r.pausa + 'h' : ''} · <strong>${calcOre(r).toFixed(1)}h</strong></div>
         <div class="item-meta">🏗️ ${r.cantiere || '-'} ${r.settore ? '· ' + r.settore : ''}</div>
         <div class="item-body">${r.descrizione || '-'}</div>
       </div>`;
@@ -978,7 +986,7 @@
     const sq = SYNC_DATA.rapportiOggi || [];
     document.getElementById('listSquadra').innerHTML = sq.map(r => `
       <div class="item-card">
-        <div class="item-head"><span class="item-title">${r.dipendente}</span><span class="badge b-cyan">${r.inizio} - ${r.fine}</span></div>
+        <div class="item-head"><span class="item-title">${r.dipendente}</span><span class="badge b-cyan">${r.inizio || '-'} - ${r.fine || '-'}</span></div>
         <div class="item-meta">${r.cantiere} · ${r.settore}</div>
         <div class="item-body">${r.descrizione}</div>
       </div>
@@ -1067,12 +1075,16 @@
     const inizio = document.getElementById('rInizio').value;
     const uscita = document.getElementById('rFine').value;
     const isUfficio = (AUTH.ruolo === 'Ufficio' || AUTH.ruolo === 'Admin');
-    const pausa = isUfficio ? Number(document.getElementById('rPausa').value) : 1;
+    const pausaRaw = document.getElementById('rPausa').value;
+    const pausa = isUfficio ? (pausaRaw === '' ? '' : Number(pausaRaw)) : 1;
     const movimentoTrasferta = document.getElementById('rTrasf').value;
     const veicolo = document.getElementById('rVeic').value;
     const rapporto = document.getElementById('rDesc').value.trim();
 
-    if (!dataLavoro || !cantiere || !rapporto) { toast('Compila Data, Cantiere e Descrizione.'); return; }
+    if (!dataLavoro || !cantiere || (!isUfficio && !rapporto)) {
+      toast(isUfficio ? 'Compila Data e Cantiere.' : 'Compila Data, Cantiere e Descrizione.');
+      return;
+    }
 
     const ok = await sendPayload({
       type: 'rapporto', operaio: AUTH.nome, pin: AUTH.pin,
