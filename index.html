@@ -29,7 +29,6 @@
     * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; font-family: 'Segoe UI', Inter, system-ui, -apple-system, sans-serif; }
     body { margin: 0; background: var(--bg); color: var(--text); font-size: 15px; padding-bottom: 84px; }
 
-    /* ==================== LOGIN ==================== */
     #loginScreen {
       min-height: 100vh; display: flex; align-items: center; justify-content: center;
       background: radial-gradient(circle at top, #27323F 0%, #14181D 100%);
@@ -43,7 +42,6 @@
     .login-logo { display: flex; justify-content: center; margin-bottom: 12px; }
     .login-sub { text-align: center; color: var(--muted); font-size: 13px; margin: 0 0 24px; }
 
-    /* ==================== HEADER ==================== */
     header.app-header {
       background: var(--dark); color: #fff; padding: 12px 16px;
       display: flex; align-items: center; justify-content: space-between; gap: 10px;
@@ -66,7 +64,6 @@
       display: inline-flex; align-items: center; justify-content: center; cursor: pointer;
     }
 
-    /* ==================== CONTENT & CARDS ==================== */
     main.container { max-width: 600px; margin: 0 auto; padding: 14px 14px 24px; }
 
     .card {
@@ -78,7 +75,6 @@
       display: flex; align-items: center; justify-content: space-between; gap: 8px;
     }
 
-    /* Form Controls */
     .field { margin-bottom: 14px; }
     .field label {
       display: block; font-size: 11.5px; font-weight: 700; color: var(--muted);
@@ -95,7 +91,6 @@
     .field textarea { min-height: 86px; resize: vertical; }
     .row-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
 
-    /* Buttons */
     .btn {
       width: 100%; padding: 14px 18px; border: none; border-radius: 12px;
       font-size: 15px; font-weight: 700; cursor: pointer;
@@ -107,19 +102,14 @@
     .btn-primary:hover { background: var(--cyan-dark); }
     .btn-dark { background: var(--dark); color: #fff; }
     .btn-sm { width: auto; padding: 8px 13px; font-size: 12.5px; border-radius: 9px; }
-    .btn-outline { background: #fff; color: var(--charcoal); border: 1.5px solid #CBD5E1; }
 
-    /* Banners & Alerts */
     .banner {
       padding: 12px 14px; border-radius: 12px; font-size: 13px; font-weight: 600;
       margin-bottom: 14px; display: flex; align-items: center; justify-content: space-between; gap: 10px;
     }
     .banner-cyan { background: var(--cyan-soft); color: var(--cyan-dark); border: 1px solid #BAE6FD; }
     .banner-warn { background: #FEF3C7; color: #92400E; border: 1px solid #FDE68A; }
-    .banner-ok { background: #DCFCE7; color: #166534; border: 1px solid #86EFAC; }
-    .banner-err { background: #FEE2E2; color: #991B1B; border: 1px solid #FCA5A5; }
 
-    /* Lists (Compiti / Assenze / Squadra) */
     .item-card {
       background: #FAFBFD; border: 1px solid var(--border); border-left: 4px solid var(--cyan);
       border-radius: 11px; padding: 12px 14px; margin-bottom: 10px;
@@ -139,7 +129,6 @@
     .b-err { background: #FEE2E2; color: #991B1B; }
     .b-cyan { background: var(--cyan-soft); color: var(--cyan-dark); }
 
-    /* Toast */
     #toast {
       position: fixed; top: 70px; left: 50%; transform: translateX(-50%);
       background: var(--dark); color: #fff; padding: 11px 18px; border-radius: 999px;
@@ -147,7 +136,6 @@
       box-shadow: 0 8px 24px rgba(0,0,0,0.25); white-space: nowrap;
     }
 
-    /* ==================== BOTTOM NAV ==================== */
     nav.bottom-nav {
       position: fixed; bottom: 0; left: 0; right: 0; background: #fff;
       border-top: 1px solid var(--border); display: flex; justify-content: space-around;
@@ -177,7 +165,7 @@
 
   <div id="toast"></div>
 
-  <!-- ==================== LOGIN ==================== -->
+  <!-- LOGIN -->
   <div id="loginScreen">
     <div class="login-card">
       <div class="login-logo">
@@ -207,7 +195,7 @@
     </div>
   </div>
 
-  <!-- ==================== APP ==================== -->
+  <!-- APP -->
   <div id="appScreen" style="display:none;">
     <header class="app-header">
       <div class="h-left">
@@ -232,13 +220,12 @@
     </header>
 
     <main class="container">
-      <!-- Banner Coda Offline -->
       <div id="outboxBanner" class="banner banner-warn" style="display:none;">
         <span>📦 Hai <strong id="outboxCount">0</strong> invii salvati offline.</span>
         <button class="btn btn-dark btn-sm" onclick="flushOutbox()">Invia ora</button>
       </div>
 
-      <!-- ==================== TAB 1: RAPPORTO ==================== -->
+      <!-- TAB 1: RAPPORTO -->
       <section id="tab-rapporto">
         <div class="card">
           <div class="card-title">
@@ -272,6 +259,19 @@
             </div>
           </div>
 
+          <div class="field" id="boxPausaUfficio" style="display:none;">
+            <label>Pausa Pranzo (Ufficio)</label>
+            <select id="rPausa">
+              <option value="0">Nessuna pausa (0h)</option>
+              <option value="0.5">30 minuti (0.5h)</option>
+              <option value="1" selected>1 ora (1h)</option>
+              <option value="1.5">1 ora e 30 min (1.5h)</option>
+              <option value="2">2 ore (2h)</option>
+              <option value="2.5">2 ore e 30 min (2.5h)</option>
+              <option value="3">3 ore (3h)</option>
+            </select>
+          </div>
+
           <div class="row-2">
             <div class="field">
               <label>Trasferta</label>
@@ -297,7 +297,7 @@
         </div>
       </section>
 
-      <!-- ==================== TAB 2: COMPITI & NOTIFICHE ==================== -->
+      <!-- TAB 2: COMPITI & NOTIFICHE -->
       <section id="tab-compiti" style="display:none;">
         <div class="banner banner-cyan">
           <span>🔔 Ricevi avvisi su compiti e ferie</span>
@@ -315,7 +315,7 @@
         </div>
       </section>
 
-      <!-- ==================== TAB 3: ASSENZE ==================== -->
+      <!-- TAB 3: ASSENZE -->
       <section id="tab-assenze" style="display:none;">
         <div class="card">
           <div class="card-title"><span>🏖️ Nuova Richiesta Assenza</span></div>
@@ -344,7 +344,7 @@
         </div>
       </section>
 
-      <!-- ==================== TAB 4: DDT & FOTO ==================== -->
+      <!-- TAB 4: DDT & FOTO -->
       <section id="tab-ddt" style="display:none;">
         <div class="card">
           <div class="card-title"><span>📦 Invia DDT o Foto Cantiere</span></div>
@@ -375,7 +375,7 @@
         </div>
       </section>
 
-      <!-- ==================== TAB 5: SQUADRA (CAPO CANTIERE) ==================== -->
+      <!-- TAB 5: SQUADRA -->
       <section id="tab-squadra" style="display:none;">
         <div class="card">
           <div class="card-title"><span>✅ Rapporti di Oggi (Squadra)</span></div>
@@ -384,7 +384,6 @@
       </section>
     </main>
 
-    <!-- BOTTOM NAVIGATION -->
     <nav class="bottom-nav">
       <button class="bnav-btn active" onclick="switchTab('rapporto', this)">
         <span class="ico">✍️</span><span>Rapporto</span>
@@ -413,7 +412,6 @@
   let SYNC_DATA = JSON.parse(localStorage.getItem('cristiniSync') || '{"dateInviate":[],"compiti":[],"assenze":[],"rapportiOggi":[]}');
   let AUTH = JSON.parse(localStorage.getItem('cristiniAuth') || 'null');
 
-  // ==================== ONESIGNAL ====================
   window.OneSignalDeferred = window.OneSignalDeferred || [];
   OneSignalDeferred.push(async function(OneSignal) {
     await OneSignal.init({ appId: ONESIGNAL_APP_ID });
@@ -434,7 +432,6 @@
     });
   }
 
-  // ==================== UI HELPERS ====================
   function toast(msg) {
     const el = document.getElementById('toast');
     el.textContent = msg;
@@ -463,7 +460,6 @@
     window.scrollTo(0, 0);
   }
 
-  // ==================== INIT & LOGIN ====================
   async function loadInit() {
     populateLoginSelect();
     if (!navigator.onLine) return;
@@ -526,8 +522,12 @@
     document.getElementById('appScreen').style.display = 'block';
     document.getElementById('hdrName').textContent = AUTH.nome;
     document.getElementById('hdrRole').textContent = AUTH.ruolo;
+
     if (AUTH.ruolo === 'Capo Cantiere' || AUTH.ruolo === 'Admin') {
       document.getElementById('navSquadra').style.display = 'flex';
+    }
+    if (AUTH.ruolo === 'Ufficio' || AUTH.ruolo === 'Admin') {
+      document.getElementById('boxPausaUfficio').style.display = 'block';
     }
 
     const today = new Date().toISOString().slice(0, 10);
@@ -540,7 +540,6 @@
     syncAll();
   }
 
-  // ==================== SYNC & RENDER ====================
   async function syncAll() {
     if (!AUTH || !navigator.onLine) return;
     try {
@@ -563,7 +562,6 @@
   function renderSyncData() {
     checkDateSent();
 
-    // Compiti
     const compiti = SYNC_DATA.compiti || [];
     let unread = 0;
     document.getElementById('listCompiti').innerHTML = compiti.slice().reverse().map(c => {
@@ -580,7 +578,6 @@
       </div>`;
     }).join('') || '<div class="item-meta">Nessun compito assegnato.</div>';
 
-    // Assenze
     const assenze = SYNC_DATA.assenze || [];
     document.getElementById('listAssenze').innerHTML = assenze.slice().reverse().map(a => {
       const cls = a.stato === 'Approvato' ? 'ok' : (a.stato === 'Rifiutato' ? 'err' : 'warn');
@@ -601,7 +598,6 @@
     dot.style.display = unread ? 'flex' : 'none';
     dot.textContent = unread;
 
-    // Squadra (Capo Cantiere)
     const sq = SYNC_DATA.rapportiOggi || [];
     document.getElementById('listSquadra').innerHTML = sq.map(r => `
       <div class="item-card">
@@ -615,7 +611,6 @@
     `).join('') || '<div class="item-meta">Nessun rapporto registrato oggi.</div>';
   }
 
-  // ==================== INVIO & OFFLINE QUEUE ====================
   function getOutbox() { return JSON.parse(localStorage.getItem('cristiniOutbox') || '[]'); }
   function saveOutbox(q) { localStorage.setItem('cristiniOutbox', JSON.stringify(q)); updateOutboxUI(); }
   function updateOutboxUI() {
@@ -682,6 +677,8 @@
     const settore = document.getElementById('rSett').value;
     const inizio = document.getElementById('rInizio').value;
     const uscita = document.getElementById('rFine').value;
+    const isUfficio = (AUTH.ruolo === 'Ufficio' || AUTH.ruolo === 'Admin');
+    const pausa = isUfficio ? Number(document.getElementById('rPausa').value) : 1;
     const movimentoTrasferta = document.getElementById('rTrasf').value;
     const veicolo = document.getElementById('rVeic').value;
     const rapporto = document.getElementById('rDesc').value.trim();
@@ -693,7 +690,8 @@
 
     const ok = await sendPayload({
       type: 'rapporto', operaio: AUTH.nome, pin: AUTH.pin,
-      dataLavoro, cantiere, settore, inizio, uscita, movimentoTrasferta, veicolo, rapporto,
+      dataLavoro, cantiere, settore, inizio, uscita, pausa,
+      movimentoTrasferta, veicolo, rapporto,
       idPwa: 'MOB-' + Date.now()
     }, true);
 
@@ -735,7 +733,7 @@
     const fotoBase64 = await fileToBase64(file);
     const ok = await sendPayload({
       type: 'ddt', operaio: AUTH.nome, pin: AUTH.pin,
-      dataDoc, cantiere, tipoDoc, note, fotoBase64, fotoNome: file.name
+      dataDoc, cantiere, tipoDoc, note, fotoBase64, fotoNome: file ? file.name : ''
     }, false);
     if (ok) {
       document.getElementById('dNote').value = '';
@@ -750,7 +748,6 @@
     if (ok) syncAll();
   }
 
-  // ==================== BOOT ====================
   loadInit().then(() => {
     if (AUTH && AUTH.nome) startApp();
   });
