@@ -1014,6 +1014,18 @@
     if (items.includes(cur)) el.value = cur;
   }
 
+  function selectOptionCI(selectId, target) {
+    const sel = document.getElementById(selectId);
+    if (!sel) return;
+    const t = target.trim().toLowerCase();
+    for (const opt of sel.options) {
+      if (opt.value.trim().toLowerCase() === t) {
+        sel.value = opt.value;
+        return;
+      }
+    }
+  }
+
   function populateSelectors() {
     const dips = [...new Set(DB_DATA.rapporti.map(r => r.dipendente).filter(Boolean))].sort();
     const cantsFromRap = [...new Set(DB_DATA.rapporti.map(r => r.cantiere).filter(Boolean))].sort();
@@ -1031,6 +1043,12 @@
     fillSelect('mCant', cantsActive, 'Seleziona cantiere...');
     fillSelect('mSett', setActive, 'Seleziona settore...');
     fillSelect('mVeic', DB_DATA.veicoli || [], 'Nessuno');
+
+    const auth = JSON.parse(localStorage.getItem('cristiniUfficioAuth') || '{}');
+    if (auth.ruolo === 'Ufficio') {
+      selectOptionCI('mCant', 'CRISTINI P&M');
+      selectOptionCI('mSett', 'Ufficio');
+    }
   }
 
   function renderBars(containerId, entries) {
