@@ -421,14 +421,15 @@
                   <div class="field"><label>Data Lavoro</label><input type="date" id="mData"></div>
                   <div class="field"><label>Cantiere / Sede</label><select id="mCant"></select></div>
                   <div class="field"><label>Settore</label><select id="mSett"></select></div>
-                  <div class="field"><label>Ora Inizio</label><input type="time" id="mInizio" value="08:00"></div>
-                  <div class="field"><label>Ora Fine</label><input type="time" id="mFine" value="17:00"></div>
+                  <div class="field"><label>Ora Inizio (Opzionale)</label><input type="time" id="mInizio"></div>
+                  <div class="field"><label>Ora Fine (Opzionale)</label><input type="time" id="mFine"></div>
                   <div class="field">
-                    <label>Pausa Pranzo (Ufficio)</label>
+                    <label>Pausa Pranzo (Opzionale)</label>
                     <select id="mPausa">
+                      <option value="" selected>-- Non impostata --</option>
                       <option value="0">Nessuna pausa (0h)</option>
                       <option value="0.5">30 minuti (0.5h)</option>
-                      <option value="1" selected>1 ora (1h)</option>
+                      <option value="1">1 ora (1h)</option>
                       <option value="1.5">1 ora e 30 min (1.5h)</option>
                       <option value="2">2 ore (2h)</option>
                       <option value="2.5">2 ore e 30 min (2.5h)</option>
@@ -446,8 +447,8 @@
                   </div>
                   <div class="field"><label>Veicolo Aziendale</label><select id="mVeic"><option value="">Nessuno</option></select></div>
                   <div class="field span-3">
-                    <label>Descrizione Lavoro / Attività Ufficio</label>
-                    <input type="text" id="mDesc" placeholder="Es. Gestione ordini materiali, computi, contabilità cantiere...">
+                    <label>Descrizione Lavoro / Attività Ufficio (Opzionale)</label>
+                    <input type="text" id="mDesc" placeholder="Puoi lasciare vuoto o compilare in un secondo momento...">
                   </div>
                   <div class="span-3" style="display:flex; justify-content:flex-end; gap:10px; margin-top:6px;">
                     <button class="btn btn-primary" style="padding:11px 24px;" onclick="inviaMioRapporto()">💾 Invia Rapporto Giornaliero</button>
@@ -858,13 +859,14 @@
     const settore = document.getElementById('mSett').value;
     const inizio = document.getElementById('mInizio').value;
     const uscita = document.getElementById('mFine').value;
-    const pausa = Number(document.getElementById('mPausa').value);
+    const pausaRaw = document.getElementById('mPausa').value;
+    const pausa = pausaRaw === '' ? '' : Number(pausaRaw);
     const movimentoTrasferta = document.getElementById('mTrasf').value;
     const veicolo = document.getElementById('mVeic').value;
     const rapporto = document.getElementById('mDesc').value.trim();
 
-    if (!dataLavoro || !cantiere || !rapporto) {
-      showAlert('mioAlert', 'Compila Data, Cantiere e Descrizione Lavoro.', 'alert-err');
+    if (!dataLavoro || !cantiere) {
+      showAlert('mioAlert', 'Compila almeno Data e Cantiere.', 'alert-err');
       return;
     }
 
@@ -1087,7 +1089,7 @@
     document.getElementById('tbDashRecent').innerHTML = recent.map(r => `
       <tr>
         <td>${r.data}</td><td><strong>${r.dipendente}</strong></td><td>${r.cantiere}</td>
-        <td>${r.settore}</td><td>${r.inizio} - ${r.fine}</td>
+        <td>${r.settore}</td><td>${r.inizio || '-'} - ${r.fine || '-'}</td>
         <td class="num"><strong>${calcOre(r).toFixed(1)}</strong></td><td>${r.descrizione}</td>
       </tr>
     `).join('') || '<tr><td colspan="7" style="text-align:center;color:var(--muted);padding:20px;">Nessun rapporto trovato</td></tr>';
@@ -1102,7 +1104,7 @@
     document.getElementById('tbMioStorico').innerHTML = mine.map(r => `
       <tr>
         <td>${r.data}</td><td><strong>${r.cantiere}</strong></td><td>${r.settore}</td>
-        <td>${r.inizio} - ${r.fine}</td><td class="num">${r.pausa} h</td>
+        <td>${r.inizio || '-'} - ${r.fine || '-'}</td><td class="num">${r.pausa !== '' ? r.pausa + ' h' : '-'}</td>
         <td class="num"><strong>${calcOre(r).toFixed(1)}</strong></td><td>${r.descrizione}</td>
       </tr>
     `).join('') || '<tr><td colspan="7" style="text-align:center;color:var(--muted);padding:20px;">Nessun rapporto personale ancora registrato.</td></tr>';
@@ -1164,7 +1166,7 @@
         <td>${r.cantiere}</td>
         <td><strong>${r.inizio || '-'}</strong></td>
         <td><strong>${r.fine || '-'}</strong></td>
-        <td class="num">${r.pausa} h</td>
+        <td class="num">${r.pausa !== '' ? r.pausa + ' h' : '-'}</td>
         <td class="num"><strong>${ore.toFixed(2)}</strong></td>
         <td>${r.descrizione}</td>
       </tr>`;
@@ -1234,7 +1236,7 @@
     document.getElementById('tbRiepilogoDipendente').innerHTML = rows.map(r => `
       <tr>
         <td>${r.data}</td><td>${r.presenza}</td><td><strong>${r.cantiere}</strong></td>
-        <td>${r.settore}</td><td>${r.inizio} - ${r.fine}</td><td class="num">${r.pausa}</td>
+        <td>${r.settore}</td><td>${r.inizio || '-'} - ${r.fine || '-'}</td><td class="num">${r.pausa !== '' ? r.pausa : '-'}</td>
         <td class="num"><strong>${calcOre(r).toFixed(2)}</strong></td><td>${r.descrizione}</td>
       </tr>
     `).join('') || '<tr><td colspan="8" style="text-align:center;color:var(--muted);padding:24px;">Nessuna registrazione nel periodo</td></tr>';
