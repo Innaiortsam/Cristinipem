@@ -28,7 +28,6 @@
     * { box-sizing: border-box; font-family: 'Segoe UI', Inter, system-ui, -apple-system, sans-serif; }
     body { margin: 0; background: var(--bg); color: var(--text); font-size: 14px; }
 
-    /* ==================== LOGIN ==================== */
     #loginScreen {
       min-height: 100vh; display: flex; align-items: center; justify-content: center;
       background: radial-gradient(circle at 20% 20%, #26313D 0%, #14181D 100%);
@@ -51,7 +50,6 @@
       outline: none; border-color: var(--cyan); box-shadow: 0 0 0 3px rgba(0, 149, 217, 0.15);
     }
 
-    /* ==================== BUTTONS ==================== */
     .btn {
       padding: 9px 16px; border: none; border-radius: 8px; font-weight: 600; font-size: 13px;
       cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 7px;
@@ -61,16 +59,19 @@
     .btn-primary:hover { background: var(--cyan-dark); }
     .btn-dark { background: var(--charcoal); color: #fff; }
     .btn-dark:hover { background: #2B2E31; }
+    .btn-ok { background: var(--ok); color: #fff; }
+    .btn-ok:hover { background: #15803D; }
+    .btn-err { background: var(--err); color: #fff; }
+    .btn-err:hover { background: #B91C1C; }
     .btn-outline { background: #fff; color: var(--text); border: 1px solid #CBD5E1; }
     .btn-outline:hover { background: #F8FAFC; border-color: #94A3B8; }
     .btn-ghost { background: transparent; color: #94A3B8; }
     .btn-ghost:hover { background: rgba(255,255,255,0.08); color: #fff; }
+    .btn-xs { padding: 5px 9px; font-size: 11.5px; border-radius: 6px; }
 
-    /* ==================== APP SHELL ==================== */
     #appScreen { display: none; min-height: 100vh; }
     .layout { display: flex; min-height: 100vh; }
 
-    /* Sidebar */
     aside.sidebar {
       width: 264px; background: var(--sidebar-bg); color: #E2E8F0;
       display: flex; flex-direction: column; position: fixed; inset: 0 auto 0 0; z-index: 20;
@@ -105,7 +106,6 @@
     .user-chip .u-name { font-size: 13px; font-weight: 600; color: #fff; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     .user-chip .u-role { font-size: 11px; color: var(--cyan); font-weight: 600; }
 
-    /* Main Workspace */
     .workspace { flex: 1; margin-left: 264px; display: flex; flex-direction: column; min-width: 0; }
     header.topbar {
       background: #fff; border-bottom: 1px solid var(--border); padding: 14px 28px;
@@ -126,7 +126,6 @@
 
     main.content { padding: 24px 28px 40px; max-width: 1540px; width: 100%; }
 
-    /* Cards & KPIs */
     .kpi-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 16px; margin-bottom: 22px; }
     .kpi {
       background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius);
@@ -155,19 +154,17 @@
     .card-head h3 { margin: 0; font-size: 14.5px; font-weight: 700; color: var(--charcoal); }
     .card-body { padding: 20px; }
 
-    /* Toolbar / Filters */
     .toolbar {
       background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius);
-      padding: 16px 18px; display: flex; flex-wrap: wrap; gap: 14px; align-items: flex-end;
+      padding: 16px 18px; display: flex; flex-wrap: wrap; gap: 12px; align-items: flex-end;
       margin-bottom: 18px; box-shadow: var(--shadow);
     }
-    .toolbar .f { display: flex; flex-direction: column; gap: 5px; min-width: 155px; flex: 1; max-width: 240px; }
+    .toolbar .f { display: flex; flex-direction: column; gap: 5px; min-width: 145px; flex: 1; max-width: 220px; }
     .toolbar label { font-size: 11px; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: 0.4px; }
     .toolbar input, .toolbar select {
       padding: 8px 11px; border: 1px solid #CBD5E1; border-radius: 8px; font-size: 13px; background: #fff;
     }
 
-    /* Tables */
     .table-wrap { overflow-x: auto; }
     table { width: 100%; border-collapse: collapse; font-size: 13px; }
     th {
@@ -179,7 +176,6 @@
     tr:hover td { background: #F8FAFC; }
     .num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
 
-    /* Badges */
     .badge { display: inline-block; padding: 3px 9px; border-radius: 999px; font-size: 11px; font-weight: 700; }
     .b-ok { background: #DCFCE7; color: #166534; }
     .b-warn { background: #FEF3C7; color: #92400E; }
@@ -187,7 +183,6 @@
     .b-cyan { background: var(--cyan-soft); color: var(--cyan-dark); }
     .b-gray { background: #F1F5F9; color: #475569; }
 
-    /* Bar Charts (100% Offline CSS) */
     .bar-list { display: flex; flex-direction: column; gap: 12px; }
     .bar-row .bar-meta { display: flex; justify-content: space-between; font-size: 13px; margin-bottom: 5px; }
     .bar-row .bar-name { font-weight: 600; color: var(--charcoal); }
@@ -195,7 +190,6 @@
     .bar-track { height: 9px; background: #E2E8F0; border-radius: 999px; overflow: hidden; }
     .bar-fill { height: 100%; background: linear-gradient(90deg, var(--cyan), #38BDF8); border-radius: 999px; }
 
-    /* Monthly Matrix (Presenze Mensile) */
     .matrix-table th, .matrix-table td {
       padding: 6px 5px; text-align: center; font-size: 11.5px; border: 1px solid #E2E8F0;
     }
@@ -210,7 +204,6 @@
     .cell-m { background: #FEE2E2 !important; color: #991B1B; font-weight: 700; }
     .cell-a { background: #E2E8F0 !important; color: #475569; font-weight: 700; }
 
-    /* Form Grid (Il Mio Rapporto) */
     .form-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
     @media (max-width: 900px) { .form-grid { grid-template-columns: 1fr; } }
     .span-2 { grid-column: span 2; }
@@ -223,7 +216,6 @@
     .alert-warn { background: #FEF3C7; color: #92400E; border: 1px solid #FDE68A; }
     .alert-err { background: #FEE2E2; color: #991B1B; border: 1px solid #FCA5A5; }
 
-    /* ==================== OFFICIAL PRINT HEADER (A4) ==================== */
     .print-only { display: none; }
     @media print {
       @page { size: A4 landscape; margin: 7mm; }
@@ -234,8 +226,8 @@
       .table-wrap { overflow: visible !important; }
       .card { box-shadow: none !important; border: none !important; break-inside: auto !important; page-break-inside: auto !important; }
       .kpi { box-shadow: none !important; border: 1px solid #CBD5E1 !important; break-inside: avoid; }
-       thead { display: table-header-group; }
-       tr { break-inside: avoid; page-break-inside: avoid; }
+      thead { display: table-header-group; }
+      tr { break-inside: avoid; page-break-inside: avoid; }
       .kpi-grid { gap: 8px; margin-bottom: 10px; }
       .kpi { padding: 8px 10px; }
       .kpi .k-val { font-size: 16px; }
@@ -261,11 +253,10 @@
 </head>
 <body>
 
-  <!-- ==================== TELA DE LOGIN ==================== -->
+  <!-- TELA DE LOGIN -->
   <div id="loginScreen">
     <div class="login-card">
       <div class="login-logo">
-        <!-- Logo Oficial Vetorial Cristini P&M -->
         <svg viewBox="0 0 340 95" width="250" height="70" xmlns="http://www.w3.org/2000/svg">
           <polygon points="222,12 332,4 332,12" fill="#0095D9"/>
           <polygon points="222,22 332,15 332,22" fill="#0095D9"/>
@@ -277,10 +268,10 @@
           <text x="171" y="92" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-weight="700" font-size="11.5" letter-spacing="3.2" fill="#4D5156">IMPIANTI TECNOLOGICI S.R.L.</text>
         </svg>
       </div>
-      <p class="login-sub">Gestionale Ufficio &amp; Controllo Presenze (Online / Offline)</p>
+      <p class="login-sub">Gestionale Ufficio &amp; Direzione (Online / Offline)</p>
       <div class="field">
-        <label>Operatore Ufficio</label>
-        <input id="loginName" type="text" placeholder="Nome esatto (es. Conrado Mastroianni)">
+        <label>Nome Operatore (maiuscole/minuscole indifferenti)</label>
+        <input id="loginName" type="text" placeholder="Es. conrado mastroianni">
       </div>
       <div class="field">
         <label>PIN Personale</label>
@@ -291,11 +282,10 @@
     </div>
   </div>
 
-  <!-- ==================== APP DESKTOP ==================== -->
+  <!-- APP DESKTOP -->
   <div id="appScreen">
     <div class="layout">
 
-      <!-- SIDEBAR -->
       <aside class="sidebar">
         <div class="side-brand">
           <svg viewBox="0 0 340 95" width="215" height="60" xmlns="http://www.w3.org/2000/svg">
@@ -311,31 +301,30 @@
         </div>
 
         <nav class="side-nav">
-          <div class="nav-group">Operativo</div>
-          <button class="nav-btn active" onclick="switchTab('dashboard', 'Dashboard Direzionale', this)">📊 Dashboard</button>
-          <button class="nav-btn" onclick="switchTab('mio', 'Il Mio Rapporto Giornaliero', this)">✍️ Il Mio Rapporto <span id="outboxBadge" class="pill-cnt" style="display:none; background:#D97706;">0</span></button>
+          <div class="nav-group">Direzione &amp; Operativo</div>
+          <button class="nav-btn active" id="nav-dashboard" onclick="switchTab('dashboard', 'Dashboard Direzionale', this)">📊 Dashboard</button>
+          <button class="nav-btn ufficio-only" id="nav-mio" onclick="switchTab('mio', 'Il Mio Rapporto Giornaliero', this)">✍️ Il Mio Rapporto <span id="outboxBadge" class="pill-cnt" style="display:none; background:#D97706;">0</span></button>
 
           <div class="nav-group">Consultazione &amp; Report</div>
-          <button class="nav-btn" onclick="switchTab('rapporti', 'Rapporto Giornaliero', this)">📋 Rapporto Giornaliero</button>
-          <button class="nav-btn" onclick="switchTab('cantiere', 'Riepilogo Cantiere', this)">🏗️ Riepilogo Cantiere</button>
-          <button class="nav-btn" onclick="switchTab('dipendente', 'Riepilogo Dipendente', this)">👷 Riepilogo Dipendente</button>
-          <button class="nav-btn" onclick="switchTab('presenze', 'Presenze Mensile (Matrice)', this)">📅 Presenze Mensile</button>
+          <button class="nav-btn" id="nav-rapporti" onclick="switchTab('rapporti', 'Rapporto Giornaliero', this)">📋 Rapporto Giornaliero</button>
+          <button class="nav-btn ufficio-only" id="nav-cantiere" onclick="switchTab('cantiere', 'Riepilogo Cantiere', this)">🏗️ Riepilogo Cantiere</button>
+          <button class="nav-btn ufficio-only" id="nav-dipendente" onclick="switchTab('dipendente', 'Riepilogo Dipendente', this)">👷 Riepilogo Dipendente</button>
+          <button class="nav-btn" id="nav-presenze" onclick="switchTab('presenze', 'Presenze Mensile (Matrice)', this)">📅 Presenze Mensile</button>
 
           <div class="nav-group">HR &amp; Documenti</div>
-          <button class="nav-btn" onclick="switchTab('assenze', 'Richieste Assenze', this)">🏖️ Richieste Assenze <span id="pendingAssBadge" class="pill-cnt" style="display:none;">0</span></button>
-          <button class="nav-btn" onclick="switchTab('ddt', 'DDT & Foto Cantiere', this)">📦 DDT &amp; Foto Cantiere</button>
+          <button class="nav-btn" id="nav-assenze" onclick="switchTab('assenze', 'Richieste Assenze & Ferie', this)">🏖️ Richieste Assenze <span id="pendingAssBadge" class="pill-cnt" style="display:none;">0</span></button>
+          <button class="nav-btn ufficio-only" id="nav-ddt" onclick="switchTab('ddt', 'DDT & Foto Cantiere', this)">📦 DDT &amp; Foto Cantiere</button>
         </nav>
 
         <div class="side-footer">
           <div class="user-chip">
             <div class="u-name" id="sideUser">-</div>
-            <div class="u-role">Console Ufficio</div>
+            <div class="u-role" id="sideRole">Console Ufficio</div>
           </div>
           <button class="btn btn-ghost" style="padding:6px 10px; font-size:12px;" onclick="logout()" title="Disconnetti">Esci</button>
         </div>
       </aside>
 
-      <!-- WORKSPACE -->
       <div class="workspace">
         <header class="topbar">
           <div class="page-title">
@@ -351,7 +340,7 @@
 
         <main class="content">
 
-          <!-- CABEÇALHO OFICIAL PARA IMPRESSÃO A4 -->
+          <!-- CABEÇALHO OFICIAL A4 -->
           <div class="print-only letterhead">
             <div class="lh-top">
               <svg viewBox="0 0 340 95" width="210" height="58" xmlns="http://www.w3.org/2000/svg">
@@ -382,7 +371,7 @@
             </div>
           </div>
 
-          <!-- ==================== 1. DASHBOARD ==================== -->
+          <!-- 1. DASHBOARD -->
           <section id="tab-dashboard">
             <div class="toolbar no-print">
               <div class="f"><label>Mese di Analisi</label><input type="month" id="dashMese" onchange="renderDashboard()"></div>
@@ -394,7 +383,7 @@
               <div class="kpi warn"><div class="k-label">Straordinari (&gt;8h)</div><div class="k-val" id="dStr">0 h</div><div class="k-sub">Totale periodo</div></div>
               <div class="kpi ok"><div class="k-label">Cantieri Attivi</div><div class="k-val" id="dCant">0</div><div class="k-sub">Con ore registrate</div></div>
               <div class="kpi dark"><div class="k-label">Dipendenti Registrati</div><div class="k-val" id="dDip">0</div><div class="k-sub" id="dPresSub">Giornate di presenza</div></div>
-              <div class="kpi warn"><div class="k-label">Assenze in Attesa</div><div class="k-val" id="dAss">0</div><div class="k-sub">Da approvare in foglio</div></div>
+              <div class="kpi warn"><div class="k-label">Assenze in Attesa</div><div class="k-val" id="dAss">0</div><div class="k-sub">Da approvare</div></div>
             </div>
 
             <div class="grid-2">
@@ -412,14 +401,14 @@
               <div class="card-head"><h3>🕒 Ultimi Rapporti Ricevuti</h3></div>
               <div class="table-wrap">
                 <table>
-                  <thead><tr><th>Data</th><th>Dipendente</th><th>Cantiere</th><th>Settore</th><th>Orario</th><th class="num">Ore</th><th>Descrizione</th></tr></thead>
+                  <thead><tr><th>Data</th><th>Dipendente</th><th>Cantiere</th><th>Settore</th><th>Entrata / Uscita</th><th class="num">Ore</th><th>Descrizione</th></tr></thead>
                   <tbody id="tbDashRecent"></tbody>
                 </table>
               </div>
             </div>
           </section>
 
-          <!-- ==================== 2. IL MIO RAPPORTO ==================== -->
+          <!-- 2. IL MIO RAPPORTO -->
           <section id="tab-mio" style="display:none;">
             <div id="mioAlert" class="alert-box"></div>
             <div class="card">
@@ -450,6 +439,18 @@
                     <input type="time" id="mFine" value="17:00">
                   </div>
                   <div class="field">
+                    <label>Pausa Pranzo (Ufficio)</label>
+                    <select id="mPausa">
+                      <option value="0">Nessuna pausa (0h)</option>
+                      <option value="0.5">30 minuti (0.5h)</option>
+                      <option value="1" selected>1 ora (1h)</option>
+                      <option value="1.5">1 ora e 30 min (1.5h)</option>
+                      <option value="2">2 ore (2h)</option>
+                      <option value="2.5">2 ore e 30 min (2.5h)</option>
+                      <option value="3">3 ore (3h)</option>
+                    </select>
+                  </div>
+                  <div class="field">
                     <label>Movimento Trasferta</label>
                     <select id="mTrasf">
                       <option value="Nessuno">Nessuno</option>
@@ -462,7 +463,7 @@
                     <label>Veicolo Aziendale</label>
                     <select id="mVeic"><option value="">Nessuno</option></select>
                   </div>
-                  <div class="field span-2">
+                  <div class="field span-3">
                     <label>Descrizione Lavoro / Attività Ufficio</label>
                     <input type="text" id="mDesc" placeholder="Es. Gestione ordini materiali, computi, contabilità cantiere...">
                   </div>
@@ -477,22 +478,35 @@
               <div class="card-head"><h3>📄 I Miei Ultimi Rapporti Registrati</h3></div>
               <div class="table-wrap">
                 <table>
-                  <thead><tr><th>Data</th><th>Cantiere</th><th>Settore</th><th>Orario</th><th class="num">Ore</th><th>Descrizione</th></tr></thead>
+                  <thead><tr><th>Data</th><th>Cantiere</th><th>Settore</th><th>Entrata / Uscita</th><th class="num">Pausa</th><th class="num">Ore</th><th>Descrizione</th></tr></thead>
                   <tbody id="tbMioStorico"></tbody>
                 </table>
               </div>
             </div>
           </section>
 
-          <!-- ==================== 3. RAPPORTO GIORNALIERO ==================== -->
+          <!-- 3. RAPPORTO GIORNALIERO -->
           <section id="tab-rapporti" style="display:none;">
             <div class="toolbar no-print">
-              <div class="f"><label>Dal</label><input type="date" id="fDal" onchange="renderRapporti()"></div>
-              <div class="f"><label>Al</label><input type="date" id="fAl" onchange="renderRapporti()"></div>
+              <div class="f">
+                <label>Giorno Singolo</label>
+                <input type="date" id="fGiorno" onchange="setSingleDay()">
+              </div>
+              <div class="f">
+                <label>Gruppo / Settore</label>
+                <select id="fGruppo" onchange="renderRapporti()">
+                  <option value="">Tutti i Gruppi</option>
+                  <option value="Operaio">Operaio</option>
+                  <option value="Ufficio">Ufficio</option>
+                  <option value="Admin">Admin</option>
+                </select>
+              </div>
+              <div class="f"><label>Dal</label><input type="date" id="fDal" onchange="document.getElementById('fGiorno').value=''; renderRapporti()"></div>
+              <div class="f"><label>Al</label><input type="date" id="fAl" onchange="document.getElementById('fGiorno').value=''; renderRapporti()"></div>
               <div class="f"><label>Dipendente</label><select id="fDip" onchange="renderRapporti()"><option value="">Tutti</option></select></div>
               <div class="f"><label>Cantiere</label><select id="fCant" onchange="renderRapporti()"><option value="">Tutti</option></select></div>
-              <div class="f"><label>Presenza</label><select id="fPres" onchange="renderRapporti()"><option value="">Tutte</option><option>Presente</option><option>Assente</option><option>Ferie</option><option>Malattia</option></select></div>
-              <div class="f"><label>Cerca testo</label><input type="text" id="fSearch" placeholder="Descrizione, veicolo..." oninput="renderRapporti()"></div>
+              <div class="f"><label>Cerca testo</label><input type="text" id="fSearch" placeholder="Rapporto, veicolo..." oninput="renderRapporti()"></div>
+              <button class="btn btn-primary" onclick="setTodayFilter()">📅 Oggi</button>
               <button class="btn btn-outline" onclick="resetRapFilters()">Pulisci</button>
             </div>
 
@@ -507,9 +521,9 @@
               <table>
                 <thead>
                   <tr>
-                    <th>Data</th><th>Dipendente</th><th>Presenza</th><th>Cantiere</th>
-                    <th>Settore</th><th>Orario</th><th class="num">Pausa</th><th class="num">Ore</th>
-                    <th>Veicolo</th><th>Descrizione Lavoro</th>
+                    <th>Data</th><th>Dipendente</th><th>Gruppo</th><th>Presenza</th><th>Cantiere</th>
+                    <th>Entrata</th><th>Uscita</th><th class="num">Pausa</th><th class="num">Ore</th>
+                    <th>Rapporto Lavoro</th>
                   </tr>
                 </thead>
                 <tbody id="tbRapporti"></tbody>
@@ -517,7 +531,7 @@
             </div>
           </section>
 
-          <!-- ==================== 4. RIEPILOGO CANTIERE ==================== -->
+          <!-- 4. RIEPILOGO CANTIERE -->
           <section id="tab-cantiere" style="display:none;">
             <div class="toolbar no-print">
               <div class="f" style="max-width:320px;"><label>Seleziona Cantiere</label><select id="rcCant" onchange="renderRiepilogoCantiere()"></select></div>
@@ -548,7 +562,7 @@
             </div>
           </section>
 
-          <!-- ==================== 5. RIEPILOGO DIPENDENTE ==================== -->
+          <!-- 5. RIEPILOGO DIPENDENTE -->
           <section id="tab-dipendente" style="display:none;">
             <div class="toolbar no-print">
               <div class="f" style="max-width:300px;"><label>Seleziona Dipendente</label><select id="rdDip" onchange="renderRiepilogoDipendente()"></select></div>
@@ -579,7 +593,7 @@
             </div>
           </section>
 
-          <!-- ==================== 6. PRESENZE MENSILE (MATRICE) ==================== -->
+          <!-- 6. PRESENZE MENSILE (MATRICE) -->
           <section id="tab-presenze" style="display:none;">
             <div class="toolbar no-print">
               <div class="f"><label>Mese di Riferimento</label><input type="month" id="pmMese" onchange="renderPresenzeMensile()"></div>
@@ -587,8 +601,9 @@
                 <label>Gruppo Personale</label>
                 <select id="pmGruppo" onchange="renderPresenzeMensile()">
                   <option value="">Tutti</option>
-                  <option value="operai">Solo Operai / Cantiere</option>
-                  <option value="ufficio">Solo Ufficio / Admin</option>
+                  <option value="Operaio">Operaio</option>
+                  <option value="Ufficio">Ufficio</option>
+                  <option value="Admin">Admin</option>
                 </select>
               </div>
               <div style="font-size:12px; color:var(--muted); margin-left:auto;">
@@ -601,8 +616,9 @@
             </div>
           </section>
 
-          <!-- ==================== 7. RICHIESTE ASSENZE ==================== -->
+          <!-- 7. RICHIESTE ASSENZE -->
           <section id="tab-assenze" style="display:none;">
+            <div id="assAlert" class="alert-box"></div>
             <div class="toolbar no-print">
               <div class="f"><label>Stato Richiesta</label>
                 <select id="faStato" onchange="renderAssenze()">
@@ -620,7 +636,7 @@
                 <thead>
                   <tr>
                     <th>ID</th><th>Data Invio</th><th>Dipendente</th><th>Tipo</th><th>Periodo</th>
-                    <th>Note Dipendente</th><th>Stato</th><th>Note Ufficio</th><th class="no-print">Allegato</th>
+                    <th>Note Dipendente</th><th>Stato</th><th>Note Ufficio</th><th class="no-print">Allegato</th><th class="no-print">Azioni</th>
                   </tr>
                 </thead>
                 <tbody id="tbAssenze"></tbody>
@@ -628,7 +644,7 @@
             </div>
           </section>
 
-          <!-- ==================== 8. DDT & FOTO CANTIERE ==================== -->
+          <!-- 8. DDT & FOTO CANTIERE -->
           <section id="tab-ddt" style="display:none;">
             <div class="toolbar no-print">
               <div class="f"><label>Cantiere</label><select id="fddtCant" onchange="renderDdt()"><option value="">Tutti</option></select></div>
@@ -660,13 +676,11 @@
   </div>
 
 <script>
-  // >>> COLE AQUI A MESMA URL DO SEU APPS SCRIPT <<<
   const API_URL = "https://script.google.com/macros/s/AKfycbwxr1ZivVYCFzTaOZ-6zuGYasel5dmjlh-4LSSC7d6o7ObQPnvZLcMoKjJlEJNnOIBd/exec";
 
-  let DB_DATA = { rapporti: [], assenze: [], ddt: [], cantieri: [], settori: [], veicoli: [], syncedAt: null };
+  let DB_DATA = { rapporti: [], assenze: [], ddt: [], operai: [], cantieri: [], cantieriInfo: [], settori: [], veicoli: [], syncedAt: null };
   let CURRENT_TAB = 'dashboard';
 
-  // ==================== INDEXEDDB (BANCO OFFLINE NO PC) ====================
   function openDB() {
     return new Promise((resolve, reject) => {
       const req = indexedDB.open('CristiniUfficioDB_v2', 1);
@@ -694,14 +708,13 @@
     });
   }
 
-  // ==================== LOGIN & SESSÃO ====================
   async function doLogin() {
     const nome = document.getElementById('loginName').value.trim();
     const pin = document.getElementById('loginPin').value.trim();
     const msg = document.getElementById('loginMsg');
     if (!nome || !pin) { msg.textContent = 'Inserisci nome e PIN.'; return; }
 
-    localStorage.setItem('cristiniUfficioAuth', JSON.stringify({ nome, pin }));
+    localStorage.setItem('cristiniUfficioAuth', JSON.stringify({ nome, pin, ruolo: 'Ufficio' }));
     msg.style.color = '#0095D9';
     msg.textContent = 'Connessione al database Cristini P&M...';
     const ok = await syncData();
@@ -713,8 +726,9 @@
         DB_DATA = cached;
         startApp();
       } else {
+        localStorage.removeItem('cristiniUfficioAuth');
         msg.style.color = '#DC2626';
-        msg.textContent = 'Accesso negato (verifica Nome/PIN/Ruolo Ufficio) o assenza di rete.';
+        msg.textContent = 'Accesso negato (verifica Nome/PIN/Ruolo Ufficio o Admin) o assenza di rete.';
       }
     }
   }
@@ -724,12 +738,21 @@
     location.reload();
   }
 
+  function applyRolePermissions(ruolo) {
+    const isAdmin = (ruolo === 'Admin');
+    document.querySelectorAll('.ufficio-only').forEach(el => {
+      el.style.display = isAdmin ? 'none' : 'flex';
+    });
+    document.getElementById('sideRole').textContent = isAdmin ? 'Direzione · Admin' : 'Console Ufficio';
+  }
+
   function startApp() {
     const auth = JSON.parse(localStorage.getItem('cristiniUfficioAuth') || '{}');
     document.getElementById('loginScreen').style.display = 'none';
     document.getElementById('appScreen').style.display = 'block';
     document.getElementById('sideUser').textContent = auth.nome || 'Ufficio';
     document.getElementById('mioOperaioBadge').textContent = auth.nome || '-';
+    applyRolePermissions(auth.ruolo || 'Ufficio');
 
     const today = new Date();
     const ym = today.toISOString().slice(0, 7);
@@ -745,7 +768,6 @@
     updateOutboxBadge();
   }
 
-  // ==================== SINCRONIZAÇÃO (OFFICE + INIT + FILA OFFLINE) ====================
   async function syncData() {
     const auth = JSON.parse(localStorage.getItem('cristiniUfficioAuth') || 'null');
     if (!auth) return false;
@@ -765,6 +787,17 @@
       if (office.status !== 'ok') {
         if (syncEl) syncEl.textContent = 'Errore autorizzazione PIN/Ruolo';
         return false;
+      }
+
+      if (office.user) {
+        auth.nome = office.user.nome;
+        auth.ruolo = office.user.ruolo;
+        localStorage.setItem('cristiniUfficioAuth', JSON.stringify(auth));
+        if (document.getElementById('sideUser')) {
+          document.getElementById('sideUser').textContent = auth.nome;
+          document.getElementById('mioOperaioBadge').textContent = auth.nome;
+          applyRolePermissions(auth.ruolo);
+        }
       }
 
       DB_DATA = {
@@ -810,7 +843,6 @@
   window.addEventListener('online', () => { updateNetBadge(); syncData(); });
   window.addEventListener('offline', updateNetBadge);
 
-  // ==================== ENVIO DO PRÓPRIO RAPPORTO (COM SUPORTE OFFLINE) ====================
   function getOutbox() { return JSON.parse(localStorage.getItem('cristiniOfficeOutbox') || '[]'); }
   function saveOutbox(arr) { localStorage.setItem('cristiniOfficeOutbox', JSON.stringify(arr)); updateOutboxBadge(); }
   function updateOutboxBadge() {
@@ -841,12 +873,13 @@
     const settore = document.getElementById('mSett').value;
     const inizio = document.getElementById('mInizio').value;
     const uscita = document.getElementById('mFine').value;
+    const pausa = Number(document.getElementById('mPausa').value);
     const movimentoTrasferta = document.getElementById('mTrasf').value;
     const veicolo = document.getElementById('mVeic').value;
     const rapporto = document.getElementById('mDesc').value.trim();
 
     if (!dataLavoro || !cantiere || !rapporto) {
-      showMioAlert('Compila Data, Cantiere e Descrizione Lavoro.', 'alert-err');
+      showAlert('mioAlert', 'Compila Data, Cantiere e Descrizione Lavoro.', 'alert-err');
       return;
     }
 
@@ -854,42 +887,92 @@
       type: 'rapporto',
       operaio: auth.nome,
       pin: auth.pin,
-      dataLavoro, cantiere, settore, inizio, uscita, movimentoTrasferta, veicolo, rapporto,
+      dataLavoro, cantiere, settore, inizio, uscita, pausa, movimentoTrasferta, veicolo, rapporto,
       idPwa: 'PC-' + Date.now()
     };
 
     if (!navigator.onLine) {
       const q = getOutbox(); q.push(payload); saveOutbox(q);
-      showMioAlert('Sei offline: rapporto salvato in coda sul PC. Verrà inviato appena torna la rete.', 'alert-warn');
+      showAlert('mioAlert', 'Sei offline: rapporto salvato in coda sul PC.', 'alert-warn');
       return;
     }
 
-    showMioAlert('Invio in corso...', 'alert-warn');
+    showAlert('mioAlert', 'Invio in corso...', 'alert-warn');
     try {
       const res = await fetch(API_URL, { method: 'POST', body: JSON.stringify(payload) });
       const j = await res.json();
       if (j.status === 'success') {
         document.getElementById('mDesc').value = '';
-        showMioAlert('Rapporto registrato correttamente su Google Sheets!', 'alert-ok');
+        showAlert('mioAlert', 'Rapporto registrato correttamente su Google Sheets!', 'alert-ok');
         await syncData();
       } else {
-        showMioAlert('Errore salvataggio: ' + (j.message || j.status), 'alert-err');
+        showAlert('mioAlert', 'Errore salvataggio: ' + (j.message || j.status), 'alert-err');
       }
     } catch (e) {
       const q = getOutbox(); q.push(payload); saveOutbox(q);
-      showMioAlert('Rete instabile: salvato in coda locale per invio automatico.', 'alert-warn');
+      showAlert('mioAlert', 'Rete instabile: salvato in coda locale per invio automatico.', 'alert-warn');
     }
   }
 
-  function showMioAlert(text, cls) {
-    const el = document.getElementById('mioAlert');
+  async function gestisciAssenza(row, stato, noteAttuali) {
+    const auth = JSON.parse(localStorage.getItem('cristiniUfficioAuth') || 'null');
+    if (!auth) return;
+    if (!navigator.onLine) {
+      showAlert('assAlert', 'Serve connessione internet per approvare o rifiutare una richiesta.', 'alert-err');
+      return;
+    }
+    const noteUfficio = prompt(`Confermi di impostare lo stato su "${stato}"?\nPuoi inserire una nota per il dipendente (opzionale):`, noteAttuali || '');
+    if (noteUfficio === null) return;
+
+    showAlert('assAlert', 'Aggiornamento richiesta in corso...', 'alert-warn');
+    try {
+      const res = await fetch(API_URL, {
+        method: 'POST',
+        body: JSON.stringify({
+          type: 'aggiorna_assenza',
+          operaio: auth.nome,
+          pin: auth.pin,
+          row,
+          stato,
+          noteUfficio: noteUfficio.trim()
+        })
+      });
+      const j = await res.json();
+      if (j.status === 'success') {
+        showAlert('assAlert', `Richiesta aggiornata a "${stato}" e notifica inviata al dipendente!`, 'alert-ok');
+        await syncData();
+      } else {
+        showAlert('assAlert', 'Errore: ' + (j.message || j.status), 'alert-err');
+      }
+    } catch (e) {
+      showAlert('assAlert', 'Errore di connessione durante l\'aggiornamento.', 'alert-err');
+    }
+  }
+
+  function showAlert(id, text, cls) {
+    const el = document.getElementById(id);
+    if (!el) return;
     el.className = 'alert-box ' + cls;
     el.textContent = text;
     el.style.display = 'block';
     setTimeout(() => { el.style.display = 'none'; }, 6000);
   }
 
-  // ==================== HELPERS & SELETORES ====================
+  function getRuoloMap() {
+    const map = {};
+    (DB_DATA.operai || []).forEach(o => {
+      map[String(o.nome || '').trim().toLowerCase()] = (o.ruolo || 'Operaio').trim();
+    });
+    return map;
+  }
+
+  function matchGruppo(ruoloReale, filtroGruppo) {
+    if (!filtroGruppo) return true;
+    const r = (ruoloReale || 'Operaio').trim();
+    if (filtroGruppo === 'Operaio') return r !== 'Ufficio' && r !== 'Admin';
+    return r === filtroGruppo;
+  }
+
   function calcOre(r) {
     if (r.ore !== '' && r.ore !== undefined && !isNaN(Number(r.ore)) && Number(r.ore) > 0) return Number(r.ore);
     if (!r.inizio || !r.fine) return 0;
@@ -898,6 +981,7 @@
     const diff = ((h2 * 60 + m2) - (h1 * 60 + m1)) / 60 - (Number(r.pausa) || 0);
     return diff > 0 ? diff : 0;
   }
+
   function parseHoursVal(val) {
     if (!val) return 0;
     const s = String(val).trim().replace(',', '.');
@@ -944,7 +1028,6 @@
     fillSelect('fddtCant', [...new Set(DB_DATA.ddt.map(d => d.cantiere).filter(Boolean))].sort(), 'Tutti');
     fillSelect('fddtDip', [...new Set(DB_DATA.ddt.map(d => d.dipendente).filter(Boolean))].sort(), 'Tutti');
 
-    // Formulário Il Mio Rapporto
     fillSelect('mCant', cantsActive, 'Seleziona cantiere...');
     fillSelect('mSett', setActive, 'Seleziona settore...');
     fillSelect('mVeic', DB_DATA.veicoli || [], 'Nessuno');
@@ -962,7 +1045,6 @@
     `).join('');
   }
 
-  // ==================== RENDERIZAÇÃO DAS 8 TELAS ====================
   function renderDashboard() {
     const mese = document.getElementById('dashMese').value;
     const rows = DB_DATA.rapporti.filter(r => !mese || r.data.startsWith(mese));
@@ -1007,49 +1089,75 @@
 
   function renderMioStorico() {
     const auth = JSON.parse(localStorage.getItem('cristiniUfficioAuth') || '{}');
-    const mine = DB_DATA.rapporti.filter(r => r.dipendente === auth.nome).sort((a,b) => b.data.localeCompare(a.data)).slice(0, 20);
+    const mine = DB_DATA.rapporti.filter(r => r.dipendente.toLowerCase() === (auth.nome || '').toLowerCase())
+      .sort((a,b) => b.data.localeCompare(a.data)).slice(0, 20);
     document.getElementById('tbMioStorico').innerHTML = mine.map(r => `
       <tr>
         <td>${r.data}</td><td><strong>${r.cantiere}</strong></td><td>${r.settore}</td>
-        <td>${r.inizio} - ${r.fine}</td><td class="num"><strong>${calcOre(r).toFixed(1)}</strong></td><td>${r.descrizione}</td>
+        <td>${r.inizio} - ${r.fine}</td><td class="num">${r.pausa} h</td>
+        <td class="num"><strong>${calcOre(r).toFixed(1)}</strong></td><td>${r.descrizione}</td>
       </tr>
-    `).join('') || '<tr><td colspan="6" style="text-align:center;color:var(--muted);padding:20px;">Nessun rapporto personale ancora registrato.</td></tr>';
+    `).join('') || '<tr><td colspan="7" style="text-align:center;color:var(--muted);padding:20px;">Nessun rapporto personale ancora registrato.</td></tr>';
+  }
+
+  function setSingleDay() {
+    const g = document.getElementById('fGiorno').value;
+    document.getElementById('fDal').value = g;
+    document.getElementById('fAl').value = g;
+    renderRapporti();
+  }
+
+  function setTodayFilter() {
+    const today = new Date().toISOString().slice(0, 10);
+    document.getElementById('fGiorno').value = today;
+    document.getElementById('fDal').value = today;
+    document.getElementById('fAl').value = today;
+    renderRapporti();
   }
 
   function resetRapFilters() {
-    ['fDal','fAl','fDip','fCant','fPres','fSearch'].forEach(id => document.getElementById(id).value = '');
+    ['fGiorno','fGruppo','fDal','fAl','fDip','fCant','fSearch'].forEach(id => document.getElementById(id).value = '');
     renderRapporti();
   }
 
   function renderRapporti() {
     const dal = document.getElementById('fDal').value;
     const al = document.getElementById('fAl').value;
+    const gruppo = document.getElementById('fGruppo').value;
     const dip = document.getElementById('fDip').value;
     const cant = document.getElementById('fCant').value;
-    const pres = document.getElementById('fPres').value;
     const q = document.getElementById('fSearch').value.trim().toLowerCase();
+    const ruoloMap = getRuoloMap();
 
     const filtered = DB_DATA.rapporti.filter(r => {
+      const ruoloDip = ruoloMap[String(r.dipendente || '').trim().toLowerCase()] || 'Operaio';
       if (dal && r.data < dal) return false;
       if (al && r.data > al) return false;
+      if (!matchGruppo(ruoloDip, gruppo)) return false;
       if (dip && r.dipendente !== dip) return false;
       if (cant && r.cantiere !== cant) return false;
-      if (pres && r.presenza !== pres) return false;
-      if (q && !(r.descrizione + ' ' + r.veicolo + ' ' + r.settore + ' ' + r.cantiere).toLowerCase().includes(q)) return false;
+      if (q && !(r.descrizione + ' ' + r.veicolo + ' ' + r.settore + ' ' + r.cantiere + ' ' + r.dipendente).toLowerCase().includes(q)) return false;
       return true;
-    }).sort((a,b) => b.data.localeCompare(a.data));
+    }).sort((a,b) => b.data.localeCompare(a.data) || a.dipendente.localeCompare(b.dipendente));
 
     let totalOre = 0; const dSet = new Set(), cSet = new Set();
     document.getElementById('tbRapporti').innerHTML = filtered.map(r => {
       const ore = calcOre(r); totalOre += ore;
       dSet.add(r.dipendente); if (r.cantiere) cSet.add(r.cantiere);
+      const ruoloDip = ruoloMap[String(r.dipendente || '').trim().toLowerCase()] || 'Operaio';
+      const rCls = ruoloDip === 'Admin' ? 'b-err' : (ruoloDip === 'Ufficio' ? 'b-cyan' : 'b-gray');
       const pCls = r.presenza === 'Presente' ? 'b-ok' : (r.presenza === 'Ferie' ? 'b-warn' : 'b-err');
       return `<tr>
-        <td>${r.data}</td><td><strong>${r.dipendente}</strong></td>
+        <td>${r.data}</td>
+        <td><strong>${r.dipendente}</strong></td>
+        <td><span class="badge ${rCls}">${ruoloDip}</span></td>
         <td><span class="badge ${pCls}">${r.presenza}</span></td>
-        <td>${r.cantiere}</td><td>${r.settore}</td><td>${r.inizio} - ${r.fine}</td>
-        <td class="num">${r.pausa}</td><td class="num"><strong>${ore.toFixed(2)}</strong></td>
-        <td>${r.veicolo}</td><td>${r.descrizione}</td>
+        <td>${r.cantiere}</td>
+        <td><strong>${r.inizio || '-'}</strong></td>
+        <td><strong>${r.fine || '-'}</strong></td>
+        <td class="num">${r.pausa} h</td>
+        <td class="num"><strong>${ore.toFixed(2)}</strong></td>
+        <td>${r.descrizione}</td>
       </tr>`;
     }).join('') || '<tr><td colspan="10" style="text-align:center;color:var(--muted);padding:24px;">Nessun dato trovato</td></tr>';
 
@@ -1057,7 +1165,7 @@
     document.getElementById('kHours').textContent = totalOre.toFixed(1) + ' h';
     document.getElementById('kDip').textContent = dSet.size;
     document.getElementById('kCant').textContent = cSet.size;
-    if (CURRENT_TAB === 'rapporti') updatePrintMeta(`Rapporto Giornaliero ${dal || ''} ${al ? '→ ' + al : ''} ${dip ? '· ' + dip : ''} ${cant ? '· ' + cant : ''}`);
+    if (CURRENT_TAB === 'rapporti') updatePrintMeta(`Rapporto Giornaliero ${dal || ''} ${al && al !== dal ? '→ ' + al : ''} ${gruppo ? '· Gruppo: ' + gruppo : ''}`);
   }
 
   function renderRiepilogoCantiere() {
@@ -1127,9 +1235,7 @@
     if (!mese) return;
     const [year, month] = mese.split('-').map(Number);
     const daysInMonth = new Date(year, month, 0).getDate();
-
-    const ruoloByNome = {};
-    (DB_DATA.operai || []).forEach(o => { ruoloByNome[o.nome] = (o.ruolo || 'Operaio').trim(); });
+    const ruoloMap = getRuoloMap();
 
     const rows = DB_DATA.rapporti.filter(r => r.data.startsWith(mese));
     const allDips = [...new Set([
@@ -1137,13 +1243,7 @@
       ...DB_DATA.rapporti.map(r => r.dipendente)
     ].filter(Boolean))].sort();
 
-    const dips = allDips.filter(nome => {
-      const r = ruoloByNome[nome] || 'Operaio';
-      const isUfficio = (r === 'Ufficio' || r === 'Admin');
-      if (gruppo === 'ufficio') return isUfficio;
-      if (gruppo === 'operai') return !isUfficio;
-      return true;
-    });
+    const dips = allDips.filter(nome => matchGruppo(ruoloMap[nome.toLowerCase()], gruppo));
 
     const map = {};
     rows.forEach(r => {
@@ -1191,7 +1291,7 @@
     tbody += '</tbody>';
 
     document.getElementById('tbPresenzeMensile').innerHTML = thead + tbody;
-    if (CURRENT_TAB === 'presenze') updatePrintMeta('Foglio Presenze Mensile · ' + mese);
+    if (CURRENT_TAB === 'presenze') updatePrintMeta(`Foglio Presenze Mensile · ${mese} ${gruppo ? '· Gruppo: ' + gruppo : ''}`);
   }
 
   function renderAssenze() {
@@ -1200,15 +1300,21 @@
     const rows = DB_DATA.assenze.filter(a => (!st || a.stato === st) && (!dip || a.dipendente === dip)).reverse();
     document.getElementById('tbAssenze').innerHTML = rows.map(a => {
       const cls = a.stato === 'Approvato' ? 'b-ok' : (a.stato === 'Rifiutato' ? 'b-err' : 'b-warn');
-      const link = a.allegato && a.allegato.startsWith('http') ? `<a href="${a.allegato}" target="_blank" class="btn btn-outline" style="padding:4px 9px; font-size:11px;">Apri File</a>` : '-';
+      const link = a.allegato && a.allegato.startsWith('http') ? `<a href="${a.allegato}" target="_blank" class="btn btn-outline btn-xs">Apri File</a>` : '-';
+      const safeNote = (a.noteUfficio || '').replace(/'/g, "\\'");
+      const actions = a.row ? `
+        <div style="display:flex; gap:6px;">
+          <button class="btn btn-ok btn-xs" onclick="gestisciAssenza(${a.row}, 'Approvato', '${safeNote}')">✓ Approva</button>
+          <button class="btn btn-err btn-xs" onclick="gestisciAssenza(${a.row}, 'Rifiutato', '${safeNote}')">✕ Rifiuta</button>
+        </div>` : '-';
       return `<tr>
         <td>${a.id}</td><td>${a.dataInvio}</td><td><strong>${a.dipendente}</strong></td>
         <td><span class="badge b-cyan">${a.tipo}</span></td><td>${a.inizio} → ${a.fine}</td>
         <td>${a.note}</td><td><span class="badge ${cls}">${a.stato}</span></td>
-        <td>${a.noteUfficio}</td><td class="no-print">${link}</td>
+        <td>${a.noteUfficio}</td><td class="no-print">${link}</td><td class="no-print">${actions}</td>
       </tr>`;
-    }).join('') || '<tr><td colspan="9" style="text-align:center;color:var(--muted);padding:24px;">Nessuna richiesta trovata</td></tr>';
-    if (CURRENT_TAB === 'assenze') updatePrintMeta('Registro Richieste Assenze');
+    }).join('') || '<tr><td colspan="10" style="text-align:center;color:var(--muted);padding:24px;">Nessuna richiesta trovata</td></tr>';
+    if (CURRENT_TAB === 'assenze') updatePrintMeta('Registro Richieste Assenze & Ferie');
   }
 
   function renderDdt() {
@@ -1222,7 +1328,7 @@
       return true;
     }).reverse();
     document.getElementById('tbDdt').innerHTML = rows.map(d => {
-      const link = d.allegato && d.allegato.startsWith('http') ? `<a href="${d.allegato}" target="_blank" class="btn btn-primary" style="padding:4px 10px; font-size:11px;">📷 Apri Foto</a>` : '-';
+      const link = d.allegato && d.allegato.startsWith('http') ? `<a href="${d.allegato}" target="_blank" class="btn btn-primary btn-xs">📷 Apri Foto</a>` : '-';
       return `<tr>
         <td>${d.id}</td><td>${d.dataDoc}</td><td><strong>${d.dipendente}</strong></td>
         <td>${d.cantiere}</td><td><span class="badge b-gray">${d.tipo}</span></td>
@@ -1259,7 +1365,6 @@
     document.getElementById('printDate').textContent = 'Stampato il: ' + new Date().toLocaleString('it-IT');
   }
 
-  // ==================== INICIALIZAÇÃO AUTOMÁTICA OFFLINE ====================
   (async function init() {
     const auth = localStorage.getItem('cristiniUfficioAuth');
     const cached = await loadLocalDB();
@@ -1269,6 +1374,7 @@
       if (navigator.onLine) syncData();
     }
   })();
+
   if ('serviceWorker' in navigator) {
     window.addEventListener('load', () => {
       navigator.serviceWorker.register('/Cristinipem/sw.js').catch(() => {});
