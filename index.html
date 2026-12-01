@@ -637,8 +637,13 @@
       document.getElementById('admDashMese').value = ym;
       document.getElementById('admPresMese').value = ym;
       document.getElementById('admCantMese').value = ym;
-      document.getElementById('admRapDal').value = today;
-      document.getElementById('admRapAl').value = '';
+      const now = new Date();
+      const y = now.getFullYear(), m = now.getMonth();
+      const firstDay = `${y}-${String(m + 1).padStart(2, '0')}-01`;
+      const lastDay = `${y}-${String(m + 1).padStart(2, '0')}-${String(new Date(y, m + 1, 0).getDate()).padStart(2, '0')}`;
+
+      document.getElementById('admRapDal').value = firstDay;
+      document.getElementById('admRapAl').value = lastDay;
       switchTab('adm-dash', document.querySelector('#navAdmin .bnav-btn'));
       renderAdminAll();
       syncAdmin();
