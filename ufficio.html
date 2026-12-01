@@ -726,6 +726,13 @@
   }
 
   function startApp() {
+    const auth = JSON.parse(localStorage.getItem('cristiniUfficioAuth') || '{}');
+    document.getElementById('loginScreen').style.display = 'none';
+    document.getElementById('appScreen').style.display = 'block';
+    document.getElementById('sideUser').textContent = auth.nome || 'Ufficio';
+    document.getElementById('mioOperaioBadge').textContent = auth.nome || '-';
+    applyRolePermissions(auth.ruolo || 'Ufficio');
+
     const today = new Date();
     const y = today.getFullYear(), m = today.getMonth();
     const ym = `${y}-${String(m + 1).padStart(2, '0')}`;
@@ -738,7 +745,6 @@
     });
     if (!document.getElementById('fDal').value) document.getElementById('fDal').value = firstDay;
     if (!document.getElementById('fAl').value) document.getElementById('fAl').value = lastDay;
-    });
 
     populateSelectors();
     renderAll();
