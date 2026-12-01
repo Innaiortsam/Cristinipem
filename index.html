@@ -140,7 +140,6 @@
     .b-cyan { background: var(--cyan-soft); color: var(--cyan-dark); }
     .b-gray { background: #E2E8F0; color: #475569; }
 
-    /* Matriz Mensal Mobile */
     .table-wrap { overflow-x: auto; -webkit-overflow-scrolling: touch; }
     .matrix-table { border-collapse: collapse; font-size: 11px; width: 100%; }
     .matrix-table th, .matrix-table td {
@@ -356,7 +355,7 @@
         </div>
       </section>
 
-      <!-- ==================== SEÇÕES ADMIN (MESMOS MENUS DO UFFICIO.HTML) ==================== -->
+      <!-- ==================== SEÇÕES ADMIN ==================== -->
       <section id="tab-adm-dash" style="display:none;">
         <div class="card">
           <div class="field" style="margin:0;">
@@ -449,7 +448,7 @@
       <button class="bnav-btn" id="navSquadra" style="display:none;" onclick="switchTab('squadra', this)"><span class="ico">✅</span><span>Squadra</span></button>
     </nav>
 
-    <!-- BOTTOM NAV ADMIN (MESMOS 4 MENUS DO UFFICIO.HTML) -->
+    <!-- BOTTOM NAV ADMIN -->
     <nav class="bottom-nav" id="navAdmin" style="display:none;">
       <button class="bnav-btn active" onclick="switchTab('adm-dash', this)"><span class="ico">📊</span><span>Dashboard</span></button>
       <button class="bnav-btn" onclick="switchTab('adm-rap', this)"><span class="ico">📋</span><span>Rapporti</span></button>
@@ -543,6 +542,18 @@
       INIT_DATA.operai.map(o => `<option value="${o.nome}">${o.nome}</option>`).join('');
   }
 
+  function selectOptionCI(selectId, target) {
+    const sel = document.getElementById(selectId);
+    if (!sel) return;
+    const t = target.trim().toLowerCase();
+    for (const opt of sel.options) {
+      if (opt.value.trim().toLowerCase() === t) {
+        sel.value = opt.value;
+        return;
+      }
+    }
+  }
+
   function populateAppSelects() {
     const cOpts = '<option value="">-- Seleziona cantiere --</option>' +
       (INIT_DATA.cantieri || []).map(c => `<option value="${c.nome}">${c.nome}</option>`).join('');
@@ -552,6 +563,11 @@
       (INIT_DATA.settori || []).map(s => `<option value="${s}">${s}</option>`).join('');
     document.getElementById('rVeic').innerHTML = '<option value="">Nessuno</option>' +
       (INIT_DATA.veicoli || []).map(v => `<option value="${v}">${v}</option>`).join('');
+
+    if (AUTH && AUTH.ruolo === 'Ufficio') {
+      selectOptionCI('rCant', 'CRISTINI P&M');
+      selectOptionCI('rSett', 'Ufficio');
+    }
   }
 
   function doLogin() {
@@ -607,7 +623,7 @@
     syncAll();
   }
 
-  // ==================== ADMIN (MESMOS DADOS DO UFFICIO.HTML) ====================
+  // ==================== ADMIN ====================
   async function syncAdmin() {
     if (!AUTH || !navigator.onLine) return;
     try {
@@ -784,7 +800,7 @@
     renderAdminAss();
   }
 
-  // ==================== OPERAIO / UFFICIO SYNC & RENDER ====================
+  // ==================== OPERAIO / UFFICIO ====================
   async function syncAll() {
     if (!AUTH || !navigator.onLine) return;
     try {
