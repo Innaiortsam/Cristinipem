@@ -1,4 +1,4 @@
-const CACHE_NAME = 'cristini-pwa-v5';
+const CACHE_NAME = 'cristini-pwa-v6';
 const ASSETS = [
   '/Cristinipem/',
   '/Cristinipem/index.html',
