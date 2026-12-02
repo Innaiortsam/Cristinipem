@@ -447,8 +447,8 @@
                   </div>
                   <div class="field"><label>Veicolo Aziendale</label><select id="mVeic"><option value="">Nessuno</option></select></div>
                   <div class="field span-3">
-                    <label>Descrizione Lavoro / Attività Ufficio (Opzionale)</label>
-                    <input type="text" id="mDesc" placeholder="Puoi lasciare vuoto o compilare in un secondo momento...">
+                    <label>Descrizione Lavoro / Attività Ufficio (Opzionale · Si somma al giorno)</label>
+                    <input type="text" id="mDesc" placeholder="Puoi lasciare vuoto o aggiungere note che si sommano a quelle del giorno...">
                   </div>
                   <div class="span-3" style="display:flex; justify-content:flex-end; gap:10px; margin-top:6px;">
                     <button class="btn btn-primary" style="padding:11px 24px;" onclick="inviaMioRapporto()">💾 Invia Rapporto Giornaliero</button>
@@ -1260,7 +1260,8 @@
     rows.forEach(r => {
       const day = Number(r.data.slice(8, 10));
       if (!map[r.dipendente]) map[r.dipendente] = {};
-      map[r.dipendente][day] = r;
+      if (!map[r.dipendente][day]) map[r.dipendente][day] = [];
+      map[r.dipendente][day].push(r);
     });
 
     let thead = '<thead><tr><th class="sticky-col">Dipendente</th>';
@@ -1279,22 +1280,39 @@
       for (let d = 1; d <= daysInMonth; d++) {
         const dow = new Date(year, month - 1, d).getDay();
         const wk = (dow === 0 || dow === 6) ? 'wknd' : '';
-        const rec = dMap[d];
-        if (!rec) {
+        const recs = dMap[d];
+
+        if (!recs || !recs.length) {
           tbody += `<td class="${wk}">-</td>`;
-        } else if (rec.presenza === 'Presente') {
-          const o = calcOre(rec);
-          const t = calcTrasferta(rec);
-          gg++; ord += Math.min(8, o); str += Math.max(0, o - 8); trasf += t; tot += o;
-          const hTxt = Number.isInteger(o) ? o : o.toFixed(1);
-          const tTxt = t > 0 ? `<div style="font-size:8px;color:#0095D9;line-height:1;">+${Number.isInteger(t) ? t : t.toFixed(1)}t</div>` : '';
-          tbody += `<td class="cell-h">${hTxt}${tTxt}</td>`;
-        } else if (rec.presenza === 'Ferie') {
-          tbody += `<td class="cell-f">F</td>`;
-        } else if (rec.presenza === 'Malattia') {
-          tbody += `<td class="cell-m">M</td>`;
         } else {
-          tbody += `<td class="cell-a">A</td>`;
+          const presentes = recs.filter(x => x.presenza === 'Presente');
+          if (presentes.length > 0) {
+            let dayOre = 0, dayTrasf = 0;
+            presentes.forEach(rec => {
+              dayOre += calcOre(rec);
+              dayTrasf += calcTrasferta(rec);
+            });
+            gg++;
+            ord += Math.min(8, dayOre);
+            str += Math.max(0, dayOre - 8);
+            trasf += dayTrasf;
+            tot += dayOre;
+
+            const isMulti = presentes.length > 1;
+            const hTxt = Number.isInteger(dayOre) ? dayOre : dayOre.toFixed(1);
+            const multiDot = isMulti ? '<span style="color:#0095D9;font-weight:900;">•</span>' : '';
+            const tTxt = dayTrasf > 0
+              ? `<div style="font-size:8px;color:#0095D9;line-height:1;">+${Number.isInteger(dayTrasf) ? dayTrasf : dayTrasf.toFixed(1)}t</div>`
+              : (isMulti ? `<div style="font-size:7.5px;color:#0077B3;line-height:1;">${presentes.length} cant.</div>` : '');
+            const tip = presentes.map(p => `${p.cantiere || 'Cantiere'} (${p.inizio || '-'}-${p.fine || '-'}: ${calcOre(p).toFixed(1)}h)`).join(' + ');
+
+            tbody += `<td class="cell-h" title="${tip.replace(/"/g, '&quot;')}">${hTxt}${multiDot}${tTxt}</td>`;
+          } else {
+            const first = recs[0];
+            if (first.presenza === 'Ferie') tbody += `<td class="cell-f">F</td>`;
+            else if (first.presenza === 'Malattia') tbody += `<td class="cell-m">M</td>`;
+            else tbody += `<td class="cell-a">A</td>`;
+          }
         }
       }
       tbody += `<td><strong>${gg}</strong></td><td>${ord.toFixed(1)}</td><td>${str.toFixed(1)}</td><td style="color:#0077B3;font-weight:700;">${trasf.toFixed(1)}</td><td><strong>${tot.toFixed(1)}</strong></td></tr>`;
