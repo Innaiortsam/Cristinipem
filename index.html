@@ -660,10 +660,10 @@
       document.getElementById('cardGestioneAssenze').style.display = 'block';
       document.getElementById('lblInizio').textContent = 'Ora Inizio (Opzionale)';
       document.getElementById('lblFine').textContent = 'Ora Uscita (Opzionale)';
-      document.getElementById('lblDesc').textContent = 'Descrizione Lavoro Svolto (Opzionale)';
+      document.getElementById('lblDesc').textContent = 'Descrizione Lavoro (Opzionale · Si somma)';
       document.getElementById('rInizio').value = '';
       document.getElementById('rFine').value = '';
-      document.getElementById('rDesc').placeholder = 'Opzionale per ufficio...';
+      document.getElementById('rDesc').placeholder = 'Opzionale (si somma a quanto già inserito oggi)...';
     }
     ['rData','aDal','aAl','dData'].forEach(id => document.getElementById(id).value = today);
     populateAppSelects();
@@ -867,7 +867,8 @@
     rows.forEach(r => {
       const d = Number(r.data.slice(8, 10));
       if (!map[r.dipendente]) map[r.dipendente] = {};
-      map[r.dipendente][d] = r;
+      if (!map[r.dipendente][d]) map[r.dipendente][d] = [];
+      map[r.dipendente][d].push(r);
     });
 
     let thead = '<thead><tr><th class="sticky-col">Dipendente</th>';
@@ -885,14 +886,32 @@
       for (let d = 1; d <= days; d++) {
         const dow = new Date(year, month - 1, d).getDay();
         const wk = (dow === 0 || dow === 6) ? 'wknd' : '';
-        const rec = dMap[d];
-        if (!rec) tbody += `<td class="${wk}">-</td>`;
-        else if (rec.presenza === 'Presente') {
-          const o = calcOre(rec); gg++; tot += o;
-          tbody += `<td class="cell-h">${Number.isInteger(o) ? o : o.toFixed(1)}</td>`;
-        } else if (rec.presenza === 'Ferie') tbody += `<td class="cell-f">F</td>`;
-        else if (rec.presenza === 'Malattia') tbody += `<td class="cell-m">M</td>`;
-        else tbody += `<td class="cell-a">A</td>`;
+        const recs = dMap[d];
+
+        if (!recs || !recs.length) {
+          tbody += `<td class="${wk}">-</td>`;
+        } else {
+          const presentes = recs.filter(x => x.presenza === 'Presente');
+          if (presentes.length > 0) {
+            let dayOre = 0;
+            presentes.forEach(rec => { dayOre += calcOre(rec); });
+            gg++;
+            tot += dayOre;
+
+            const isMulti = presentes.length > 1;
+            const hTxt = Number.isInteger(dayOre) ? dayOre : dayOre.toFixed(1);
+            const multiDot = isMulti ? '<span style="color:#0095D9;font-weight:900;">•</span>' : '';
+            const subTag = isMulti ? `<div style="font-size:7px;color:#0077B3;line-height:1;">${presentes.length}x</div>` : '';
+            const tip = presentes.map(p => `${p.cantiere || 'Cantiere'} (${p.inizio || '-'}-${p.fine || '-'}: ${calcOre(p).toFixed(1)}h)`).join(' + ');
+
+            tbody += `<td class="cell-h" title="${tip.replace(/"/g, '&quot;')}">${hTxt}${multiDot}${subTag}</td>`;
+          } else {
+            const first = recs[0];
+            if (first.presenza === 'Ferie') tbody += `<td class="cell-f">F</td>`;
+            else if (first.presenza === 'Malattia') tbody += `<td class="cell-m">M</td>`;
+            else tbody += `<td class="cell-a">A</td>`;
+          }
+        }
       }
       tbody += `<td><strong>${gg}</strong></td><td><strong>${tot.toFixed(1)}</strong></td></tr>`;
     });
