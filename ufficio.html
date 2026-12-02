@@ -602,8 +602,8 @@
             <div class="toolbar no-print">
               <div class="f"><label>Stato Richiesta</label>
                 <select id="faStato" onchange="renderAssenze()">
-                  <option value="">Tutti gli stati</option>
-                  <option value="In Attesa">In Attesa</option>
+                  <option value="In Attesa" selected>In Attesa</option>
+                  <option value="Malattia">Malattia</option>
                   <option value="Approvato">Approvato</option>
                   <option value="Rifiutato">Rifiutato</option>
                 </select>
@@ -903,10 +903,13 @@
     const auth = JSON.parse(localStorage.getItem('cristiniUfficioAuth') || 'null');
     if (!auth) return;
     if (!navigator.onLine) {
-      showAlert('assAlert', 'Serve connessione internet per approvare o rifiutare una richiesta.', 'alert-err');
+      showAlert('assAlert', 'Serve connessione internet per elaborare la richiesta.', 'alert-err');
       return;
     }
-    const noteUfficio = prompt(`Confermi di impostare lo stato su "${stato}"?\nPuoi inserire una nota per il dipendente (opzionale):`, noteAttuali || '');
+    const promptMsg = stato === 'Registrato'
+      ? 'Inviare tutti i giorni di malattia (inclusi eventuali weekend) al Rapporto Giornaliero?\nNota ufficio (opzionale):'
+      : `Confermi di impostare lo stato su "${stato}"?\nPuoi inserire una nota per il dipendente (opzionale):`;
+    const noteUfficio = prompt(promptMsg, noteAttuali || '');
     if (noteUfficio === null) return;
 
     showAlert('assAlert', 'Aggiornamento richiesta in corso...', 'alert-warn');
@@ -920,7 +923,10 @@
       });
       const j = await res.json();
       if (j.status === 'success') {
-        showAlert('assAlert', `Richiesta aggiornata a "${stato}" e notifica inviata al dipendente!`, 'alert-ok');
+        const okMsg = stato === 'Registrato'
+          ? `Malattia inviata al Rapporto Giornaliero (${j.giorniRegistrati || ''} giorni)!`
+          : `Richiesta aggiornata a "${stato}" e notifica inviata al dipendente!`;
+        showAlert('assAlert', okMsg, 'alert-ok');
         await syncData();
       } else {
         showAlert('assAlert', 'Errore: ' + (j.message || j.status), 'alert-err');
@@ -1326,16 +1332,36 @@
   function renderAssenze() {
     const st = document.getElementById('faStato').value;
     const dip = document.getElementById('faDip').value;
-    const rows = DB_DATA.assenze.filter(a => (!st || a.stato === st) && (!dip || a.dipendente === dip)).reverse();
+    const rows = DB_DATA.assenze.filter(a => {
+      if (dip && a.dipendente !== dip) return false;
+      if (st === 'Malattia') return String(a.tipo || '').trim().toLowerCase() === 'malattia';
+      if (st && a.stato !== st) return false;
+      return true;
+    }).reverse();
+
     document.getElementById('tbAssenze').innerHTML = rows.map(a => {
-      const cls = a.stato === 'Approvato' ? 'b-ok' : (a.stato === 'Rifiutato' ? 'b-err' : 'b-warn');
+      const isMalattia = String(a.tipo || '').trim().toLowerCase() === 'malattia';
+      const isDecisa = isMalattia
+        ? (a.stato === 'Registrato')
+        : (a.stato === 'Approvato' || a.stato === 'Rifiutato');
+
+      const cls = (a.stato === 'Approvato' || a.stato === 'Registrato') ? 'b-ok' : (a.stato === 'Rifiutato' ? 'b-err' : 'b-warn');
       const link = a.allegato && a.allegato.startsWith('http') ? `<a href="${a.allegato}" target="_blank" class="btn btn-outline btn-xs">Apri File</a>` : '-';
       const safeNote = (a.noteUfficio || '').replace(/'/g, "\\'");
-      const actions = a.row ? `
-        <div style="display:flex; gap:6px;">
-          <button class="btn btn-ok btn-xs" onclick="gestisciAssenza(${a.row}, 'Approvato', '${safeNote}')">✓ Approva</button>
-          <button class="btn btn-err btn-xs" onclick="gestisciAssenza(${a.row}, 'Rifiutato', '${safeNote}')">✕ Rifiuta</button>
-        </div>` : '-';
+
+      let actions = '<span style="color:var(--muted);font-size:11.5px;">Definita</span>';
+      if (!isDecisa && a.row) {
+        if (isMalattia) {
+          actions = `<button class="btn btn-primary btn-xs" onclick="gestisciAssenza(${a.row}, 'Registrato', '${safeNote}')">📤 Invia a Rapporto</button>`;
+        } else {
+          actions = `
+            <div style="display:flex; gap:6px;">
+              <button class="btn btn-ok btn-xs" onclick="gestisciAssenza(${a.row}, 'Approvato', '${safeNote}')">✓ Approva</button>
+              <button class="btn btn-err btn-xs" onclick="gestisciAssenza(${a.row}, 'Rifiutato', '${safeNote}')">✕ Rifiuta</button>
+            </div>`;
+        }
+      }
+
       return `<tr>
         <td>${a.id}</td><td>${a.dataInvio}</td><td><strong>${a.dipendente}</strong></td>
         <td><span class="badge b-cyan">${a.tipo}</span></td><td>${a.inizio} → ${a.fine}</td>
