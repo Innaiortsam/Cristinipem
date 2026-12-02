@@ -502,6 +502,13 @@
   let ADMIN_DATA = JSON.parse(localStorage.getItem('cristiniAdminMob') || '{"rapporti":[],"assenze":[],"ddt":[]}');
   let AUTH = JSON.parse(localStorage.getItem('cristiniAuth') || 'null');
 
+  function getLocalISODate(d = new Date()) {
+    const y = d.getFullYear();
+    const m = String(d.getMonth() + 1).padStart(2, '0');
+    const day = String(d.getDate()).padStart(2, '0');
+    return `${y}-${m}-${day}`;
+  }
+
   window.OneSignalDeferred = window.OneSignalDeferred || [];
   OneSignalDeferred.push(async function(OneSignal) {
     await OneSignal.init({ appId: ONESIGNAL_APP_ID });
@@ -628,7 +635,8 @@
     document.getElementById('hdrName').textContent = AUTH.nome;
     document.getElementById('hdrRole').textContent = AUTH.ruolo === 'Admin' ? 'Direzione · Admin' : AUTH.ruolo;
 
-    const today = new Date().toISOString().slice(0, 10);
+    const now = new Date();
+    const today = getLocalISODate(now);
     const ym = today.slice(0, 7);
     updateNet();
 
@@ -639,7 +647,6 @@
       document.getElementById('admPresMese').value = ym;
       document.getElementById('admCantMese').value = ym;
 
-      const now = new Date();
       const y = now.getFullYear(), m = now.getMonth();
       const firstDay = `${y}-${String(m + 1).padStart(2, '0')}-01`;
       const lastDay = `${y}-${String(m + 1).padStart(2, '0')}-${String(new Date(y, m + 1, 0).getDate()).padStart(2, '0')}`;
@@ -761,7 +768,7 @@
   }
 
   function admSetOggi() {
-    document.getElementById('admRapDal').value = new Date().toISOString().slice(0, 10);
+    document.getElementById('admRapDal').value = getLocalISODate();
     document.getElementById('admRapAl').value = '';
     renderAdminRap();
   }
