@@ -1,8 +1,10 @@
-const CACHE_NAME = 'cristini-pwa-14';
+const CACHE_NAME = 'cristini-pwa-15';
 const ASSETS = [
   '/Cristinipem/',
   '/Cristinipem/index.html',
-  '/Cristinipem/manifest.json'
+  '/Cristinipem/manifest.json',
+  '/Cristinipem/icon-192.png',
+  '/Cristinipem/icon-512.png'
 ];
 
 self.addEventListener('install', event => {
@@ -23,11 +25,18 @@ self.addEventListener('activate', event => {
 
 self.addEventListener('fetch', event => {
   if (event.request.method !== 'GET') return;
+
+  const url = new URL(event.request.url);
+  // Não intercepta APIs externas (Google Apps Script, OneSignal, CDN)
+  if (url.origin !== self.location.origin) return;
+
   event.respondWith(
     fetch(event.request)
       .then(res => {
-        const copy = res.clone();
-        caches.open(CACHE_NAME).then(cache => cache.put(event.request, copy));
+        if (res && res.status === 200) {
+          const copy = res.clone();
+          caches.open(CACHE_NAME).then(cache => cache.put(event.request, copy));
+        }
         return res;
       })
       .catch(() => caches.match(event.request))
