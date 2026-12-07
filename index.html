@@ -3,818 +3,944 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-  <title>Cristini P&amp;M · App Operai</title>
-  <link rel="manifest" href="/Cristinipem/manifest.json">
-  <meta name="theme-color" content="#0095D9">
+  <meta name="theme-color" content="#1B1F24">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <meta name="apple-mobile-web-app-title" content="Cristini P&amp;M">
   <link rel="apple-touch-icon" href="/Cristinipem/icon-192.png">
+  <title>Cristini P&amp;M · App</title>
+  <link rel="manifest" href="manifest.json">
+  <script src="https://cdn.onesignal.com/sdks/web/v16/OneSignalSDK.page.js" defer></script>
   <style>
     :root {
       --cyan: #0095D9;
       --cyan-dark: #0077B3;
       --cyan-soft: #E6F5FC;
-      --charcoal: #2B3036;
-      --bg: #F1F5F9;
+      --dark: #1B1F24;
+      --charcoal: #3D4145;
+      --bg: #F2F5F8;
       --surface: #FFFFFF;
       --border: #E2E8F0;
       --text: #1E293B;
       --muted: #64748B;
       --ok: #16A34A;
-      --ok-bg: #DCFCE7;
-      --err: #DC2626;
-      --err-bg: #FEE2E2;
       --warn: #D97706;
-      --warn-bg: #FEF3C7;
+      --err: #DC2626;
       --radius: 14px;
+      --shadow: 0 2px 10px rgba(15, 23, 42, 0.06);
     }
 
-    * { box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; -webkit-tap-highlight-color: transparent; }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; font-family: 'Segoe UI', Inter, system-ui, -apple-system, sans-serif; }
     body { margin: 0; background: var(--bg); color: var(--text); font-size: 15px; padding-bottom: 84px; }
 
-    /* LOGIN */
-    #loginView {
+    #loginScreen {
       min-height: 100vh; display: flex; align-items: center; justify-content: center;
-      padding: 20px; background: linear-gradient(160deg, #1B1F24 0%, #2D353F 100%);
+      background: radial-gradient(circle at top, #27323F 0%, #14181D 100%);
+      padding: 20px; position: fixed; inset: 0; z-index: 100;
     }
-    .login-box {
-      width: 100%; max-width: 390px; background: var(--surface); border-radius: 18px;
-      padding: 28px 24px; box-shadow: 0 20px 50px rgba(0,0,0,0.35); border-top: 5px solid var(--cyan);
+    .login-card {
+      background: #fff; width: 100%; max-width: 390px; border-radius: 20px;
+      padding: 32px 24px; box-shadow: 0 20px 50px rgba(0,0,0,0.4);
+      border-top: 5px solid var(--cyan);
     }
-    .login-title { margin: 0 0 6px; font-size: 20px; font-weight: 800; color: var(--charcoal); text-align: center; }
-    .login-sub { margin: 0 0 22px; font-size: 13px; color: var(--muted); text-align: center; }
+    .login-logo { display: flex; justify-content: center; margin-bottom: 12px; }
+    .login-sub { text-align: center; color: var(--muted); font-size: 13px; margin: 0 0 24px; }
 
-    /* HEADER */
-    .app-header {
-      position: sticky; top: 0; z-index: 20; background: var(--charcoal); color: #fff;
-      padding: 12px 16px; display: flex; align-items: center; justify-content: space-between; gap: 10px;
-      box-shadow: 0 2px 10px rgba(0,0,0,0.15);
+    header.app-header {
+      background: var(--dark); color: #fff; padding: 12px 16px;
+      display: flex; align-items: center; justify-content: space-between; gap: 10px;
+      position: sticky; top: 0; z-index: 30;
+      box-shadow: 0 2px 12px rgba(0,0,0,0.18);
     }
-    .hdr-user .u-name { font-size: 14px; font-weight: 700; line-height: 1.2; }
-    .hdr-user .u-meta { font-size: 11px; color: #94A3B8; display: flex; align-items: center; gap: 6px; margin-top: 2px; }
-    .dot-online { width: 7px; height: 7px; border-radius: 50%; background: #22C55E; display: inline-block; }
-    .dot-offline { width: 7px; height: 7px; border-radius: 50%; background: #F59E0B; display: inline-block; }
-
-    .hdr-actions { display: flex; align-items: center; gap: 8px; }
-    .icon-btn {
-      background: rgba(255,255,255,0.12); color: #fff; border: none; border-radius: 9px;
-      padding: 7px 10px; font-size: 12px; font-weight: 600; cursor: pointer; display: inline-flex; align-items: center; gap: 4px;
+    .h-left { display: flex; align-items: center; gap: 10px; min-width: 0; }
+    .h-user { font-size: 12px; color: #CBD5E1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .h-user strong { color: #fff; display: block; font-size: 13.5px; }
+    .h-right { display: flex; align-items: center; gap: 8px; }
+    .net-dot {
+      font-size: 11px; font-weight: 700; padding: 4px 9px; border-radius: 999px;
+      display: inline-flex; align-items: center; gap: 5px;
     }
-    .icon-btn:active { transform: scale(0.97); }
+    .net-on { background: rgba(22,163,74,0.2); color: #86EFAC; }
+    .net-off { background: rgba(217,119,6,0.25); color: #FCD34D; }
+    .btn-icon {
+      background: rgba(255,255,255,0.1); border: none; color: #fff;
+      width: 34px; height: 34px; border-radius: 10px; font-size: 15px;
+      display: inline-flex; align-items: center; justify-content: center; cursor: pointer;
+    }
 
-    /* CONTAINER & CARDS */
-    .container { max-width: 680px; margin: 0 auto; padding: 14px; }
+    main.container { max-width: 720px; margin: 0 auto; padding: 14px 14px 24px; }
+
     .card {
-      background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius);
-      padding: 16px; margin-bottom: 14px; box-shadow: 0 2px 8px rgba(15, 23, 42, 0.04);
+      background: var(--surface); border-radius: var(--radius); padding: 16px;
+      box-shadow: var(--shadow); border: 1px solid var(--border); margin-bottom: 14px;
     }
-    .card-title { margin: 0 0 12px; font-size: 15px; font-weight: 700; color: var(--charcoal); display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+    .card-title {
+      font-size: 15px; font-weight: 800; color: var(--charcoal); margin: 0 0 12px;
+      display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap;
+    }
 
-    /* FORM */
-    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
-    @media (max-width: 480px) { .grid-2 { grid-template-columns: 1fr; } }
     .field { margin-bottom: 12px; }
-    .field label { display: block; font-size: 11.5px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.4px; color: var(--muted); margin-bottom: 5px; }
+    .field label {
+      display: block; font-size: 11px; font-weight: 700; color: var(--muted);
+      text-transform: uppercase; letter-spacing: 0.4px; margin-bottom: 5px;
+    }
     .field input, .field select, .field textarea {
-      width: 100%; padding: 11px 12px; border: 1px solid #CBD5E1; border-radius: 10px;
-      font-size: 15px; color: var(--text); background: #fff;
+      width: 100%; padding: 11px 12px; border: 1.5px solid #CBD5E1; border-radius: 10px;
+      font-size: 14.5px; color: var(--text); background: #FAFBFD;
     }
     .field input:focus, .field select:focus, .field textarea:focus {
-      outline: none; border-color: var(--cyan); box-shadow: 0 0 0 3px rgba(0,149,217,0.14);
+      outline: none; border-color: var(--cyan); background: #fff;
+      box-shadow: 0 0 0 3px rgba(0,149,217,0.14);
     }
+    .field textarea { min-height: 82px; resize: vertical; }
+    .row-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
 
-    /* DATE TRIGGER & MINI CALENDARIO */
-    .date-picker-trigger {
-      width: 100%; padding: 11px 12px; border: 1px solid #CBD5E1; border-radius: 10px;
-      background: #fff; color: var(--text); font-size: 15px; font-weight: 600;
+    /* TRIGGER DATA OPERAIO + MINI CALENDARIO */
+    .op-date-btn {
+      width: 100%; padding: 11px 12px; border: 1.5px solid #CBD5E1; border-radius: 10px;
+      background: #FAFBFD; color: var(--text); font-size: 14.5px; font-weight: 700;
       display: flex; align-items: center; justify-content: space-between; cursor: pointer;
     }
-    .date-picker-trigger:active { background: #F8FAFC; }
+    .op-date-btn:active { background: #F1F5F9; }
 
-    .modal-backdrop {
-      position: fixed; inset: 0; background: rgba(15, 23, 42, 0.55); z-index: 60;
+    .cal-backdrop {
+      position: fixed; inset: 0; background: rgba(15, 23, 42, 0.58); z-index: 150;
       display: none; align-items: center; justify-content: center; padding: 16px;
     }
-    .modal-backdrop.open { display: flex; }
-    .cal-modal {
-      width: 100%; max-width: 380px; background: #fff; border-radius: 16px;
-      padding: 16px; box-shadow: 0 24px 50px rgba(0,0,0,0.3);
+    .cal-backdrop.open { display: flex; }
+    .cal-box {
+      width: 100%; max-width: 375px; background: #fff; border-radius: 16px;
+      padding: 16px; box-shadow: 0 24px 50px rgba(0,0,0,0.35);
     }
-    .cal-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px; }
-    .cal-month-label { font-weight: 800; font-size: 15px; color: var(--charcoal); text-transform: capitalize; }
-    .cal-nav-btn {
+    .cal-top { display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px; }
+    .cal-month { font-weight: 800; font-size: 15px; color: var(--charcoal); text-transform: capitalize; }
+    .cal-btn {
       background: #F1F5F9; border: 1px solid #CBD5E1; border-radius: 8px;
       padding: 6px 12px; font-weight: 700; cursor: pointer; color: var(--charcoal);
     }
-    .cal-weekdays, .cal-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; text-align: center; }
-    .cal-weekdays div { font-size: 11px; font-weight: 700; color: var(--muted); padding-bottom: 4px; }
-
-    .cal-day {
-      aspect-ratio: 1 / 1; max-height: 44px; margin: 0 auto; width: 100%;
-      border-radius: 8px; border: 1px solid #E2E8F0; background: #fff; color: var(--text);
-      font-size: 13.5px; font-weight: 700; cursor: pointer; display: flex; align-items: center; justify-content: center;
-      transition: transform .08s ease;
+    .cal-dow, .cal-days { display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; text-align: center; }
+    .cal-dow div { font-size: 11px; font-weight: 700; color: var(--muted); padding-bottom: 4px; }
+    .cal-cell {
+      aspect-ratio: 1 / 1; max-height: 42px; width: 100%; border-radius: 8px;
+      border: 1px solid #E2E8F0; background: #fff; color: var(--text);
+      font-size: 13px; font-weight: 700; cursor: pointer; display: flex; align-items: center; justify-content: center;
     }
-    .cal-day:active { transform: scale(0.94); }
-    .cal-day.empty { border: none; background: transparent; cursor: default; pointer-events: none; }
-    .cal-day.done-past {
-      background: var(--ok); color: #fff; border-color: var(--ok);
-    }
-    .cal-day.missing-past {
-      background: var(--err); color: #fff; border-color: var(--err);
-    }
-    .cal-day.today-cell {
-      border: 2px solid var(--cyan); box-shadow: inset 0 0 0 1px var(--cyan);
-    }
-    .cal-day.selected-cell {
-      outline: 3px solid var(--charcoal); outline-offset: 1px;
-    }
-    .cal-legend {
+    .cal-cell.empty { border: none; background: transparent; cursor: default; pointer-events: none; }
+    .cal-cell.past-ok { background: var(--ok); color: #fff; border-color: var(--ok); }
+    .cal-cell.past-miss { background: var(--err); color: #fff; border-color: var(--err); }
+    .cal-cell.is-today { border: 2px solid var(--cyan); }
+    .cal-cell.is-sel { outline: 3px solid var(--dark); outline-offset: 1px; }
+    .cal-leg {
       display: flex; flex-wrap: wrap; gap: 10px; margin-top: 12px; padding-top: 10px;
-      border-top: 1px solid var(--border); font-size: 11.5px; color: var(--muted);
+      border-top: 1px solid var(--border); font-size: 11px; color: var(--muted);
     }
-    .leg-item { display: inline-flex; align-items: center; gap: 5px; }
-    .leg-sq { width: 12px; height: 12px; border-radius: 3px; display: inline-block; }
-
-    /* BANNERS & BUTTONS */
-    .banner {
-      padding: 10px 12px; border-radius: 10px; font-size: 13px; font-weight: 600;
-      margin-bottom: 12px; display: none;
-    }
-    .banner-info { background: var(--cyan-soft); color: var(--cyan-dark); border: 1px solid #BAE6FD; }
-    .banner-ok { background: var(--ok-bg); color: #166534; border: 1px solid #86EFAC; }
-    .banner-warn { background: var(--warn-bg); color: #92400E; border: 1px solid #FDE68A; }
-    .banner-err { background: var(--err-bg); color: #991B1B; border: 1px solid #FCA5A5; }
+    .cal-leg span { display: inline-flex; align-items: center; gap: 5px; }
+    .cal-sq { width: 11px; height: 11px; border-radius: 3px; display: inline-block; }
 
     .btn {
-      width: 100%; padding: 13px 16px; border: none; border-radius: 11px;
-      font-size: 15px; font-weight: 700; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+      width: 100%; padding: 13px 16px; border: none; border-radius: 12px;
+      font-size: 14.5px; font-weight: 700; cursor: pointer;
+      display: inline-flex; align-items: center; justify-content: center; gap: 8px;
     }
-    .btn:active { transform: scale(0.99); }
-    .btn-primary { background: var(--cyan); color: #fff; }
-    .btn-primary:hover { background: var(--cyan-dark); }
-    .btn-secondary { background: #E2E8F0; color: var(--charcoal); padding: 9px 12px; font-size: 13px; width: auto; }
+    .btn:active { transform: scale(0.98); }
+    .btn-primary { background: var(--cyan); color: #fff; box-shadow: 0 4px 14px rgba(0,149,217,0.3); }
+    .btn-dark { background: var(--dark); color: #fff; }
+    .btn-outline { background: #fff; color: var(--charcoal); border: 1.5px solid #CBD5E1; }
+    .btn-sm { width: auto; padding: 7px 12px; font-size: 12px; border-radius: 9px; }
 
-    /* BOTTOM NAV */
-    .bottom-nav {
+    .banner {
+      padding: 12px 14px; border-radius: 12px; font-size: 13px; font-weight: 600;
+      margin-bottom: 14px; display: flex; align-items: center; justify-content: space-between; gap: 10px;
+    }
+    .banner-cyan { background: var(--cyan-soft); color: var(--cyan-dark); border: 1px solid #BAE6FD; }
+    .banner-warn { background: #FEF3C7; color: #92400E; border: 1px solid #FDE68A; }
+
+    .kpi-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 14px; }
+    .kpi {
+      background: #fff; border: 1px solid var(--border); border-left: 4px solid var(--cyan);
+      border-radius: 12px; padding: 12px 14px; box-shadow: var(--shadow);
+    }
+    .kpi.warn { border-left-color: var(--warn); }
+    .kpi.ok { border-left-color: var(--ok); }
+    .kpi.dark { border-left-color: var(--charcoal); }
+    .kpi .k-lbl { font-size: 10.5px; font-weight: 700; color: var(--muted); text-transform: uppercase; }
+    .kpi .k-val { font-size: 21px; font-weight: 800; color: var(--charcoal); margin-top: 4px; }
+
+    .item-card {
+      background: #FAFBFD; border: 1px solid var(--border); border-left: 4px solid var(--cyan);
+      border-radius: 11px; padding: 12px 13px; margin-bottom: 10px;
+    }
+    .item-card.unread { background: #F0F9FF; border-color: #BAE6FD; }
+    .item-card.ok { border-left-color: var(--ok); }
+    .item-card.err { border-left-color: var(--err); }
+    .item-card.warn { border-left-color: var(--warn); }
+    .item-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 5px; flex-wrap: wrap; }
+    .item-title { font-weight: 700; font-size: 14px; color: var(--charcoal); }
+    .item-meta { font-size: 12px; color: var(--muted); }
+    .item-body { font-size: 13.5px; color: var(--text); margin: 6px 0; line-height: 1.4; }
+
+    .badge { padding: 3px 8px; border-radius: 999px; font-size: 11px; font-weight: 700; }
+    .b-ok { background: #DCFCE7; color: #166534; }
+    .b-warn { background: #FEF3C7; color: #92400E; }
+    .b-err { background: #FEE2E2; color: #991B1B; }
+    .b-cyan { background: var(--cyan-soft); color: var(--cyan-dark); }
+    .b-gray { background: #E2E8F0; color: #475569; }
+
+    .table-wrap { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+    .matrix-table { border-collapse: collapse; font-size: 11px; width: 100%; }
+    .matrix-table th, .matrix-table td {
+      padding: 6px 5px; text-align: center; border: 1px solid #E2E8F0; white-space: nowrap;
+    }
+    .matrix-table th.sticky-col, .matrix-table td.sticky-col {
+      position: sticky; left: 0; background: #fff; text-align: left; padding: 6px 8px;
+      min-width: 130px; z-index: 2; font-weight: 700; border-right: 2px solid #CBD5E1;
+    }
+    .matrix-table th.sticky-col { background: #F8FAFC; z-index: 3; }
+    .matrix-table .wknd { background: #F1F5F9; color: #94A3B8; }
+    .cell-h { font-weight: 700; color: #0F172A; }
+    .cell-f { background: #FEF3C7 !important; color: #92400E; font-weight: 700; }
+    .cell-m { background: #FEE2E2 !important; color: #991B1B; font-weight: 700; }
+    .cell-a { background: #E2E8F0 !important; color: #475569; font-weight: 700; }
+
+    #toast {
+      position: fixed; top: 70px; left: 50%; transform: translateX(-50%);
+      background: var(--dark); color: #fff; padding: 11px 18px; border-radius: 999px;
+      font-size: 13px; font-weight: 600; z-index: 200; display: none;
+      box-shadow: 0 8px 24px rgba(0,0,0,0.25); white-space: nowrap;
+    }
+
+    nav.bottom-nav {
       position: fixed; bottom: 0; left: 0; right: 0; background: #fff;
       border-top: 1px solid var(--border); display: flex; justify-content: space-around;
-      padding: 6px 4px calc(6px + env(safe-area-inset-bottom)); z-index: 25;
+      padding: 6px 2px calc(6px + env(safe-area-inset-bottom)); z-index: 40;
+      box-shadow: 0 -4px 16px rgba(15,23,42,0.06);
     }
-    .nav-item {
-      background: none; border: none; color: var(--muted); font-size: 11px; font-weight: 700;
-      display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 4px 10px; cursor: pointer;
+    .bnav-btn {
+      flex: 1; background: none; border: none; padding: 6px 2px; color: var(--muted);
+      display: flex; flex-direction: column; align-items: center; gap: 3px;
+      font-size: 10.5px; font-weight: 600; cursor: pointer; position: relative;
     }
-    .nav-item.active { color: var(--cyan-dark); }
-    .nav-item span.ico { font-size: 18px; }
-
-    .list-item {
-      border: 1px solid var(--border); border-radius: 11px; padding: 11px 12px; margin-bottom: 10px; background: #FAFBFD;
+    .bnav-btn .ico { font-size: 19px; line-height: 1; }
+    .bnav-btn.active { color: var(--cyan); }
+    .bnav-btn.active::after {
+      content: ''; position: absolute; top: -6px; width: 26px; height: 3px;
+      background: var(--cyan); border-radius: 0 0 4px 4px;
     }
-    .badge { display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 11px; font-weight: 700; }
-    .b-ok { background: var(--ok-bg); color: #166534; }
-    .b-warn { background: var(--warn-bg); color: #92400E; }
-    .b-err { background: var(--err-bg); color: #991B1B; }
-    .b-cyan { background: var(--cyan-soft); color: var(--cyan-dark); }
+    .bnav-dot {
+      position: absolute; top: 2px; right: calc(50% - 16px);
+      background: var(--err); color: #fff; font-size: 10px; font-weight: 800;
+      min-width: 16px; height: 16px; border-radius: 999px;
+      display: none; align-items: center; justify-content: center; padding: 0 4px;
+    }
   </style>
 </head>
 <body>
 
+  <div id="toast"></div>
+
+  <!-- MINI CALENDARIO OPERAIO -->
+  <div id="opCalModal" class="cal-backdrop" onclick="if(event.target===this) closeOpCal()">
+    <div class="cal-box">
+      <div class="cal-top">
+        <button type="button" class="cal-btn" onclick="stepOpCalMonth(-1)">‹</button>
+        <div class="cal-month" id="opCalMonthLabel">-</div>
+        <button type="button" class="cal-btn" onclick="stepOpCalMonth(1)">›</button>
+      </div>
+      <div class="cal-dow">
+        <div>Lun</div><div>Mar</div><div>Mer</div><div>Gio</div><div>Ven</div><div>Sab</div><div>Dom</div>
+      </div>
+      <div class="cal-days" id="opCalDays"></div>
+      <div class="cal-leg">
+        <span><i class="cal-sq" style="background:var(--ok);"></i>Inviato</span>
+        <span><i class="cal-sq" style="background:var(--err);"></i>Non fatto (feriale passato)</span>
+        <span><i class="cal-sq" style="background:#fff; border:1px solid #CBD5E1;"></i>Weekend / Oggi / Futuro</span>
+      </div>
+      <div style="margin-top:12px; display:flex; justify-content:flex-end;">
+        <button type="button" class="btn btn-outline btn-sm" onclick="closeOpCal()">Chiudi</button>
+      </div>
+    </div>
+  </div>
+
   <!-- LOGIN -->
-  <div id="loginView">
-    <div class="login-box">
-      <h1 class="login-title">CRISTINI P&amp;M</h1>
-      <p class="login-sub">App Operai · Accesso Rapporto Giornaliero</p>
+  <div id="loginScreen">
+    <div class="login-card">
+      <div class="login-logo">
+        <svg viewBox="0 0 340 95" width="235" height="66" xmlns="http://www.w3.org/2000/svg">
+          <polygon points="222,12 332,4 332,12" fill="#0095D9"/>
+          <polygon points="222,22 332,15 332,22" fill="#0095D9"/>
+          <polygon points="222,32 332,26 332,32" fill="#0095D9"/>
+          <rect x="222" y="36" width="110" height="36" fill="#0095D9"/>
+          <text x="10" y="70" font-family="Segoe UI, Arial Narrow, sans-serif" font-weight="800" font-size="48" letter-spacing="-1" fill="#4D5156">CRISTINI</text>
+          <text x="277" y="66" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-weight="300" font-size="38" fill="#FFFFFF">P&amp;M</text>
+          <line x1="10" y1="78" x2="332" y2="78" stroke="#4D5156" stroke-width="2"/>
+          <text x="171" y="92" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-weight="700" font-size="11.5" letter-spacing="3.2" fill="#4D5156">IMPIANTI TECNOLOGICI S.R.L.</text>
+        </svg>
+      </div>
+      <p class="login-sub">Portale Operai &amp; Direzione · Rapporto Giornaliero</p>
+
       <div class="field">
-        <label>Operaio</label>
-        <select id="loginOperaio"><option value="">Caricamento elenco...</option></select>
+        <label>Seleziona il tuo Nome</label>
+        <select id="loginUser"><option value="">Caricamento elenco...</option></select>
       </div>
       <div class="field">
         <label>PIN Personale</label>
-        <input type="password" id="loginPin" inputmode="numeric" placeholder="••••" onkeydown="if(event.key==='Enter') doLogin()">
+        <input id="loginPin" type="password" inputmode="numeric" maxlength="6" placeholder="••••" onkeydown="if(event.key==='Enter') doLogin()">
       </div>
-      <button class="btn btn-primary" onclick="doLogin()">Entra</button>
-      <div id="loginErr" style="color:var(--err); font-size:13px; font-weight:600; text-align:center; margin-top:10px;"></div>
+      <button class="btn btn-primary" onclick="doLogin()">Accedi</button>
+      <div id="loginErr" style="color:var(--err); font-size:13px; text-align:center; margin-top:12px; font-weight:600;"></div>
     </div>
   </div>
 
   <!-- APP -->
-  <div id="appView" style="display:none;">
+  <div id="appScreen" style="display:none;">
     <header class="app-header">
-      <div class="hdr-user">
-        <div class="u-name" id="hdrNome">-</div>
-        <div class="u-meta">
-          <span id="hdrDot" class="dot-online"></span>
-          <span id="hdrNetText">Online</span>
-          <span id="hdrOutbox" style="display:none; color:#FBBF24; font-weight:700;">· 0 in coda</span>
+      <div class="h-left">
+        <svg viewBox="0 0 340 95" width="112" height="32" xmlns="http://www.w3.org/2000/svg" style="flex-shrink:0;">
+          <polygon points="222,12 332,4 332,12" fill="#0095D9"/>
+          <polygon points="222,22 332,15 332,22" fill="#0095D9"/>
+          <polygon points="222,32 332,26 332,32" fill="#0095D9"/>
+          <rect x="222" y="36" width="110" height="36" fill="#0095D9"/>
+          <text x="10" y="70" font-family="Segoe UI, Arial Narrow, sans-serif" font-weight="800" font-size="48" letter-spacing="-1" fill="#FFFFFF">CRISTINI</text>
+          <text x="277" y="66" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-weight="300" font-size="38" fill="#FFFFFF">P&amp;M</text>
+        </svg>
+        <div class="h-user">
+          <strong id="hdrName">-</strong>
+          <span id="hdrRole">Operaio</span>
         </div>
       </div>
-      <div class="hdr-actions">
-        <button class="icon-btn" onclick="syncAll(true)">🔄 Sync</button>
-        <button class="icon-btn" onclick="logout()">Esci</button>
+      <div class="h-right">
+        <span id="netBadge" class="net-dot net-on">● Online</span>
+        <button class="btn-icon" onclick="refreshApp()" title="Aggiorna">🔄</button>
+        <button class="btn-icon" onclick="logout()" title="Esci">🚪</button>
       </div>
     </header>
 
-    <div class="container">
+    <main class="container">
+      <div id="outboxBanner" class="banner banner-warn" style="display:none;">
+        <span>📦 Hai <strong id="outboxCount">0</strong> invii salvati offline.</span>
+        <button class="btn btn-dark btn-sm" onclick="flushOutbox()">Invia ora</button>
+      </div>
 
-      <!-- TAB 1: RAPPORTO -->
-      <section id="tab-rapporto">
-        <div id="rapBanner" class="banner"></div>
-        <div id="existingDayBanner" class="banner banner-info"></div>
-
+      <!-- ==================== SEÇÕES OPERAIO / UFFICIO ==================== -->
+      <section id="tab-rapporto" style="display:none;">
         <div class="card">
           <div class="card-title">
             <span>✍️ Rapporto Giornaliero</span>
-            <span id="dayStatusPill" class="badge b-cyan">Nuovo giorno</span>
+            <span id="dateStatusBadge" class="badge b-cyan" style="display:none;">Già inviato</span>
           </div>
 
           <div class="field">
-            <label>Data Lavoro (tocca per aprire il calendario)</label>
-            <button type="button" class="date-picker-trigger" onclick="openCalendarModal()">
-              <span id="mDataDisplay">-</span>
+            <label id="lblDataLavoro">Data Lavoro</label>
+            <input type="date" id="rData" onchange="onRapportoDateChange()">
+            <button type="button" id="opDateBtn" class="op-date-btn" style="display:none;" onclick="openOpCal()">
+              <span id="opDateLabel">-</span>
               <span>📅</span>
             </button>
-            <input type="hidden" id="mData">
           </div>
 
-          <div class="grid-2">
-            <div class="field">
-              <label>Cantiere</label>
-              <select id="mCant"></select>
-            </div>
-            <div class="field">
-              <label>Settore</label>
-              <select id="mSett"></select>
-            </div>
+          <div class="field"><label>Cantiere</label><select id="rCant"></select></div>
+          <div class="field"><label>Settore</label><select id="rSett"></select></div>
+          <div class="row-2">
+            <div class="field"><label id="lblInizio">Ora Inizio</label><input type="time" id="rInizio" value="08:00"></div>
+            <div class="field"><label id="lblFine">Ora Uscita</label><input type="time" id="rFine" value="17:00"></div>
           </div>
-
-          <div class="grid-2">
-            <div class="field">
-              <label>Ora Inizio</label>
-              <input type="time" id="mInizio">
-            </div>
-            <div class="field">
-              <label>Ora Fine</label>
-              <input type="time" id="mFine">
-            </div>
+          <div class="field" id="boxPausaUfficio" style="display:none;">
+            <label>Pausa Pranzo (Opzionale)</label>
+            <select id="rPausa">
+              <option value="" selected>-- Non impostata --</option>
+              <option value="0">Nessuna pausa (0h)</option>
+              <option value="0.5">30 minuti (0.5h)</option>
+              <option value="1">1 ora (1h)</option>
+              <option value="1.5">1 ora e 30 min (1.5h)</option>
+              <option value="2">2 ore (2h)</option>
+              <option value="2.5">2 ore e 30 min (2.5h)</option>
+              <option value="3">3 ore (3h)</option>
+            </select>
           </div>
-
-          <div class="grid-2">
-            <div class="field">
-              <label>Pausa (ore)</label>
-              <select id="mPausa">
-                <option value="">-- Non impostata --</option>
-                <option value="0">0 h (Nessuna)</option>
-                <option value="0.5">0.5 h (30 min)</option>
-                <option value="1">1 h (60 min)</option>
-                <option value="1.5">1.5 h (90 min)</option>
-                <option value="2">2 h</option>
-              </select>
-            </div>
+          <div class="row-2">
             <div class="field">
               <label>Trasferta</label>
-              <select id="mTrasf">
+              <select id="rTrasf">
                 <option value="Nessuno">Nessuno</option>
                 <option value="Andata">Andata</option>
                 <option value="Ritorno">Ritorno</option>
                 <option value="Andata + Ritorno">Andata + Ritorno</option>
               </select>
             </div>
+            <div class="field">
+              <label>Veicolo</label>
+              <select id="rVeic" onchange="toggleOpVeicoloAltro()">
+                <option value="">Nessuno</option>
+              </select>
+            </div>
           </div>
 
-          <div class="field">
-            <label>Veicolo Utilizzato</label>
-            <select id="mVeic" onchange="toggleVeicoloAltro()">
-              <option value="">Nessuno</option>
-            </select>
-          </div>
-
-          <div class="field" id="wrapVeicAltro" style="display:none;">
+          <div class="field" id="boxVeicAltro" style="display:none;">
             <label>Specifica Veicolo (proprio, noleggio, altro)</label>
-            <input type="text" id="mVeicAltro" placeholder="Es. Auto propria, Furgone a noleggio...">
+            <input type="text" id="rVeicAltro" placeholder="Es. Auto propria, Furgone a noleggio...">
           </div>
 
-          <div class="field">
-            <label>Descrizione Attività</label>
-            <textarea id="mDesc" rows="3" placeholder="Descrivi il lavoro svolto nella giornata..."></textarea>
-          </div>
-
-          <button id="btnSubmitRapporto" class="btn btn-primary" onclick="submitRapporto()">💾 Invia Rapporto</button>
+          <div class="field"><label id="lblDesc">Descrizione Lavoro Svolto</label><textarea id="rDesc" placeholder="Descrivi brevemente i lavori eseguiti oggi..."></textarea></div>
+          <button class="btn btn-primary" id="btnInviaRapporto" onclick="inviaRapporto()">💾 Invia Rapporto</button>
         </div>
       </section>
 
-      <!-- TAB 2: ASSENZE -->
-      <section id="tab-assenze" style="display:none;">
-        <div id="assBanner" class="banner"></div>
+      <section id="tab-compiti" style="display:none;">
+        <div class="banner banner-cyan">
+          <span>🔔 Ricevi avvisi su compiti e ferie</span>
+          <button class="btn btn-primary btn-sm" onclick="attivaNotifiche()">Attiva</button>
+        </div>
         <div class="card">
-          <div class="card-title"><span>🏖️ Richiesta Assenza / Malattia</span></div>
+          <div class="card-title"><span>📋 Compiti Assegnati</span></div>
+          <div id="listCompiti"><div class="item-meta">Nessun compito assegnato.</div></div>
+        </div>
+        <div class="card">
+          <div class="card-title"><span>🏖️ Risposte Richieste Assenze</span></div>
+          <div id="listAssenze"><div class="item-meta">Nessuna richiesta presente.</div></div>
+        </div>
+      </section>
+
+      <section id="tab-assenze" style="display:none;">
+        <div class="card" id="cardGestioneAssenze" style="display:none;">
+          <div class="card-title"><span>✅ Approva Richieste Assenze (Team)</span></div>
+          <div id="listAssenzeGestione"><div class="item-meta">Nessuna richiesta trovata.</div></div>
+        </div>
+        <div class="card">
+          <div class="card-title"><span>🏖️ Nuova Richiesta Assenza</span></div>
           <div class="field">
-            <label>Tipo</label>
-            <select id="aTipo">
-              <option value="Ferie">Ferie</option>
-              <option value="Permesso">Permesso</option>
-              <option value="Malattia">Malattia</option>
-              <option value="Altro">Altro</option>
-            </select>
+            <label>Tipo Assenza</label>
+            <select id="aTipo"><option value="Ferie">Ferie</option><option value="Permesso">Permesso</option><option value="Malattia">Malattia</option><option value="Altro">Altro</option></select>
           </div>
-          <div class="grid-2">
+          <div class="row-2">
             <div class="field"><label>Dal</label><input type="date" id="aDal"></div>
             <div class="field"><label>Al</label><input type="date" id="aAl"></div>
           </div>
-          <div class="field"><label>Note</label><input type="text" id="aNote" placeholder="Eventuali note..."></div>
-          <div class="field"><label>Foto / Certificato (Opzionale)</label><input type="file" id="aFile" accept="image/*,application/pdf"></div>
-          <button class="btn btn-primary" onclick="submitAssenza()">📤 Invia Richiesta</button>
-        </div>
-
-        <div class="card">
-          <div class="card-title"><span>📋 Le Mie Richieste</span></div>
-          <div id="listaAssenze"></div>
+          <div class="field"><label>Note / Motivazione</label><textarea id="aNote" placeholder="Eventuali dettagli..."></textarea></div>
+          <div class="field"><label>Allegato / Certificato (Opzionale)</label><input type="file" id="aFoto" accept="image/*,.pdf"></div>
+          <button class="btn btn-primary" onclick="inviaAssenza()">📤 Invia Richiesta</button>
         </div>
       </section>
 
-      <!-- TAB 3: COMPITI / DDT -->
       <section id="tab-ddt" style="display:none;">
-        <div id="ddtBanner" class="banner"></div>
         <div class="card">
-          <div class="card-title"><span>📦 DDT &amp; Foto Cantiere</span></div>
-          <div class="grid-2">
+          <div class="card-title"><span>📦 Invia DDT o Foto Cantiere</span></div>
+          <div class="row-2">
             <div class="field"><label>Data Documento</label><input type="date" id="dData"></div>
-            <div class="field"><label>Cantiere</label><select id="dCant"></select></div>
+            <div class="field">
+              <label>Tipo</label>
+              <select id="dTipo"><option value="DDT Materiale">DDT Materiale</option><option value="Foto Cantiere">Foto Cantiere</option><option value="Ricevuta / Spesa">Ricevuta / Spesa</option></select>
+            </div>
+          </div>
+          <div class="field"><label>Cantiere</label><select id="dCant"></select></div>
+          <div class="field"><label>Note</label><input type="text" id="dNote" placeholder="Es. Consegna tubazioni..."></div>
+          <div class="field"><label>Scatta Foto o Scegli File</label><input type="file" id="dFoto" accept="image/*,.pdf" capture="environment"></div>
+          <button class="btn btn-primary" onclick="inviaDdt()">📷 Invia Documento</button>
+        </div>
+      </section>
+
+      <section id="tab-squadra" style="display:none;">
+        <div class="card">
+          <div class="card-title"><span>✅ Rapporti di Oggi (Squadra)</span></div>
+          <div id="listSquadra"><div class="item-meta">Nessun rapporto ricevuto oggi.</div></div>
+        </div>
+      </section>
+
+      <!-- ==================== SEÇÕES ADMIN ==================== -->
+      <section id="tab-adm-dash" style="display:none;">
+        <div class="card">
+          <div class="field" style="margin:0;">
+            <label>Mese di Analisi</label>
+            <input type="month" id="admDashMese" onchange="renderAdminDash()">
+          </div>
+        </div>
+        <div class="kpi-grid">
+          <div class="kpi"><div class="k-lbl">Ore Totali</div><div class="k-val" id="adOre">0 h</div></div>
+          <div class="kpi warn"><div class="k-lbl">Straordinari</div><div class="k-val" id="adStr">0 h</div></div>
+          <div class="kpi ok"><div class="k-lbl">Cantieri Attivi</div><div class="k-val" id="adCant">0</div></div>
+          <div class="kpi dark"><div class="k-lbl">Assenze Attesa</div><div class="k-val" id="adAss">0</div></div>
+        </div>
+        <div class="card">
+          <div class="card-title"><span>🕒 Ultimi Rapporti Ricevuti</span></div>
+          <div id="admRecentList"></div>
+        </div>
+      </section>
+
+      <section id="tab-adm-rap" style="display:none;">
+        <div class="card">
+          <div class="card-title">
+            <span>📋 Rapporto Giornaliero</span>
+            <div style="display:flex; gap:6px;">
+              <button class="btn btn-primary btn-sm" onclick="admSetOggi()">📅 Oggi</button>
+              <button class="btn btn-outline btn-sm" onclick="admClearRap()">Pulisci</button>
+            </div>
+          </div>
+          <div class="row-2">
+            <div class="field"><label>Dal (o giorno singolo)</label><input type="date" id="admRapDal" onchange="renderAdminRap()"></div>
+            <div class="field"><label>Al (opzionale)</label><input type="date" id="admRapAl" onchange="renderAdminRap()"></div>
+          </div>
+          <div class="row-2">
+            <div class="field" style="margin:0;">
+              <label>Gruppo</label>
+              <select id="admRapGruppo" onchange="renderAdminRap()">
+                <option value="">Tutti</option>
+                <option value="Operaio">Operaio</option>
+                <option value="Ufficio">Ufficio</option>
+                <option value="Admin">Admin</option>
+              </select>
+            </div>
+            <div class="field" style="margin:0;">
+              <label>Cerca</label>
+              <input type="text" id="admRapSearch" placeholder="Nome, cantiere..." oninput="renderAdminRap()">
+            </div>
+          </div>
+          <div class="field" style="margin-top:12px; margin-bottom:0;">
+            <label>Cantiere</label>
+            <select id="admRapCant" onchange="renderAdminRap()"><option value="">Tutti</option></select>
+          </div>
+        </div>
+        <div id="admRapList"></div>
+      </section>
+
+      <section id="tab-adm-cant" style="display:none;">
+        <div class="card">
+          <div class="card-title">
+            <span>🏗️ Riepilogo Cantiere</span>
+            <button class="btn btn-outline btn-sm" onclick="document.getElementById('admCantMese').value=''; renderAdminCant()">Tutto</button>
           </div>
           <div class="field">
-            <label>Tipo Documento</label>
-            <select id="dTipo">
-              <option value="DDT Materiali">DDT Materiali</option>
-              <option value="Foto Avanzamento">Foto Avanzamento</option>
-              <option value="Foto Problema / Sicurezza">Foto Problema / Sicurezza</option>
-            </select>
+            <label>Seleziona Cantiere</label>
+            <select id="admCantSel" onchange="renderAdminCant()"><option value="">Tutti i Cantieri</option></select>
           </div>
-          <div class="field"><label>Note</label><input type="text" id="dNote" placeholder="Numero DDT, materiali, note..."></div>
-          <div class="field"><label>Foto / File</label><input type="file" id="dFile" accept="image/*,application/pdf" capture="environment"></div>
-          <button class="btn btn-primary" onclick="submitDdt()">📷 Invia DDT / Foto</button>
+          <div class="field" style="margin:0;">
+            <label>Mese (Opzionale)</label>
+            <input type="month" id="admCantMese" onchange="renderAdminCant()">
+          </div>
         </div>
+        <div class="kpi-grid">
+          <div class="kpi"><div class="k-lbl">Ore Totali</div><div class="k-val" id="acOre">0 h</div></div>
+          <div class="kpi ok"><div class="k-lbl">Giornate</div><div class="k-val" id="acGg">0</div></div>
+          <div class="kpi dark"><div class="k-lbl">Operai</div><div class="k-val" id="acOp">0</div></div>
+          <div class="kpi warn"><div class="k-lbl">Settori</div><div class="k-val" id="acSet">0</div></div>
+        </div>
+        <div id="admCantList"></div>
+      </section>
 
+      <section id="tab-adm-pres" style="display:none;">
         <div class="card">
-          <div class="card-title"><span>✅ Compiti Assegnati</span></div>
-          <div id="listaCompiti"></div>
+          <div class="card-title"><span>📅 Presenze Mensile</span></div>
+          <div class="row-2">
+            <div class="field"><label>Mese</label><input type="month" id="admPresMese" onchange="renderAdminPres()"></div>
+            <div class="field">
+              <label>Gruppo</label>
+              <select id="admPresGruppo" onchange="renderAdminPres()">
+                <option value="">Tutti (Attivi)</option>
+                <option value="Operaio">Operaio</option>
+                <option value="Ufficio">Ufficio</option>
+                <option value="Admin">Admin</option>
+              </select>
+            </div>
+          </div>
+        </div>
+        <div class="card table-wrap" style="padding:10px;">
+          <table class="matrix-table" id="admPresTable"></table>
         </div>
       </section>
 
-    </div>
+      <section id="tab-adm-ass" style="display:none;">
+        <div class="card">
+          <div class="card-title"><span>🏖️ Richieste Assenze &amp; Ferie</span></div>
+          <div class="field" style="margin:0;">
+            <label>Stato</label>
+            <select id="admAssStato" onchange="renderAdminAss()">
+              <option value="">Tutti gli stati</option>
+              <option value="In Attesa" selected>In Attesa</option>
+              <option value="Approvato">Approvato</option>
+              <option value="Rifiutato">Rifiutato</option>
+            </select>
+          </div>
+        </div>
+        <div id="admAssList"></div>
+      </section>
+    </main>
 
-    <nav class="bottom-nav">
-      <button class="nav-item active" id="nav-rapporto" onclick="switchTab('rapporto', this)"><span class="ico">✍️</span>Rapporto</button>
-      <button class="nav-item" id="nav-assenze" onclick="switchTab('assenze', this)"><span class="ico">🏖️</span>Assenze</button>
-      <button class="nav-item" id="nav-ddt" onclick="switchTab('ddt', this)"><span class="ico">📦</span>DDT &amp; Task</button>
+    <!-- BOTTOM NAV OPERAIO / UFFICIO -->
+    <nav class="bottom-nav" id="navOperaio" style="display:none;">
+      <button class="bnav-btn active" onclick="switchTab('rapporto', this)"><span class="ico">✍️</span><span>Rapporto</span></button>
+      <button class="bnav-btn" onclick="switchTab('compiti', this)"><span class="ico">📋</span><span>Compiti</span><span id="compitiDot" class="bnav-dot">0</span></button>
+      <button class="bnav-btn" onclick="switchTab('assenze', this)"><span class="ico">🏖️</span><span>Assenze</span></button>
+      <button class="bnav-btn" onclick="switchTab('ddt', this)"><span class="ico">📦</span><span>DDT/Foto</span></button>
+      <button class="bnav-btn" id="navSquadra" style="display:none;" onclick="switchTab('squadra', this)"><span class="ico">✅</span><span>Squadra</span></button>
     </nav>
-  </div>
 
-  <!-- MINI CALENDARIO MODAL -->
-  <div id="calendarModal" class="modal-backdrop" onclick="if(event.target===this) closeCalendarModal()">
-    <div class="cal-modal">
-      <div class="cal-head">
-        <button type="button" class="cal-nav-btn" onclick="changeCalMonth(-1)">‹</button>
-        <div class="cal-month-label" id="calMonthTitle">-</div>
-        <button type="button" class="cal-nav-btn" onclick="changeCalMonth(1)">›</button>
-      </div>
-      <div class="cal-weekdays">
-        <div>Lun</div><div>Mar</div><div>Mer</div><div>Gio</div><div>Ven</div><div>Sab</div><div>Dom</div>
-      </div>
-      <div class="cal-grid" id="calDaysGrid"></div>
-      <div class="cal-legend">
-        <span class="leg-item"><span class="leg-sq" style="background:var(--ok);"></span>Inviato</span>
-        <span class="leg-item"><span class="leg-sq" style="background:var(--err);"></span>Mancante (feriale passato)</span>
-        <span class="leg-item"><span class="leg-sq" style="background:#fff; border:1px solid #CBD5E1;"></span>Weekend / Oggi / Futuro</span>
-      </div>
-      <div style="margin-top:12px; display:flex; justify-content:flex-end;">
-        <button type="button" class="btn btn-secondary" onclick="closeCalendarModal()">Chiudi</button>
-      </div>
-    </div>
+    <!-- BOTTOM NAV ADMIN -->
+    <nav class="bottom-nav" id="navAdmin" style="display:none;">
+      <button class="bnav-btn active" onclick="switchTab('adm-dash', this)"><span class="ico">📊</span><span>Dashboard</span></button>
+      <button class="bnav-btn" onclick="switchTab('adm-rap', this)"><span class="ico">📋</span><span>Rapporti</span></button>
+      <button class="bnav-btn" onclick="switchTab('adm-cant', this)"><span class="ico">🏗️</span><span>Cantieri</span></button>
+      <button class="bnav-btn" onclick="switchTab('adm-pres', this)"><span class="ico">📅</span><span>Presenze</span></button>
+      <button class="bnav-btn" onclick="switchTab('adm-ass', this)"><span class="ico">🏖️</span><span>Assenze</span><span id="admAssDot" class="bnav-dot">0</span></button>
+    </nav>
   </div>
 
 <script>
   const API_URL = "https://script.google.com/macros/s/AKfycbwxr1ZivVYCFzTaOZ-6zuGYasel5dmjlh-4LSSC7d6o7ObQPnvZLcMoKjJlEJNnOIBd/exec";
+  const ONESIGNAL_APP_ID = "0cce1988-9c6d-49d0-92fa-89de27d103bc";
 
-  const STORAGE_KEYS = {
-    AUTH: 'cristiniOperaioAuth_v1',
-    INIT: 'cristiniOperaioInit_v1',
-    SYNC: 'cristiniOperaioSync_v1',
-    PHONE_RAP: 'cristiniPhoneRapporti_v1',
-    OUTBOX: 'cristiniOperaioOutbox_v1'
-  };
+  let INIT_DATA = JSON.parse(localStorage.getItem('cristiniInit') || '{"operai":[],"cantieri":[],"settori":[],"veicoli":[]}');
+  let SYNC_DATA = JSON.parse(localStorage.getItem('cristiniSync') || '{"dateInviate":[],"mieiRapporti":[],"compiti":[],"assenze":[],"rapportiOggi":[],"assenzeGestione":[]}');
+  let ADMIN_DATA = JSON.parse(localStorage.getItem('cristiniAdminMob') || '{"rapporti":[],"assenze":[],"ddt":[]}');
+  let AUTH = JSON.parse(localStorage.getItem('cristiniAuth') || 'null');
 
-  let APP_STATE = {
-    operai: [],
-    cantieri: [],
-    settori: [],
-    veicoli: [],
-    dateInviate: [],
-    mieiRapporti: [],
-    compiti: [],
-    assenze: [],
-    calYear: new Date().getFullYear(),
-    calMonth: new Date().getMonth()
-  };
+  let OP_CAL_YEAR = new Date().getFullYear();
+  let OP_CAL_MONTH = new Date().getMonth();
 
-  function getTodayISO() {
-    const now = new Date();
-    const y = now.getFullYear();
-    const m = String(now.getMonth() + 1).padStart(2, '0');
-    const d = String(now.getDate()).padStart(2, '0');
-    return `${y}-${m}-${d}`;
+  function isOperaioRole() {
+    if (!AUTH) return false;
+    return AUTH.ruolo !== 'Ufficio' && AUTH.ruolo !== 'Admin';
   }
 
-  function formatDisplayDate(iso) {
+  function getLocalISODate(d = new Date()) {
+    const y = d.getFullYear();
+    const m = String(d.getMonth() + 1).padStart(2, '0');
+    const day = String(d.getDate()).padStart(2, '0');
+    return `${y}-${m}-${day}`;
+  }
+
+  function formatITDate(iso) {
     if (!iso || !/^\d{4}-\d{2}-\d{2}$/.test(iso)) return iso || '-';
     const [y, m, d] = iso.split('-');
     return `${d}/${m}/${y}`;
   }
 
-  function loadJson(key, fallback) {
-    try {
-      const raw = localStorage.getItem(key);
-      return raw ? JSON.parse(raw) : fallback;
-    } catch {
-      return fallback;
-    }
+  function getPhoneRapportiStore() {
+    try { return JSON.parse(localStorage.getItem('cristiniPhoneRapporti') || '{}'); }
+    catch { return {}; }
   }
 
-  function saveJson(key, val) {
-    try { localStorage.setItem(key, JSON.stringify(val)); } catch {}
-  }
-
-  function getPhoneRapportiMap() {
-    return loadJson(STORAGE_KEYS.PHONE_RAP, {});
-  }
-
-  function savePhoneRapportoRecord(rec) {
-    const auth = loadJson(STORAGE_KEYS.AUTH, null);
-    if (!auth || !rec || !rec.dataLavoro) return;
-    const userKey = (auth.nome || '').trim().toLowerCase();
-    const map = getPhoneRapportiMap();
-    if (!map[userKey]) map[userKey] = {};
-    map[userKey][rec.dataLavoro] = {
-      data: rec.dataLavoro,
-      cantiere: rec.cantiere || '',
-      settore: rec.settore || '',
-      inizio: rec.inizio || '',
-      fine: rec.fine || '',
-      pausa: rec.pausa === '' ? '' : rec.pausa,
-      trasferta: rec.movimentoTrasferta || 'Nessuno',
-      veicolo: rec.veicolo || '',
-      descrizione: rec.rapporto || '',
-      updatedAt: Date.now()
+  function saveToPhoneRapporti(payload) {
+    if (!AUTH || !payload || !payload.dataLavoro) return;
+    const key = (AUTH.nome || '').trim().toLowerCase();
+    const store = getPhoneRapportiStore();
+    if (!store[key]) store[key] = {};
+    store[key][payload.dataLavoro] = {
+      data: payload.dataLavoro,
+      cantiere: payload.cantiere || '',
+      settore: payload.settore || '',
+      inizio: payload.inizio || '',
+      fine: payload.uscita || '',
+      pausa: payload.pausa === '' ? '' : payload.pausa,
+      trasferta: payload.movimentoTrasferta || 'Nessuno',
+      veicolo: payload.veicolo || '',
+      descrizione: payload.rapporto || ''
     };
-    saveJson(STORAGE_KEYS.PHONE_RAP, map);
+    localStorage.setItem('cristiniPhoneRapporti', JSON.stringify(store));
   }
 
-  function getRecordForDate(isoDate) {
-    const auth = loadJson(STORAGE_KEYS.AUTH, null);
-    const userKey = ((auth && auth.nome) || '').trim().toLowerCase();
+  function getOperaioRecordForDate(isoDate) {
+    if (!AUTH || !isoDate) return null;
+    const key = (AUTH.nome || '').trim().toLowerCase();
 
-    // 1. Prioridade: informacao ja salva no telefone
-    const phoneMap = getPhoneRapportiMap();
-    if (userKey && phoneMap[userKey] && phoneMap[userKey][isoDate]) {
-      return { source: 'phone', data: phoneMap[userKey][isoDate] };
+    // 1. Usa o dado do telefone se ja existir
+    const store = getPhoneRapportiStore();
+    if (store[key] && store[key][isoDate]) {
+      return store[key][isoDate];
     }
 
-    // 2. Fallback: dados vindos do servidor/planilha (ex. cache limpo ou aparelho novo)
-    const cloudMatches = (APP_STATE.mieiRapporti || []).filter(r => r.data === isoDate);
-    if (cloudMatches.length > 0) {
-      // Se houver mais de um registro no mesmo dia, combina descrições sem duplicar
-      const merged = Object.assign({}, cloudMatches[0]);
-      if (cloudMatches.length > 1) {
-        const descs = cloudMatches.map(x => x.descrizione).filter(Boolean);
+    // 2. Se nao existir no telefone (ex. cache limpo ou aparelho novo), puxa da planilha via mieiRapporti
+    const matches = (SYNC_DATA.mieiRapporti || []).filter(r => r.data === isoDate);
+    if (matches.length > 0) {
+      const merged = Object.assign({}, matches[0]);
+      if (matches.length > 1) {
+        const descs = matches.map(x => x.descrizione).filter(Boolean);
         merged.descrizione = [...new Set(descs)].join(' / ');
       }
-      return { source: 'cloud', data: merged };
+      return merged;
     }
 
     return null;
   }
 
-  function getSentDatesSet() {
-    const set = new Set(APP_STATE.dateInviate || []);
-    const auth = loadJson(STORAGE_KEYS.AUTH, null);
-    const userKey = ((auth && auth.nome) || '').trim().toLowerCase();
-    const phoneMap = getPhoneRapportiMap();
-    if (userKey && phoneMap[userKey]) {
-      Object.keys(phoneMap[userKey]).forEach(d => set.add(d));
+  function getOperaioSentDatesSet() {
+    const set = new Set(SYNC_DATA.dateInviate || []);
+    if (AUTH) {
+      const key = (AUTH.nome || '').trim().toLowerCase();
+      const store = getPhoneRapportiStore();
+      if (store[key]) Object.keys(store[key]).forEach(d => set.add(d));
     }
-    (APP_STATE.mieiRapporti || []).forEach(r => {
-      if (r && r.data) set.add(r.data);
-    });
+    (SYNC_DATA.mieiRapporti || []).forEach(r => { if (r && r.data) set.add(r.data); });
     return set;
   }
 
-  function updateNetStatus() {
-    const online = navigator.onLine;
-    const dot = document.getElementById('hdrDot');
-    const txt = document.getElementById('hdrNetText');
-    if (dot) dot.className = online ? 'dot-online' : 'dot-offline';
-    if (txt) txt.textContent = online ? 'Online' : 'Offline';
-
-    const outbox = loadJson(STORAGE_KEYS.OUTBOX, []);
-    const obEl = document.getElementById('hdrOutbox');
-    if (obEl) {
-      obEl.style.display = outbox.length ? 'inline' : 'none';
-      obEl.textContent = `· ${outbox.length} in coda`;
+  window.OneSignalDeferred = window.OneSignalDeferred || [];
+  OneSignalDeferred.push(async function(OneSignal) {
+    await OneSignal.init({ appId: ONESIGNAL_APP_ID });
+    if (AUTH && AUTH.nome) {
+      try { await OneSignal.login(AUTH.nome); } catch(e) {}
     }
+  });
+
+  function attivaNotifiche() {
+    window.OneSignalDeferred.push(async function(OneSignal) {
+      try {
+        await OneSignal.Notifications.requestPermission();
+        if (AUTH && AUTH.nome) await OneSignal.login(AUTH.nome);
+        toast('Notifiche attivate correttamente! 🔔');
+      } catch (e) { toast('Impossibile attivare notifiche.'); }
+    });
   }
 
-  window.addEventListener('online', () => { updateNetStatus(); syncAll(false); });
-  window.addEventListener('offline', updateNetStatus);
+  function toast(msg) {
+    const el = document.getElementById('toast');
+    el.textContent = msg; el.style.display = 'block';
+    clearTimeout(window._t);
+    window._t = setTimeout(() => el.style.display = 'none', 3200);
+  }
 
-  async function loadInitData() {
-    const cached = loadJson(STORAGE_KEYS.INIT, null);
-    if (cached) applyInitData(cached);
+  function updateNet() {
+    const el = document.getElementById('netBadge');
+    if (navigator.onLine) { el.className = 'net-dot net-on'; el.textContent = '● Online'; }
+    else { el.className = 'net-dot net-off'; el.textContent = '● Offline'; }
+  }
+  window.addEventListener('online', () => { updateNet(); refreshApp(); });
+  window.addEventListener('offline', updateNet);
+
+  function switchTab(tab, btn) {
+    ['rapporto','compiti','assenze','ddt','squadra','adm-dash','adm-rap','adm-cant','adm-pres','adm-ass'].forEach(t => {
+      document.getElementById('tab-' + t).style.display = (t === tab) ? 'block' : 'none';
+    });
+    const navId = (AUTH && AUTH.ruolo === 'Admin') ? 'navAdmin' : 'navOperaio';
+    document.querySelectorAll(`#${navId} .bnav-btn`).forEach(b => b.classList.remove('active'));
+    if (btn) btn.classList.add('active');
+    window.scrollTo(0, 0);
+  }
+
+  function refreshApp() {
+    if (!AUTH) return;
+    if (AUTH.ruolo === 'Admin') syncAdmin();
+    else syncAll();
+  }
+
+  async function loadInit() {
+    populateLoginSelect();
+    if (!navigator.onLine) return;
     try {
       const res = await fetch(`${API_URL}?action=init`);
       const json = await res.json();
-      if (json && Array.isArray(json.operai)) {
-        saveJson(STORAGE_KEYS.INIT, json);
-        applyInitData(json);
+      if (json.operai) {
+        INIT_DATA = json;
+        localStorage.setItem('cristiniInit', JSON.stringify(json));
+        populateLoginSelect();
+        populateAppSelects();
+        document.getElementById('loginErr').textContent = '';
       }
-    } catch {}
-  }
-
-  function applyInitData(json) {
-    APP_STATE.operai = json.operai || [];
-    APP_STATE.cantieri = (json.cantieri || []).map(c => c.nome);
-    APP_STATE.settori = json.settori || [];
-    APP_STATE.veicoli = json.veicoli || [];
-
-    const selLogin = document.getElementById('loginOperaio');
-    if (selLogin) {
-      const prev = selLogin.value;
-      selLogin.innerHTML = '<option value="">Seleziona il tuo nome...</option>' +
-        APP_STATE.operai.map(o => `<option value="${escapeHtml(o.nome)}">${escapeHtml(o.nome)}</option>`).join('');
-      if (prev) selLogin.value = prev;
-    }
-
-    populateAppSelects();
-  }
-
-  function escapeHtml(str) {
-    return String(str || '').replace(/[&<>"']/g, m => ({
-      '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
-    }[m]));
-  }
-
-  function populateAppSelects() {
-    const cantOpts = '<option value="">Seleziona cantiere...</option>' +
-      APP_STATE.cantieri.map(c => `<option value="${escapeHtml(c)}">${escapeHtml(c)}</option>`).join('');
-    ['mCant', 'dCant'].forEach(id => {
-      const el = document.getElementById(id);
-      if (!el) return;
-      const cur = el.value;
-      el.innerHTML = cantOpts;
-      if (cur) el.value = cur;
-    });
-
-    const mSett = document.getElementById('mSett');
-    if (mSett) {
-      const curS = mSett.value;
-      mSett.innerHTML = '<option value="">Seleziona settore...</option>' +
-        APP_STATE.settori.map(s => `<option value="${escapeHtml(s)}">${escapeHtml(s)}</option>`).join('');
-      if (curS) mSett.value = curS;
-    }
-
-    const mVeic = document.getElementById('mVeic');
-    if (mVeic) {
-      const curV = mVeic.value;
-      const baseList = ['Nessuno', ...APP_STATE.veicoli];
-      if (!baseList.includes('Altro')) baseList.push('Altro');
-      mVeic.innerHTML = baseList.map(v => `<option value="${escapeHtml(v)}">${escapeHtml(v)}</option>`).join('');
-      if (curV) mVeic.value = curV;
-      toggleVeicoloAltro();
+    } catch (e) {
+      if (!INIT_DATA.operai.length) {
+        document.getElementById('loginErr').textContent = 'Errore di connessione al server.';
+      }
     }
   }
 
-  function toggleVeicoloAltro() {
-    const sel = document.getElementById('mVeic');
-    const wrap = document.getElementById('wrapVeicAltro');
-    if (!sel || !wrap) return;
-    wrap.style.display = (sel.value === 'Altro') ? 'block' : 'none';
+  function populateLoginSelect() {
+    const sel = document.getElementById('loginUser');
+    if (!INIT_DATA.operai.length) return;
+    sel.innerHTML = '<option value="">-- Scegli il tuo nome --</option>' +
+      INIT_DATA.operai.map(o => `<option value="${o.nome}">${o.nome}</option>`).join('');
   }
 
-  function setVeicoloFieldValue(val) {
-    const sel = document.getElementById('mVeic');
-    const txt = document.getElementById('mVeicAltro');
+  function selectOptionCI(selectId, target) {
+    const sel = document.getElementById(selectId);
+    if (!sel) return;
+    const t = target.trim().toLowerCase();
+    for (const opt of sel.options) {
+      if (opt.value.trim().toLowerCase() === t) {
+        sel.value = opt.value;
+        return;
+      }
+    }
+  }
+
+  function toggleOpVeicoloAltro() {
+    if (!isOperaioRole()) {
+      document.getElementById('boxVeicAltro').style.display = 'none';
+      return;
+    }
+    const sel = document.getElementById('rVeic');
+    const box = document.getElementById('boxVeicAltro');
+    if (!sel || !box) return;
+    box.style.display = (sel.value === 'Altro') ? 'block' : 'none';
+  }
+
+  function setOpVeicoloValue(val) {
+    const sel = document.getElementById('rVeic');
+    const txt = document.getElementById('rVeicAltro');
     if (!sel || !txt) return;
     const clean = String(val || '').trim();
     if (!clean) {
-      sel.value = 'Nessuno';
+      sel.value = '';
       txt.value = '';
-      toggleVeicoloAltro();
+      toggleOpVeicoloAltro();
       return;
     }
-    const found = Array.from(sel.options).find(opt => opt.value.toLowerCase() === clean.toLowerCase());
-    if (found && found.value !== 'Altro') {
+    const found = Array.from(sel.options).find(o => o.value.toLowerCase() === clean.toLowerCase() && o.value !== 'Altro');
+    if (found) {
       sel.value = found.value;
       txt.value = '';
     } else {
       sel.value = 'Altro';
       txt.value = clean;
     }
-    toggleVeicoloAltro();
+    toggleOpVeicoloAltro();
   }
 
-  function getVeicoloValueForSubmit() {
-    const sel = document.getElementById('mVeic');
-    const txt = document.getElementById('mVeicAltro');
+  function getOpVeicoloForSubmit() {
+    const sel = document.getElementById('rVeic');
+    const txt = document.getElementById('rVeicAltro');
     if (!sel) return '';
-    if (sel.value === 'Altro') {
+    if (isOperaioRole() && sel.value === 'Altro') {
       return (txt && txt.value.trim()) ? txt.value.trim() : 'Altro';
     }
-    return sel.value === 'Nessuno' ? '' : sel.value;
+    return sel.value || '';
+  }
+
+  function populateAppSelects() {
+    const cOpts = '<option value="">-- Seleziona cantiere --</option>' +
+      (INIT_DATA.cantieri || []).map(c => `<option value="${c.nome}">${c.nome}</option>`).join('');
+    document.getElementById('rCant').innerHTML = cOpts;
+    document.getElementById('dCant').innerHTML = cOpts;
+    document.getElementById('rSett').innerHTML = '<option value="">-- Seleziona settore --</option>' +
+      (INIT_DATA.settori || []).map(s => `<option value="${s}">${s}</option>`).join('');
+
+    const vList = (INIT_DATA.veicoli || []).slice();
+    if (isOperaioRole() && !vList.some(v => v.toLowerCase() === 'altro')) {
+      vList.push('Altro');
+    }
+    document.getElementById('rVeic').innerHTML = '<option value="">Nessuno</option>' +
+      vList.map(v => `<option value="${v}">${v}</option>`).join('');
+    toggleOpVeicoloAltro();
+
+    if (AUTH && AUTH.ruolo === 'Ufficio') {
+      selectOptionCI('rCant', 'CRISTINI P&M');
+      selectOptionCI('rSett', 'Ufficio');
+    }
   }
 
   function doLogin() {
-    const nome = document.getElementById('loginOperaio').value.trim();
+    const nome = document.getElementById('loginUser').value;
     const pin = document.getElementById('loginPin').value.trim();
-    const errEl = document.getElementById('loginErr');
-    if (!nome || !pin) {
-      errEl.textContent = 'Seleziona il nome e inserisci il PIN.';
-      return;
-    }
-
-    const found = APP_STATE.operai.find(o => o.nome.toLowerCase() === nome.toLowerCase());
-    if (found && String(found.pin).trim() !== pin) {
-      errEl.textContent = 'PIN non valido.';
-      return;
-    }
-
-    const auth = {
-      nome: found ? found.nome : nome,
-      pin,
-      ruolo: found ? (found.ruolo || 'Operaio') : 'Operaio'
-    };
-    saveJson(STORAGE_KEYS.AUTH, auth);
-    errEl.textContent = '';
-    enterApp(auth);
+    const err = document.getElementById('loginErr');
+    const found = (INIT_DATA.operai || []).find(o => o.nome === nome && String(o.pin) === pin);
+    if (!found) { err.textContent = 'Nome o PIN non validi.'; return; }
+    AUTH = { nome: found.nome, pin: found.pin, ruolo: found.ruolo || 'Operaio' };
+    localStorage.setItem('cristiniAuth', JSON.stringify(AUTH));
+    startApp();
   }
 
   function logout() {
-    localStorage.removeItem(STORAGE_KEYS.AUTH);
-    document.getElementById('appView').style.display = 'none';
-    document.getElementById('loginView').style.display = 'flex';
+    localStorage.removeItem('cristiniAuth');
+    location.reload();
   }
 
-  function enterApp(auth) {
-    document.getElementById('loginView').style.display = 'none';
-    document.getElementById('appView').style.display = 'block';
-    document.getElementById('hdrNome').textContent = auth.nome;
+  function startApp() {
+    document.getElementById('loginScreen').style.display = 'none';
+    document.getElementById('appScreen').style.display = 'block';
+    document.getElementById('hdrName').textContent = AUTH.nome;
+    document.getElementById('hdrRole').textContent = AUTH.ruolo === 'Admin' ? 'Direzione · Admin' : AUTH.ruolo;
 
-    const cachedSync = loadJson(STORAGE_KEYS.SYNC, null);
-    if (cachedSync) applySyncData(cachedSync);
+    const now = new Date();
+    const today = getLocalISODate(now);
+    const ym = today.slice(0, 7);
+    updateNet();
 
-    const today = getTodayISO();
-    document.getElementById('aDal').value = today;
-    document.getElementById('aAl').value = today;
-    document.getElementById('dData').value = today;
+    if (AUTH.ruolo === 'Admin') {
+      document.getElementById('navAdmin').style.display = 'flex';
+      document.getElementById('navOperaio').style.display = 'none';
+      document.getElementById('admDashMese').value = ym;
+      document.getElementById('admPresMese').value = ym;
+      document.getElementById('admCantMese').value = ym;
 
-    selectDateAndPopulate(today);
-    updateNetStatus();
-    syncAll(false);
-  }
+      const y = now.getFullYear(), m = now.getMonth();
+      const firstDay = `${y}-${String(m + 1).padStart(2, '0')}-01`;
+      const lastDay = `${y}-${String(m + 1).padStart(2, '0')}-${String(new Date(y, m + 1, 0).getDate()).padStart(2, '0')}`;
+      document.getElementById('admRapDal').value = firstDay;
+      document.getElementById('admRapAl').value = lastDay;
 
-  async function flushOutbox() {
-    if (!navigator.onLine) return;
-    const queue = loadJson(STORAGE_KEYS.OUTBOX, []);
-    if (!queue.length) return;
-    const remaining = [];
-    for (const item of queue) {
-      try {
-        const res = await fetch(API_URL, { method: 'POST', body: JSON.stringify(item) });
-        const j = await res.json();
-        if (j.status !== 'success') remaining.push(item);
-      } catch {
-        remaining.push(item);
-      }
+      switchTab('adm-dash', document.querySelector('#navAdmin .bnav-btn'));
+      renderAdminAll();
+      syncAdmin();
+      return;
     }
-    saveJson(STORAGE_KEYS.OUTBOX, remaining);
-    updateNetStatus();
-  }
 
-  async function syncAll(showFeedback) {
-    const auth = loadJson(STORAGE_KEYS.AUTH, null);
-    if (!auth) return;
-    updateNetStatus();
-    await flushOutbox();
-
-    try {
-      const url = `${API_URL}?action=sync&operaio=${encodeURIComponent(auth.nome)}&ruolo=${encodeURIComponent(auth.ruolo || 'Operaio')}`;
-      const res = await fetch(url);
-      const json = await res.json();
-      if (json && Array.isArray(json.dateInviate)) {
-        saveJson(STORAGE_KEYS.SYNC, json);
-        applySyncData(json);
-        const curDate = document.getElementById('mData').value || getTodayISO();
-        selectDateAndPopulate(curDate);
-        if (showFeedback) showBanner('rapBanner', 'Dati sincronizzati con la planilha.', 'banner-ok');
-      }
-    } catch {
-      if (showFeedback) showBanner('rapBanner', 'Impossibile sincronizzare ora: uso dati salvati sul telefono.', 'banner-warn');
+    document.getElementById('navOperaio').style.display = 'flex';
+    document.getElementById('navAdmin').style.display = 'none';
+    if (AUTH.ruolo === 'Capo Cantiere') document.getElementById('navSquadra').style.display = 'flex';
+    if (AUTH.ruolo === 'Ufficio') {
+      document.getElementById('boxPausaUfficio').style.display = 'block';
+      document.getElementById('cardGestioneAssenze').style.display = 'block';
+      document.getElementById('lblInizio').textContent = 'Ora Inizio (Opzionale)';
+      document.getElementById('lblFine').textContent = 'Ora Uscita (Opzionale)';
+      document.getElementById('lblDesc').textContent = 'Descrizione Lavoro (Opzionale · Si somma)';
+      document.getElementById('rInizio').value = '';
+      document.getElementById('rFine').value = '';
+      document.getElementById('rDesc').placeholder = 'Opzionale (si somma a quanto già inserito oggi)...';
     }
-  }
 
-  function applySyncData(json) {
-    APP_STATE.dateInviate = json.dateInviate || [];
-    APP_STATE.mieiRapporti = json.mieiRapporti || [];
-    APP_STATE.compiti = json.compiti || [];
-    APP_STATE.assenze = json.assenze || [];
-    renderAssenzeList();
-    renderCompitiList();
-  }
-
-  function selectDateAndPopulate(isoDate) {
-    const target = isoDate || getTodayISO();
-    document.getElementById('mData').value = target;
-    document.getElementById('mDataDisplay').textContent = formatDisplayDate(target);
-
-    const existing = getRecordForDate(target);
-    const infoBanner = document.getElementById('existingDayBanner');
-    const pill = document.getElementById('dayStatusPill');
-    const btn = document.getElementById('btnSubmitRapporto');
-
-    if (existing && existing.data) {
-      const d = existing.data;
-      if (d.cantiere) document.getElementById('mCant').value = d.cantiere;
-      if (d.settore) document.getElementById('mSett').value = d.settore;
-      document.getElementById('mInizio').value = d.inizio || '';
-      document.getElementById('mFine').value = d.fine || '';
-      document.getElementById('mPausa').value = (d.pausa === '' || d.pausa === undefined || d.pausa === null) ? '' : String(d.pausa);
-      document.getElementById('mTrasf').value = d.trasferta || 'Nessuno';
-      setVeicoloFieldValue(d.veicolo || '');
-      document.getElementById('mDesc').value = d.descrizione || '';
-
-      const origemTxt = existing.source === 'phone' ? 'dati dal telefono' : 'dati recuperati dalla planilha';
-      infoBanner.className = 'banner banner-info';
-      infoBanner.textContent = `Rapporto già presente per ${formatDisplayDate(target)} (${origemTxt}). Puoi modificare e reenviar per aggiornare.`;
-      infoBanner.style.display = 'block';
-      pill.className = 'badge b-ok';
-      pill.textContent = 'Già inviato · Aggiornabile';
-      btn.textContent = '🔄 Aggiorna Rapporto';
+    if (isOperaioRole()) {
+      document.getElementById('rData').style.display = 'none';
+      document.getElementById('opDateBtn').style.display = 'flex';
+      document.getElementById('lblDataLavoro').textContent = 'Data Lavoro (tocca per calendario)';
     } else {
-      document.getElementById('mInizio').value = '';
-      document.getElementById('mFine').value = '';
-      document.getElementById('mPausa').value = '';
-      document.getElementById('mTrasf').value = 'Nessuno';
-      setVeicoloFieldValue('');
-      document.getElementById('mDesc').value = '';
-
-      infoBanner.style.display = 'none';
-      pill.className = 'badge b-cyan';
-      pill.textContent = 'Nuovo giorno';
-      btn.textContent = '💾 Invia Rapporto';
+      document.getElementById('rData').style.display = 'block';
+      document.getElementById('opDateBtn').style.display = 'none';
     }
+
+    ['rData','aDal','aAl','dData'].forEach(id => document.getElementById(id).value = today);
+    populateAppSelects();
+    onRapportoDateChange();
+    updateOutboxUI();
+    switchTab('rapporto', document.querySelector('#navOperaio .bnav-btn'));
+    renderSyncData();
+    syncAll();
   }
 
-  /* MINI CALENDARIO */
-  function openCalendarModal() {
-    const cur = document.getElementById('mData').value || getTodayISO();
+  // ==================== MINI CALENDARIO OPERAIO ====================
+  function openOpCal() {
+    if (!isOperaioRole()) return;
+    const cur = document.getElementById('rData').value || getLocalISODate();
     const parts = cur.split('-').map(Number);
-    APP_STATE.calYear = parts[0];
-    APP_STATE.calMonth = parts[1] - 1;
-    renderCalendarGrid();
-    document.getElementById('calendarModal').classList.add('open');
+    OP_CAL_YEAR = parts[0];
+    OP_CAL_MONTH = parts[1] - 1;
+    renderOpCal();
+    document.getElementById('opCalModal').classList.add('open');
   }
 
-  function closeCalendarModal() {
-    document.getElementById('calendarModal').classList.remove('open');
+  function closeOpCal() {
+    document.getElementById('opCalModal').classList.remove('open');
   }
 
-  function changeCalMonth(delta) {
-    let m = APP_STATE.calMonth + delta;
-    let y = APP_STATE.calYear;
+  function stepOpCalMonth(delta) {
+    let m = OP_CAL_MONTH + delta;
+    let y = OP_CAL_YEAR;
     if (m < 0) { m = 11; y--; }
     if (m > 11) { m = 0; y++; }
-    APP_STATE.calYear = y;
-    APP_STATE.calMonth = m;
-    renderCalendarGrid();
+    OP_CAL_YEAR = y;
+    OP_CAL_MONTH = m;
+    renderOpCal();
   }
 
-  function renderCalendarGrid() {
-    const y = APP_STATE.calYear;
-    const m = APP_STATE.calMonth;
-    const titleEl = document.getElementById('calMonthTitle');
-    const gridEl = document.getElementById('calDaysGrid');
+  function renderOpCal() {
+    const y = OP_CAL_YEAR;
+    const m = OP_CAL_MONTH;
+    document.getElementById('opCalMonthLabel').textContent =
+      new Date(y, m, 1).toLocaleDateString('it-IT', { month: 'long', year: 'numeric' });
 
-    const monthName = new Date(y, m, 1).toLocaleDateString('it-IT', { month: 'long', year: 'numeric' });
-    titleEl.textContent = monthName;
-
-    const firstDow = (new Date(y, m, 1).getDay() + 6) % 7; // Segunda=0 .. Domingo=6
+    const firstDow = (new Date(y, m, 1).getDay() + 6) % 7; // Lun=0 .. Dom=6
     const daysInMonth = new Date(y, m + 1, 0).getDate();
-    const todayISO = getTodayISO();
-    const selectedISO = document.getElementById('mData').value;
-    const sentSet = getSentDatesSet();
+    const todayISO = getLocalISODate();
+    const selISO = document.getElementById('rData').value;
+    const sentSet = getOperaioSentDatesSet();
 
     let html = '';
-    for (let e = 0; e < firstDow; e++) {
-      html += `<div class="cal-day empty"></div>`;
-    }
+    for (let i = 0; i < firstDow; i++) html += `<div class="cal-cell empty"></div>`;
 
     for (let d = 1; d <= daysInMonth; d++) {
       const mm = String(m + 1).padStart(2, '0');
@@ -825,264 +951,565 @@
       const isPast = iso < todayISO;
       const isSent = sentSet.has(iso);
 
-      let cls = 'cal-day';
-      // Quadrado verde ou vermelho apenas para dias antigos (< hoje)
+      let cls = 'cal-cell';
       if (isPast) {
-        if (isSent) {
-          cls += ' done-past'; // Verde (inclusive sabado/domingo se enviado)
-        } else if (!isWeekend) {
-          cls += ' missing-past'; // Vermelho apenas em dia util passado sem envio
+        if (isSent) cls += ' past-ok';
+        else if (!isWeekend) cls += ' past-miss';
+      }
+      if (iso === todayISO) cls += ' is-today';
+      if (iso === selISO) cls += ' is-sel';
+
+      html += `<button type="button" class="${cls}" onclick="pickOpCalDate('${iso}')">${d}</button>`;
+    }
+
+    document.getElementById('opCalDays').innerHTML = html;
+  }
+
+  function pickOpCalDate(iso) {
+    closeOpCal();
+    document.getElementById('rData').value = iso;
+    onRapportoDateChange();
+  }
+
+  // ==================== ADMIN ====================
+  async function syncAdmin() {
+    if (!AUTH || !navigator.onLine) return;
+    try {
+      const res = await fetch(`${API_URL}?action=office_sync&operaio=${encodeURIComponent(AUTH.nome)}&pin=${encodeURIComponent(AUTH.pin)}`);
+      const json = await res.json();
+      if (json.status === 'ok') {
+        ADMIN_DATA = { rapporti: json.rapporti || [], assenze: json.assenze || [], ddt: json.ddt || [] };
+        localStorage.setItem('cristiniAdminMob', JSON.stringify(ADMIN_DATA));
+        renderAdminAll();
+        toast('Dati Direzione aggiornati ✓');
+      }
+    } catch (e) {}
+  }
+
+  function getRuoloMap() {
+    const m = {};
+    (INIT_DATA.operai || []).forEach(o => { m[String(o.nome || '').trim().toLowerCase()] = (o.ruolo || 'Operaio').trim(); });
+    return m;
+  }
+  function matchGruppo(ruoloReale, filtro) {
+    if (!filtro) return true;
+    const r = (ruoloReale || 'Operaio').trim();
+    if (filtro === 'Operaio') return r !== 'Ufficio' && r !== 'Admin';
+    return r === filtro;
+  }
+  function calcOre(r) {
+    if (r.ore !== '' && r.ore !== undefined && !isNaN(Number(r.ore)) && Number(r.ore) > 0) return Number(r.ore);
+    if (!r.inizio || !r.fine) return 0;
+    const [h1, m1] = r.inizio.split(':').map(Number);
+    const [h2, m2] = r.fine.split(':').map(Number);
+    const diff = ((h2 * 60 + m2) - (h1 * 60 + m1)) / 60 - (Number(r.pausa) || 0);
+    return diff > 0 ? diff : 0;
+  }
+  function hasCantiereActivity(r) {
+    return calcOre(r) > 0 || (r.inizio && r.inizio.trim() !== '') || (r.fine && r.fine.trim() !== '') || (r.descrizione && r.descrizione.trim() !== '');
+  }
+
+  function getAdminCantieriForPeriod(records, onlyWithActivity) {
+    const active = (INIT_DATA.cantieri || []).map(c => c.nome).filter(Boolean);
+    const set = new Set(active);
+    records.forEach(r => {
+      if (r.cantiere && (!onlyWithActivity || hasCantiereActivity(r))) {
+        set.add(r.cantiere);
+      }
+    });
+    return [...set].sort();
+  }
+
+  function updateAdminSelect(id, items, firstLabel) {
+    const sel = document.getElementById(id);
+    if (!sel) return;
+    const cur = sel.value;
+    sel.innerHTML = `<option value="">${firstLabel}</option>` +
+      items.map(c => `<option value="${c}">${c}</option>`).join('');
+    if (items.includes(cur)) sel.value = cur;
+  }
+
+  function renderAdminDash() {
+    const mese = document.getElementById('admDashMese').value;
+    const rows = (ADMIN_DATA.rapporti || []).filter(r => !mese || r.data.startsWith(mese));
+    let ore = 0, str = 0; const cSet = new Set();
+    rows.forEach(r => { const o = calcOre(r); ore += o; str += Math.max(0, o - 8); if (r.cantiere) cSet.add(r.cantiere); });
+    const pend = (ADMIN_DATA.assenze || []).filter(a => a.stato === 'In Attesa').length;
+
+    document.getElementById('adOre').textContent = ore.toFixed(1) + ' h';
+    document.getElementById('adStr').textContent = str.toFixed(1) + ' h';
+    document.getElementById('adCant').textContent = cSet.size;
+    document.getElementById('adAss').textContent = pend;
+
+    const dot = document.getElementById('admAssDot');
+    dot.style.display = pend ? 'flex' : 'none';
+    dot.textContent = pend;
+
+    const rec = rows.slice().sort((a,b) => b.data.localeCompare(a.data)).slice(0, 10);
+    document.getElementById('admRecentList').innerHTML = rec.map(r => `
+      <div class="item-card">
+        <div class="item-head">
+          <span class="item-title">${r.dipendente}</span>
+          <span class="badge b-cyan">${r.data} · ${calcOre(r).toFixed(1)}h</span>
+        </div>
+        <div class="item-meta">${r.cantiere} · ${r.inizio || '-'} - ${r.fine || '-'} ${r.pausa !== '' ? '(Pausa ' + r.pausa + 'h)' : ''}</div>
+        <div class="item-body">${r.descrizione}</div>
+      </div>
+    `).join('') || '<div class="item-meta">Nessun rapporto nel periodo.</div>';
+  }
+
+  function admSetOggi() {
+    document.getElementById('admRapDal').value = getLocalISODate();
+    document.getElementById('admRapAl').value = '';
+    renderAdminRap();
+  }
+
+  function admClearRap() {
+    document.getElementById('admRapDal').value = '';
+    document.getElementById('admRapAl').value = '';
+    document.getElementById('admRapGruppo').value = '';
+    document.getElementById('admRapCant').value = '';
+    document.getElementById('admRapSearch').value = '';
+    renderAdminRap();
+  }
+
+  function renderAdminRap() {
+    const dal = document.getElementById('admRapDal').value;
+    const al = document.getElementById('admRapAl').value;
+    const gruppo = document.getElementById('admRapGruppo').value;
+    const q = document.getElementById('admRapSearch').value.trim().toLowerCase();
+    const rMap = getRuoloMap();
+
+    const dateFiltered = (ADMIN_DATA.rapporti || []).filter(r => {
+      if (dal && al) return r.data >= dal && r.data <= al;
+      if (dal) return r.data === dal;
+      if (al) return r.data === al;
+      return true;
+    });
+
+    updateAdminSelect('admRapCant', getAdminCantieriForPeriod(dateFiltered, false), 'Tutti');
+    const cant = document.getElementById('admRapCant').value;
+
+    const rows = dateFiltered.filter(r => {
+      const ruolo = rMap[String(r.dipendente || '').trim().toLowerCase()] || 'Operaio';
+      if (!matchGruppo(ruolo, gruppo)) return false;
+      if (cant && r.cantiere !== cant) return false;
+      if (q && !(r.dipendente + ' ' + r.cantiere + ' ' + r.descrizione).toLowerCase().includes(q)) return false;
+      return true;
+    }).sort((a,b) => b.data.localeCompare(a.data) || a.dipendente.localeCompare(b.dipendente));
+
+    document.getElementById('admRapList').innerHTML = rows.map(r => {
+      const ruolo = rMap[String(r.dipendente || '').trim().toLowerCase()] || 'Operaio';
+      const rCls = ruolo === 'Admin' ? 'b-err' : (ruolo === 'Ufficio' ? 'b-cyan' : 'b-gray');
+      return `<div class="item-card">
+        <div class="item-head">
+          <span class="item-title">${r.dipendente}</span>
+          <span class="badge ${rCls}">${ruolo}</span>
+        </div>
+        <div class="item-meta">📅 ${r.data} · 🕒 <strong>${r.inizio || '-'} → ${r.fine || '-'}</strong> ${r.pausa !== '' ? '· Pausa ' + r.pausa + 'h' : ''} · <strong>${calcOre(r).toFixed(1)}h</strong></div>
+        <div class="item-meta">🏗️ ${r.cantiere || '-'} ${r.settore ? '· ' + r.settore : ''}</div>
+        <div class="item-body">${r.descrizione || '-'}</div>
+      </div>`;
+    }).join('') || '<div class="card"><div class="item-meta">Nessun rapporto trovato per i filtri selezionati.</div></div>';
+  }
+
+  function renderAdminCant() {
+    const mese = document.getElementById('admCantMese').value;
+    const meseFiltered = (ADMIN_DATA.rapporti || []).filter(r =>
+      r.cantiere && hasCantiereActivity(r) && (!mese || r.data.startsWith(mese))
+    );
+
+    updateAdminSelect('admCantSel', getAdminCantieriForPeriod(meseFiltered, true), 'Tutti i Cantieri');
+    const cant = document.getElementById('admCantSel').value;
+
+    const rows = meseFiltered.filter(r => !cant || r.cantiere === cant)
+      .sort((a,b) => b.data.localeCompare(a.data));
+
+    let ore = 0; const ops = new Set(), sets = new Set();
+    rows.forEach(r => {
+      ore += calcOre(r);
+      if (r.dipendente) ops.add(r.dipendente);
+      if (r.settore) sets.add(r.settore);
+    });
+
+    document.getElementById('acOre').textContent = ore.toFixed(1) + ' h';
+    document.getElementById('acGg').textContent = rows.length;
+    document.getElementById('acOp').textContent = ops.size;
+    document.getElementById('acSet').textContent = sets.size;
+
+    document.getElementById('admCantList').innerHTML = rows.map(r => `
+      <div class="item-card">
+        <div class="item-head">
+          <span class="item-title">${r.cantiere}</span>
+          <span class="badge b-cyan">${r.data} · ${calcOre(r).toFixed(1)}h</span>
+        </div>
+        <div class="item-meta">👷 <strong>${r.dipendente}</strong> ${r.settore ? '· ' + r.settore : ''} · 🕒 ${r.inizio || '-'} → ${r.fine || '-'}</div>
+        <div class="item-body">${r.descrizione || '-'}</div>
+      </div>
+    `).join('') || '<div class="card"><div class="item-meta">Nessuna lavorazione trovata nel periodo.</div></div>';
+  }
+
+  function renderAdminPres() {
+    const mese = document.getElementById('admPresMese').value;
+    const gruppo = document.getElementById('admPresGruppo').value;
+    if (!mese) return;
+    const [year, month] = mese.split('-').map(Number);
+    const days = new Date(year, month, 0).getDate();
+    const rMap = getRuoloMap();
+
+    const rows = (ADMIN_DATA.rapporti || []).filter(r => r.data.startsWith(mese));
+    const activeDips = (INIT_DATA.operai || []).map(o => o.nome).filter(Boolean).sort();
+    const dips = activeDips.filter(n => matchGruppo(rMap[n.toLowerCase()], gruppo));
+
+    const map = {};
+    rows.forEach(r => {
+      const d = Number(r.data.slice(8, 10));
+      if (!map[r.dipendente]) map[r.dipendente] = {};
+      if (!map[r.dipendente][d]) map[r.dipendente][d] = [];
+      map[r.dipendente][d].push(r);
+    });
+
+    let thead = '<thead><tr><th class="sticky-col">Dipendente</th>';
+    for (let d = 1; d <= days; d++) {
+      const dow = new Date(year, month - 1, d).getDay();
+      thead += `<th class="${(dow === 0 || dow === 6) ? 'wknd' : ''}">${d}</th>`;
+    }
+    thead += '<th>GG</th><th>Tot</th></tr></thead>';
+
+    let tbody = '<tbody>';
+    dips.forEach(dip => {
+      const dMap = map[dip] || {};
+      let gg = 0, tot = 0;
+      tbody += `<tr><td class="sticky-col">${dip}</td>`;
+      for (let d = 1; d <= days; d++) {
+        const dow = new Date(year, month - 1, d).getDay();
+        const wk = (dow === 0 || dow === 6) ? 'wknd' : '';
+        const recs = dMap[d];
+
+        if (!recs || !recs.length) {
+          tbody += `<td class="${wk}">-</td>`;
+        } else {
+          const presentes = recs.filter(x => x.presenza === 'Presente');
+          if (presentes.length > 0) {
+            let dayOre = 0;
+            presentes.forEach(rec => { dayOre += calcOre(rec); });
+            gg++;
+            tot += dayOre;
+
+            const isMulti = presentes.length > 1;
+            const hTxt = Number.isInteger(dayOre) ? dayOre : dayOre.toFixed(1);
+            const multiDot = isMulti ? '<span style="color:#0095D9;font-weight:900;">•</span>' : '';
+            const subTag = isMulti ? `<div style="font-size:7px;color:#0077B3;line-height:1;">${presentes.length}x</div>` : '';
+            const tip = presentes.map(p => `${p.cantiere || 'Cantiere'} (${p.inizio || '-'}-${p.fine || '-'}: ${calcOre(p).toFixed(1)}h)`).join(' + ');
+
+            tbody += `<td class="cell-h" title="${tip.replace(/"/g, '&quot;')}">${hTxt}${multiDot}${subTag}</td>`;
+          } else {
+            const first = recs[0];
+            if (first.presenza === 'Ferie') tbody += `<td class="cell-f">F</td>`;
+            else if (first.presenza === 'Malattia') tbody += `<td class="cell-m">M</td>`;
+            else tbody += `<td class="cell-a">A</td>`;
+          }
         }
       }
-      if (iso === todayISO) cls += ' today-cell';
-      if (iso === selectedISO) cls += ' selected-cell';
-
-      html += `<button type="button" class="${cls}" onclick="pickCalendarDate('${iso}')">${d}</button>`;
-    }
-
-    gridEl.innerHTML = html;
+      tbody += `<td><strong>${gg}</strong></td><td><strong>${tot.toFixed(1)}</strong></td></tr>`;
+    });
+    tbody += '</tbody>';
+    document.getElementById('admPresTable').innerHTML = thead + tbody;
   }
 
-  function pickCalendarDate(iso) {
-    closeCalendarModal();
-    selectDateAndPopulate(iso);
+  function renderAdminAss() {
+    const st = document.getElementById('admAssStato').value;
+    const rows = (ADMIN_DATA.assenze || []).filter(a => !st || a.stato === st).slice().reverse();
+    document.getElementById('admAssList').innerHTML = rows.map(a => {
+      const cls = a.stato === 'Approvato' ? 'ok' : (a.stato === 'Rifiutato' ? 'err' : 'warn');
+      const bCls = a.stato === 'Approvato' ? 'b-ok' : (a.stato === 'Rifiutato' ? 'b-err' : 'b-warn');
+      const safeNote = (a.noteUfficio || '').replace(/'/g, "\\'");
+      return `<div class="item-card ${cls}">
+        <div class="item-head">
+          <span class="item-title">${a.dipendente} · ${a.tipo}</span>
+          <span class="badge ${bCls}">${a.stato}</span>
+        </div>
+        <div class="item-meta">📅 ${a.inizio} → ${a.fine}</div>
+        ${a.note ? `<div class="item-body">${a.note}</div>` : ''}
+        ${a.noteUfficio ? `<div class="item-meta">Nota ufficio: ${a.noteUfficio}</div>` : ''}
+        <div style="display:flex; gap:8px; margin-top:8px;">
+          <button class="btn btn-sm" style="background:var(--ok);color:#fff;" onclick="gestisciAssenzaMob(${a.row}, 'Approvato', '${safeNote}')">✓ Approva</button>
+          <button class="btn btn-sm" style="background:var(--err);color:#fff;" onclick="gestisciAssenzaMob(${a.row}, 'Rifiutato', '${safeNote}')">✕ Rifiuta</button>
+        </div>
+      </div>`;
+    }).join('') || '<div class="card"><div class="item-meta">Nessuna richiesta trovata.</div></div>';
   }
 
-  /* ENVIO / ATUALIZACAO RAPPORTO */
-  async function submitRapporto() {
-    const auth = loadJson(STORAGE_KEYS.AUTH, null);
-    if (!auth) return;
+  function renderAdminAll() {
+    renderAdminDash();
+    renderAdminRap();
+    renderAdminCant();
+    renderAdminPres();
+    renderAdminAss();
+  }
 
-    const dataLavoro = document.getElementById('mData').value || getTodayISO();
-    const cantiere = document.getElementById('mCant').value;
-    const settore = document.getElementById('mSett').value;
-    const inizio = document.getElementById('mInizio').value;
-    const uscita = document.getElementById('mFine').value;
-    const pausaRaw = document.getElementById('mPausa').value;
-    const pausa = pausaRaw === '' ? '' : Number(pausaRaw);
-    const movimentoTrasferta = document.getElementById('mTrasf').value;
-    const veicolo = getVeicoloValueForSubmit();
-    const rapporto = document.getElementById('mDesc').value.trim();
+  // ==================== OPERAIO / UFFICIO ====================
+  async function syncAll() {
+    if (!AUTH || !navigator.onLine) return;
+    try {
+      await flushOutbox();
+      const res = await fetch(`${API_URL}?action=sync&operaio=${encodeURIComponent(AUTH.nome)}&ruolo=${encodeURIComponent(AUTH.ruolo)}`);
+      const json = await res.json();
+      SYNC_DATA = json;
+      localStorage.setItem('cristiniSync', JSON.stringify(json));
+      renderSyncData();
+      toast('Dati aggiornati ✓');
+    } catch (e) {}
+  }
 
-    if (!cantiere) {
-      showBanner('rapBanner', 'Seleziona il cantiere prima di inviare.', 'banner-err');
+  function onRapportoDateChange() {
+    const d = document.getElementById('rData').value || getLocalISODate();
+    document.getElementById('rData').value = d;
+    document.getElementById('opDateLabel').textContent = formatITDate(d);
+
+    const badge = document.getElementById('dateStatusBadge');
+    const btn = document.getElementById('btnInviaRapporto');
+
+    if (isOperaioRole()) {
+      const rec = getOperaioRecordForDate(d);
+      const sent = (SYNC_DATA.dateInviate || []).includes(d) || !!rec;
+      badge.textContent = rec ? 'Già inviato · Aggiornabile' : 'Già inviato';
+      badge.style.display = sent ? 'inline-block' : 'none';
+      btn.textContent = rec ? '🔄 Aggiorna Rapporto' : '💾 Invia Rapporto';
+
+      if (rec) {
+        if (rec.cantiere) selectOptionCI('rCant', rec.cantiere);
+        if (rec.settore) selectOptionCI('rSett', rec.settore);
+        document.getElementById('rInizio').value = rec.inizio || '08:00';
+        document.getElementById('rFine').value = rec.fine || '17:00';
+        document.getElementById('rTrasf').value = rec.trasferta || 'Nessuno';
+        setOpVeicoloValue(rec.veicolo || '');
+        document.getElementById('rDesc').value = rec.descrizione || '';
+      } else {
+        document.getElementById('rInizio').value = '08:00';
+        document.getElementById('rFine').value = '17:00';
+        document.getElementById('rTrasf').value = 'Nessuno';
+        setOpVeicoloValue('');
+        document.getElementById('rDesc').value = '';
+      }
       return;
     }
 
-    const payload = {
-      type: 'rapporto',
-      operaio: auth.nome,
-      pin: auth.pin,
-      dataLavoro,
-      cantiere,
-      settore,
-      inizio,
-      uscita,
-      pausa,
-      movimentoTrasferta,
-      veicolo,
-      rapporto,
-      idPwa: 'PWA-' + Date.now()
-    };
+    const sent = (SYNC_DATA.dateInviate || []).includes(d);
+    badge.textContent = 'Già inviato';
+    badge.style.display = sent ? 'inline-block' : 'none';
+    btn.textContent = '💾 Invia Rapporto';
+  }
 
-    // Salva no telefone imediatamente
-    savePhoneRapportoRecord(payload);
-    if (!APP_STATE.dateInviate.includes(dataLavoro)) {
-      APP_STATE.dateInviate.push(dataLavoro);
+  function renderSyncData() {
+    onRapportoDateChange();
+    const compiti = SYNC_DATA.compiti || [];
+    let unread = 0;
+    document.getElementById('listCompiti').innerHTML = compiti.slice().reverse().map(c => {
+      const isUnread = c.statoLettura !== 'Letto';
+      if (isUnread) unread++;
+      return `<div class="item-card ${isUnread ? 'unread' : ''}">
+        <div class="item-head"><span class="item-title">${c.cantiere || 'Compito'}</span><span class="badge ${isUnread ? 'b-cyan' : 'b-ok'}">${c.statoLettura}</span></div>
+        <div class="item-meta">Data: ${c.dataLavoro}</div>
+        <div class="item-body">${c.descrizione}</div>
+        ${isUnread ? `<button class="btn btn-primary btn-sm" onclick="confermaLettura('TASK_E_VALIDAZIONE', ${c.row})">✓ Conferma Lettura</button>` : ''}
+      </div>`;
+    }).join('') || '<div class="item-meta">Nessun compito assegnato.</div>';
+
+    const assenze = SYNC_DATA.assenze || [];
+    document.getElementById('listAssenze').innerHTML = assenze.slice().reverse().map(a => {
+      const cls = a.stato === 'Approvato' ? 'ok' : (a.stato === 'Rifiutato' ? 'err' : 'warn');
+      const bCls = a.stato === 'Approvato' ? 'b-ok' : (a.stato === 'Rifiutato' ? 'b-err' : 'b-warn');
+      const needRead = (a.stato === 'Approvato' || a.stato === 'Rifiutato') && !a.letto;
+      if (needRead) unread++;
+      return `<div class="item-card ${cls}">
+        <div class="item-head"><span class="item-title">${a.tipo} (${a.inizio} → ${a.fine})</span><span class="badge ${bCls}">${a.stato}</span></div>
+        ${a.note ? `<div class="item-body">Ufficio: ${a.note}</div>` : ''}
+        ${needRead ? `<button class="btn btn-dark btn-sm" onclick="confermaLettura('RICHIESTE_ASSENZE', ${a.row})">✓ Presa Visione</button>` : ''}
+      </div>`;
+    }).join('') || '<div class="item-meta">Nessuna richiesta inviata.</div>';
+
+    const dot = document.getElementById('compitiDot');
+    dot.style.display = unread ? 'flex' : 'none';
+    dot.textContent = unread;
+
+    const sq = SYNC_DATA.rapportiOggi || [];
+    document.getElementById('listSquadra').innerHTML = sq.map(r => `
+      <div class="item-card">
+        <div class="item-head"><span class="item-title">${r.dipendente}</span><span class="badge b-cyan">${r.inizio || '-'} - ${r.fine || '-'}</span></div>
+        <div class="item-meta">${r.cantiere} · ${r.settore}</div>
+        <div class="item-body">${r.descrizione}</div>
+      </div>
+    `).join('') || '<div class="item-meta">Nessun rapporto registrato oggi.</div>';
+
+    if (AUTH.ruolo === 'Ufficio') {
+      const gest = (SYNC_DATA.assenzeGestione || []).slice().reverse();
+      document.getElementById('listAssenzeGestione').innerHTML = gest.map(a => {
+        const cls = a.stato === 'Approvato' ? 'ok' : (a.stato === 'Rifiutato' ? 'err' : 'warn');
+        const bCls = a.stato === 'Approvato' ? 'b-ok' : (a.stato === 'Rifiutato' ? 'b-err' : 'b-warn');
+        const safeNote = (a.noteUfficio || '').replace(/'/g, "\\'");
+        return `<div class="item-card ${cls}">
+          <div class="item-head"><span class="item-title">${a.dipendente} · ${a.tipo}</span><span class="badge ${bCls}">${a.stato}</span></div>
+          <div class="item-meta">${a.inizio} → ${a.fine}</div>
+          ${a.noteDip ? `<div class="item-body">${a.noteDip}</div>` : ''}
+          <div style="display:flex; gap:8px; margin-top:8px;">
+            <button class="btn btn-sm" style="background:var(--ok);color:#fff;" onclick="gestisciAssenzaMob(${a.row}, 'Approvato', '${safeNote}')">✓ Approva</button>
+            <button class="btn btn-sm" style="background:var(--err);color:#fff;" onclick="gestisciAssenzaMob(${a.row}, 'Rifiutato', '${safeNote}')">✕ Rifiuta</button>
+          </div>
+        </div>`;
+      }).join('') || '<div class="item-meta">Nessuna richiesta trovata.</div>';
     }
+  }
 
-    if (!navigator.onLine) {
-      const q = loadJson(STORAGE_KEYS.OUTBOX, []);
-      q.push(payload);
-      saveJson(STORAGE_KEYS.OUTBOX, q);
-      updateNetStatus();
-      selectDateAndPopulate(dataLavoro);
-      showBanner('rapBanner', 'Salvato sul telefono (in coda per invio appena torna la rete).', 'banner-warn');
-      return;
+  function getOutbox() { return JSON.parse(localStorage.getItem('cristiniOutbox') || '[]'); }
+  function saveOutbox(q) { localStorage.setItem('cristiniOutbox', JSON.stringify(q)); updateOutboxUI(); }
+  function updateOutboxUI() {
+    const q = getOutbox();
+    document.getElementById('outboxBanner').style.display = q.length ? 'flex' : 'none';
+    document.getElementById('outboxCount').textContent = q.length;
+  }
+
+  async function flushOutbox() {
+    const q = getOutbox();
+    if (!q.length || !navigator.onLine) return;
+    const rem = [];
+    for (const item of q) {
+      try {
+        const res = await fetch(API_URL, { method: 'POST', body: JSON.stringify(item) });
+        const j = await res.json();
+        if (j.status !== 'success') rem.push(item);
+      } catch { rem.push(item); }
     }
+    saveOutbox(rem);
+    if (rem.length < q.length) toast('Invii offline sincronizzati! ✓');
+  }
 
-    showBanner('rapBanner', 'Invio e aggiornamento in corso...', 'banner-info');
+  async function sendPayload(payload, allowOffline) {
+    if (!navigator.onLine && allowOffline) {
+      const q = getOutbox(); q.push(payload); saveOutbox(q);
+      toast('Offline: salvato in coda sul telefono 📦');
+      return true;
+    }
+    toast('Invio in corso...');
     try {
       const res = await fetch(API_URL, { method: 'POST', body: JSON.stringify(payload) });
       const j = await res.json();
-      if (j.status === 'success') {
-        selectDateAndPopulate(dataLavoro);
-        showBanner('rapBanner', 'Rapporto salvato e aggiornato correttamente!', 'banner-ok');
-        await syncAll(false);
-      } else {
-        showBanner('rapBanner', 'Errore dal server: ' + (j.message || j.status), 'banner-err');
-      }
+      if (j.status === 'success') { toast('Inviato con successo! ✓'); return true; }
+      toast('Errore: ' + (j.message || j.status));
+      return false;
     } catch {
-      const q = loadJson(STORAGE_KEYS.OUTBOX, []);
-      q.push(payload);
-      saveJson(STORAGE_KEYS.OUTBOX, q);
-      updateNetStatus();
-      showBanner('rapBanner', 'Rete instabile: salvato in coda sul telefono.', 'banner-warn');
+      if (allowOffline) {
+        const q = getOutbox(); q.push(payload); saveOutbox(q);
+        toast('Rete assente: salvato in coda offline 📦');
+        return true;
+      }
+      toast('Errore di connessione.');
+      return false;
     }
   }
 
   function fileToBase64(file) {
-    return new Promise((resolve, reject) => {
-      if (!file) { resolve(''); return; }
+    return new Promise((res, rej) => {
+      if (!file) return res('');
       const reader = new FileReader();
-      reader.onload = () => resolve(reader.result);
-      reader.onerror = reject;
+      reader.onload = () => res(reader.result);
+      reader.onerror = rej;
       reader.readAsDataURL(file);
     });
   }
 
-  async function submitAssenza() {
-    const auth = loadJson(STORAGE_KEYS.AUTH, null);
-    if (!auth) return;
-    const tipoAssenza = document.getElementById('aTipo').value;
-    const dataInizio = document.getElementById('aDal').value;
-    const dataFine = document.getElementById('aAl').value || dataInizio;
-    const note = document.getElementById('aNote').value.trim();
-    const fileInput = document.getElementById('aFile');
-    const file = fileInput.files && fileInput.files[0];
+  async function inviaRapporto() {
+    const dataLavoro = document.getElementById('rData').value;
+    const cantiere = document.getElementById('rCant').value;
+    const settore = document.getElementById('rSett').value;
+    const inizio = document.getElementById('rInizio').value;
+    const uscita = document.getElementById('rFine').value;
+    const isUfficio = (AUTH.ruolo === 'Ufficio' || AUTH.ruolo === 'Admin');
+    const pausaRaw = document.getElementById('rPausa').value;
+    const pausa = isUfficio ? (pausaRaw === '' ? '' : Number(pausaRaw)) : 1;
+    const movimentoTrasferta = document.getElementById('rTrasf').value;
+    const veicolo = getOpVeicoloForSubmit();
+    const rapporto = document.getElementById('rDesc').value.trim();
 
-    if (!dataInizio) {
-      showBanner('assBanner', 'Inserisci la data di inizio.', 'banner-err');
+    if (!dataLavoro || !cantiere || (!isUfficio && !rapporto)) {
+      toast(isUfficio ? 'Compila Data e Cantiere.' : 'Compila Data, Cantiere e Descrizione.');
       return;
     }
 
-    const fotoBase64 = file ? await fileToBase64(file) : '';
     const payload = {
-      type: 'assenza', operaio: auth.nome, pin: auth.pin,
-      tipoAssenza, dataInizio, dataFine, note,
-      fotoBase64, fotoNome: file ? file.name : ''
+      type: 'rapporto', operaio: AUTH.nome, pin: AUTH.pin,
+      dataLavoro, cantiere, settore, inizio, uscita, pausa,
+      movimentoTrasferta, veicolo, rapporto, idPwa: 'MOB-' + Date.now()
     };
 
-    if (!navigator.onLine) {
-      const q = loadJson(STORAGE_KEYS.OUTBOX, []);
-      q.push(payload); saveJson(STORAGE_KEYS.OUTBOX, q); updateNetStatus();
-      showBanner('assBanner', 'Richiesta salvata in coda offline.', 'banner-warn');
-      return;
+    if (isOperaioRole()) {
+      saveToPhoneRapporti(payload);
     }
 
-    try {
-      const res = await fetch(API_URL, { method: 'POST', body: JSON.stringify(payload) });
-      const j = await res.json();
-      if (j.status === 'success') {
-        document.getElementById('aNote').value = '';
-        fileInput.value = '';
-        showBanner('assBanner', 'Richiesta inviata!', 'banner-ok');
-        await syncAll(false);
-      } else {
-        showBanner('assBanner', 'Errore: ' + (j.message || j.status), 'banner-err');
+    const ok = await sendPayload(payload, true);
+
+    if (ok) {
+      if (!SYNC_DATA.dateInviate.includes(dataLavoro)) SYNC_DATA.dateInviate.push(dataLavoro);
+      if (!isOperaioRole()) {
+        document.getElementById('rDesc').value = '';
       }
-    } catch {
-      showBanner('assBanner', 'Errore di rete.', 'banner-err');
+      onRapportoDateChange();
     }
   }
 
-  async function submitDdt() {
-    const auth = loadJson(STORAGE_KEYS.AUTH, null);
-    if (!auth) return;
-    const dataDoc = document.getElementById('dData').value || getTodayISO();
+  async function inviaAssenza() {
+    const tipoAssenza = document.getElementById('aTipo').value;
+    const dataInizio = document.getElementById('aDal').value;
+    const dataFine = document.getElementById('aAl').value;
+    const note = document.getElementById('aNote').value.trim();
+    const file = document.getElementById('aFoto').files[0];
+    if (!dataInizio || !dataFine) { toast('Seleziona le date.'); return; }
+
+    const fotoBase64 = await fileToBase64(file);
+    const ok = await sendPayload({
+      type: 'assenza', operaio: AUTH.nome, pin: AUTH.pin,
+      tipoAssenza, dataInizio, dataFine, note, fotoBase64, fotoNome: file ? file.name : ''
+    }, false);
+    if (ok) { document.getElementById('aNote').value = ''; document.getElementById('aFoto').value = ''; syncAll(); }
+  }
+
+  async function inviaDdt() {
+    const dataDoc = document.getElementById('dData').value;
     const cantiere = document.getElementById('dCant').value;
     const tipoDoc = document.getElementById('dTipo').value;
     const note = document.getElementById('dNote').value.trim();
-    const fileInput = document.getElementById('dFile');
-    const file = fileInput.files && fileInput.files[0];
+    const file = document.getElementById('dFoto').files[0];
+    if (!cantiere || !file) { toast('Seleziona Cantiere e allega la foto/file.'); return; }
 
-    if (!cantiere) {
-      showBanner('ddtBanner', 'Seleziona il cantiere.', 'banner-err');
-      return;
-    }
-
-    const fotoBase64 = file ? await fileToBase64(file) : '';
-    const payload = {
-      type: 'ddt', operaio: auth.nome, pin: auth.pin,
-      dataDoc, cantiere, tipoDoc, note,
-      fotoBase64, fotoNome: file ? file.name : ''
-    };
-
-    if (!navigator.onLine) {
-      const q = loadJson(STORAGE_KEYS.OUTBOX, []);
-      q.push(payload); saveJson(STORAGE_KEYS.OUTBOX, q); updateNetStatus();
-      showBanner('ddtBanner', 'DDT/Foto salvato in coda offline.', 'banner-warn');
-      return;
-    }
-
-    try {
-      const res = await fetch(API_URL, { method: 'POST', body: JSON.stringify(payload) });
-      const j = await res.json();
-      if (j.status === 'success') {
-        document.getElementById('dNote').value = '';
-        fileInput.value = '';
-        showBanner('ddtBanner', 'DDT / Foto inviato con successo!', 'banner-ok');
-      } else {
-        showBanner('ddtBanner', 'Errore: ' + (j.message || j.status), 'banner-err');
-      }
-    } catch {
-      showBanner('ddtBanner', 'Errore di rete.', 'banner-err');
-    }
+    const fotoBase64 = await fileToBase64(file);
+    const ok = await sendPayload({
+      type: 'ddt', operaio: AUTH.nome, pin: AUTH.pin,
+      dataDoc, cantiere, tipoDoc, note, fotoBase64, fotoNome: file ? file.name : ''
+    }, false);
+    if (ok) { document.getElementById('dNote').value = ''; document.getElementById('dFoto').value = ''; }
   }
 
-  function renderAssenzeList() {
-    const el = document.getElementById('listaAssenze');
-    if (!el) return;
-    if (!APP_STATE.assenze.length) {
-      el.innerHTML = '<div style="color:var(--muted); font-size:13px;">Nessuna richiesta registrata.</div>';
-      return;
-    }
-    el.innerHTML = APP_STATE.assenze.slice().reverse().map(a => {
-      const cls = (a.stato === 'Approvato' || a.stato === 'Registrato') ? 'b-ok' : (a.stato === 'Rifiutato' ? 'b-err' : 'b-warn');
-      return `<div class="list-item">
-        <div style="display:flex; justify-content:space-between; align-items:center;">
-          <strong>${escapeHtml(a.tipo)}</strong>
-          <span class="badge ${cls}">${escapeHtml(a.stato)}</span>
-        </div>
-        <div style="font-size:13px; color:var(--muted); margin-top:4px;">${escapeHtml(a.inizio)} → ${escapeHtml(a.fine)}</div>
-        ${a.note ? `<div style="font-size:12.5px; margin-top:4px;">${escapeHtml(a.note)}</div>` : ''}
-      </div>`;
-    }).join('');
+  async function confermaLettura(sheetName, row) {
+    const ok = await sendPayload({ type: 'conferma_lettura', operaio: AUTH.nome, pin: AUTH.pin, sheetName, row }, false);
+    if (ok) syncAll();
   }
 
-  function renderCompitiList() {
-    const el = document.getElementById('listaCompiti');
-    if (!el) return;
-    if (!APP_STATE.compiti.length) {
-      el.innerHTML = '<div style="color:var(--muted); font-size:13px;">Nessun compito assegnato.</div>';
-      return;
-    }
-    el.innerHTML = APP_STATE.compiti.slice().reverse().map(c => `<div class="list-item">
-      <div style="display:flex; justify-content:space-between; align-items:center;">
-        <strong>${escapeHtml(c.cantiere || 'Cantiere')}</strong>
-        <span class="badge b-cyan">${escapeHtml(c.dataLavoro || '')}</span>
-      </div>
-      <div style="font-size:13px; margin-top:4px;">${escapeHtml(c.descrizione || '')}</div>
-    </div>`).join('');
+  async function gestisciAssenzaMob(row, stato, noteAttuali) {
+    const noteUfficio = prompt(`Impostare su "${stato}"?\nNota per il dipendente (opzionale):`, noteAttuali || '');
+    if (noteUfficio === null) return;
+    const ok = await sendPayload({
+      type: 'aggiorna_assenza', operaio: AUTH.nome, pin: AUTH.pin,
+      row, stato, noteUfficio: noteUfficio.trim()
+    }, false);
+    if (ok) refreshApp();
   }
 
-  function showBanner(id, msg, cls) {
-    const el = document.getElementById(id);
-    if (!el) return;
-    el.className = `banner ${cls}`;
-    el.textContent = msg;
-    el.style.display = 'block';
-    setTimeout(() => { el.style.display = 'none'; }, 5500);
-  }
-
-  function switchTab(tab, btn) {
-    ['rapporto', 'assenze', 'ddt'].forEach(t => {
-      document.getElementById('tab-' + t).style.display = (t === tab) ? 'block' : 'none';
-    });
-    document.querySelectorAll('.nav-item').forEach(b => b.classList.remove('active'));
-    if (btn) btn.classList.add('active');
-  }
-
-  (async function initApp() {
-    await loadInitData();
-    const auth = loadJson(STORAGE_KEYS.AUTH, null);
-    if (auth && auth.nome && auth.pin) {
-      enterApp(auth);
-    }
-    if ('serviceWorker' in navigator) {
+  loadInit().then(() => { if (AUTH && AUTH.nome) startApp(); });
+  if ('serviceWorker' in navigator) {
+    window.addEventListener('load', () => {
       navigator.serviceWorker.register('/Cristinipem/sw.js').catch(() => {});
-    }
-  })();
+    });
+  }
 </script>
 </body>
 </html>
