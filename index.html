@@ -95,7 +95,7 @@
     .field textarea { min-height: 82px; resize: vertical; }
     .row-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
 
-    /* TRIGGER DATA OPERAIO + MINI CALENDARIO */
+    /* TRIGGER DATA + MINI CALENDARIO */
     .op-date-btn {
       width: 100%; padding: 11px 12px; border: 1.5px solid #CBD5E1; border-radius: 10px;
       background: #FAFBFD; color: var(--text); font-size: 14.5px; font-weight: 700;
@@ -238,7 +238,7 @@
 
   <div id="toast"></div>
 
-  <!-- MINI CALENDARIO OPERAIO -->
+  <!-- MINI CALENDARIO (OPERAIO E UFFICIO) -->
   <div id="opCalModal" class="cal-backdrop" onclick="if(event.target===this) closeOpCal()">
     <div class="cal-box">
       <div class="cal-top">
@@ -403,7 +403,7 @@
       <section id="tab-assenze" style="display:none;">
         <div class="card" id="cardGestioneAssenze" style="display:none;">
           <div class="card-title"><span>✅ Approva Richieste Assenze (Team)</span></div>
-          <div id="listAssenzeGestione"><div class="item-meta">Nessuna richiesta trovata.</div></div>
+          <div id="listAssenzeGestione"><div class="item-meta">Nessuna richiesta in attesa da rispondere.</div></div>
         </div>
         <div class="card">
           <div class="card-title"><span>🏖️ Nuova Richiesta Assenza</span></div>
@@ -599,6 +599,11 @@
     return AUTH.ruolo !== 'Ufficio' && AUTH.ruolo !== 'Admin';
   }
 
+  function hasCustomCalRole() {
+    if (!AUTH) return false;
+    return AUTH.ruolo !== 'Admin';
+  }
+
   function getLocalISODate(d = new Date()) {
     const y = d.getFullYear();
     const m = String(d.getMonth() + 1).padStart(2, '0');
@@ -640,13 +645,11 @@
     if (!AUTH || !isoDate) return null;
     const key = (AUTH.nome || '').trim().toLowerCase();
 
-    // 1. Usa o dado do telefone se ja existir
     const store = getPhoneRapportiStore();
     if (store[key] && store[key][isoDate]) {
       return store[key][isoDate];
     }
 
-    // 2. Se nao existir no telefone (ex. cache limpo ou aparelho novo), puxa da planilha via mieiRapporti
     const matches = (SYNC_DATA.mieiRapporti || []).filter(r => r.data === isoDate);
     if (matches.length > 0) {
       const merged = Object.assign({}, matches[0]);
@@ -884,7 +887,7 @@
       document.getElementById('rDesc').placeholder = 'Opzionale (si somma a quanto già inserito oggi)...';
     }
 
-    if (isOperaioRole()) {
+    if (hasCustomCalRole()) {
       document.getElementById('rData').style.display = 'none';
       document.getElementById('opDateBtn').style.display = 'flex';
       document.getElementById('lblDataLavoro').textContent = 'Data Lavoro (tocca per calendario)';
@@ -902,9 +905,9 @@
     syncAll();
   }
 
-  // ==================== MINI CALENDARIO OPERAIO ====================
+  // ==================== MINI CALENDARIO (OPERAIO E UFFICIO) ====================
   function openOpCal() {
-    if (!isOperaioRole()) return;
+    if (!hasCustomCalRole()) return;
     const cur = document.getElementById('rData').value || getLocalISODate();
     const parts = cur.split('-').map(Number);
     OP_CAL_YEAR = parts[0];
@@ -1343,21 +1346,28 @@
     `).join('') || '<div class="item-meta">Nessun rapporto registrato oggi.</div>';
 
     if (AUTH.ruolo === 'Ufficio') {
-      const gest = (SYNC_DATA.assenzeGestione || []).slice().reverse();
+      const gest = (SYNC_DATA.assenzeGestione || [])
+        .filter(a => String(a.stato || 'In Attesa').trim() === 'In Attesa')
+        .slice()
+        .reverse();
+
       document.getElementById('listAssenzeGestione').innerHTML = gest.map(a => {
-        const cls = a.stato === 'Approvato' ? 'ok' : (a.stato === 'Rifiutato' ? 'err' : 'warn');
-        const bCls = a.stato === 'Approvato' ? 'b-ok' : (a.stato === 'Rifiutato' ? 'b-err' : 'b-warn');
+        const isMalattia = String(a.tipo || '').trim().toLowerCase() === 'malattia';
         const safeNote = (a.noteUfficio || '').replace(/'/g, "\\'");
-        return `<div class="item-card ${cls}">
-          <div class="item-head"><span class="item-title">${a.dipendente} · ${a.tipo}</span><span class="badge ${bCls}">${a.stato}</span></div>
+        const actionBtns = isMalattia
+          ? `<button class="btn btn-primary btn-sm" onclick="gestisciAssenzaMob(${a.row}, 'Registrato', '${safeNote}')">📤 Invia a Rapporto</button>`
+          : `<button class="btn btn-sm" style="background:var(--ok);color:#fff;" onclick="gestisciAssenzaMob(${a.row}, 'Approvato', '${safeNote}')">✓ Approva</button>
+             <button class="btn btn-sm" style="background:var(--err);color:#fff;" onclick="gestisciAssenzaMob(${a.row}, 'Rifiutato', '${safeNote}')">✕ Rifiuta</button>`;
+
+        return `<div class="item-card warn">
+          <div class="item-head"><span class="item-title">${a.dipendente} · ${a.tipo}</span><span class="badge b-warn">${a.stato || 'In Attesa'}</span></div>
           <div class="item-meta">${a.inizio} → ${a.fine}</div>
           ${a.noteDip ? `<div class="item-body">${a.noteDip}</div>` : ''}
           <div style="display:flex; gap:8px; margin-top:8px;">
-            <button class="btn btn-sm" style="background:var(--ok);color:#fff;" onclick="gestisciAssenzaMob(${a.row}, 'Approvato', '${safeNote}')">✓ Approva</button>
-            <button class="btn btn-sm" style="background:var(--err);color:#fff;" onclick="gestisciAssenzaMob(${a.row}, 'Rifiutato', '${safeNote}')">✕ Rifiuta</button>
+            ${actionBtns}
           </div>
         </div>`;
-      }).join('') || '<div class="item-meta">Nessuna richiesta trovata.</div>';
+      }).join('') || '<div class="item-meta">Nessuna richiesta in attesa da rispondere.</div>';
     }
   }
 
