@@ -644,7 +644,7 @@
                   <div class="field"><label>PIN PWA *</label><input type="text" id="dipPin" inputmode="numeric" maxlength="6" placeholder="Es. 1234"></div>
 
                   <div class="field">
-                    <label>Ruolo PWA *</label>
+                    <label>Ruolo *</label>
                     <select id="dipRuolo">
                       <option value="Operaio">Operaio</option>
                       <option value="Capo Cantiere">Capo Cantiere</option>
@@ -661,7 +661,7 @@
                   <div class="field span-3"><label>Note (Visita medica, corsi sicurezza, patenti...)</label><input type="text" id="dipNote" placeholder="Eventuali note HR..."></div>
 
                   <div class="span-3" style="display:flex; justify-content:flex-end; gap:10px;">
-                    <button class="btn btn-primary" style="padding:11px 24px;" onclick="salvaDipendente()">💾 Salva Dipendente</button>
+                    <button class="btn btn-primary" id="btnSalvaDip" style="padding:11px 24px;" onclick="salvaDipendente()">💾 Salva Dati</button>
                   </div>
                 </div>
               </div>
@@ -1066,6 +1066,7 @@
   function resetDipForm() {
     document.getElementById('dipEditId').value = '';
     document.getElementById('dipFormTitle').textContent = '➕ Nuovo Dipendente (Anagrafica + Configurazione)';
+    document.getElementById('btnSalvaDip').textContent = '💾 Salva Dati';
     ['dipNome','dipCF','dipNascita','dipLuogoNascita','dipTel','dipEmail','dipIndirizzo','dipMansione','dipLivello','dipAssunzione','dipScadenza','dipPin','dipIban','dipTarOrd','dipTarStr','dipTarTrasf','dipNote']
       .forEach(id => { const el = document.getElementById(id); if (el) el.value = ''; });
     document.getElementById('dipContratto').value = 'Indeterminato';
@@ -1093,6 +1094,7 @@
 
     document.getElementById('dipEditId').value = rec.id || '';
     document.getElementById('dipFormTitle').textContent = `✏️ Modifica Dipendente: ${rec.nome}${rec.id ? ' (' + rec.id + ')' : ''}`;
+    document.getElementById('btnSalvaDip').textContent = '🔄 Aggiorna Dati';
     document.getElementById('dipNome').value = rec.nome || '';
     document.getElementById('dipCF').value = rec.codiceFiscale || '';
     document.getElementById('dipNascita').value = rec.dataNascita || '';
