@@ -819,7 +819,7 @@
     return count;
   }
 
-  // Cálculo mensal dinâmico com compensação (dias úteis × 8h, abatendo Ferie e Malattia)
+  // Cálculo mensal dinâmico com compensação (dias úteis × 8h, abatendo Ferie e Malattia apenas em dias úteis)
   function calcDipendenteMonthlyStats(dipName, records) {
     const byMonth = {};
     records.forEach(r => {
@@ -840,7 +840,11 @@
       mRows.forEach(r => {
         const p = String(r.presenza || '').trim();
         if (p === 'Ferie' || p === 'Malattia') {
-          giustDates.add(r.data);
+          const [ry, rm, rd] = r.data.split('-').map(Number);
+          const dow = new Date(ry, rm - 1, rd).getDay();
+          if (dow !== 0 && dow !== 6) {
+            giustDates.add(r.data);
+          }
         } else if (p === 'Presente') {
           presDates.add(r.data);
           mTot += calcOre(r);
