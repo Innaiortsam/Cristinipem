@@ -627,43 +627,59 @@
     const key = (AUTH.nome || '').trim().toLowerCase();
     const store = getPhoneRapportiStore();
     if (!store[key]) store[key] = {};
+    const prev = store[key][payload.dataLavoro] || {};
+    const isUfficio = (AUTH.ruolo === 'Ufficio');
+
+    // Para Ufficio, preserva campos já gravados se o envio atual vier só com entrada ou só com saída
     store[key][payload.dataLavoro] = {
       data: payload.dataLavoro,
-      cantiere: payload.cantiere || '',
-      settore: payload.settore || '',
-      inizio: payload.inizio || '',
-      fine: payload.uscita || '',
-      pausa: payload.pausa === '' ? '' : payload.pausa,
-      trasferta: payload.movimentoTrasferta || 'Nessuno',
-      veicolo: payload.veicolo || '',
-      descrizione: payload.rapporto || ''
+      cantiere: payload.cantiere || prev.cantiere || '',
+      settore: payload.settore || prev.settore || '',
+      inizio: isUfficio ? (payload.inizio || prev.inizio || '') : (payload.inizio || ''),
+      fine: isUfficio ? (payload.uscita || prev.fine || '') : (payload.uscita || ''),
+      pausa: (payload.pausa === '' || payload.pausa === undefined)
+        ? (isUfficio ? (prev.pausa !== undefined ? prev.pausa : '') : '')
+        : payload.pausa,
+      trasferta: payload.movimentoTrasferta || prev.trasferta || 'Nessuno',
+      veicolo: payload.veicolo !== undefined ? payload.veicolo : (prev.veicolo || ''),
+      descrizione: isUfficio
+        ? (payload.rapporto || prev.descrizione || '')
+        : (payload.rapporto || '')
     };
     localStorage.setItem('cristiniPhoneRapporti', JSON.stringify(store));
   }
 
-  function getOperaioRecordForDate(isoDate) {
+  function getRecordForDate(isoDate) {
     if (!AUTH || !isoDate) return null;
-    const key = (AUTH.nome || '').trim().toLowerCase();
 
-    const store = getPhoneRapportiStore();
-    if (store[key] && store[key][isoDate]) {
-      return store[key][isoDate];
-    }
-
+    // 1. Prioriza os dados sincronizados da base de dados (Google Sheets)
     const matches = (SYNC_DATA.mieiRapporti || []).filter(r => r.data === isoDate);
     if (matches.length > 0) {
-      const merged = Object.assign({}, matches[0]);
-      if (matches.length > 1) {
+      // Para Ufficio, prioriza o registro normal (não-Extra) ao abrir o dia
+      let base = matches[0];
+      if (AUTH.ruolo === 'Ufficio') {
+        const normal = matches.find(m => String(m.settore || '').trim().toLowerCase() !== 'extra');
+        if (normal) base = normal;
+      }
+      const merged = Object.assign({}, base);
+      if (matches.length > 1 && isOperaioRole()) {
         const descs = matches.map(x => x.descrizione).filter(Boolean);
         merged.descrizione = [...new Set(descs)].join(' / ');
       }
       return merged;
     }
 
+    // 2. Fallback no cache local do telefone (útil quando estiver offline ou recém-enviado)
+    const key = (AUTH.nome || '').trim().toLowerCase();
+    const store = getPhoneRapportiStore();
+    if (store[key] && store[key][isoDate]) {
+      return store[key][isoDate];
+    }
+
     return null;
   }
 
-  function getOperaioSentDatesSet() {
+  function getSentDatesSet() {
     const set = new Set(SYNC_DATA.dateInviate || []);
     if (AUTH) {
       const key = (AUTH.nome || '').trim().toLowerCase();
@@ -788,9 +804,12 @@
     if (found) {
       sel.value = found.value;
       txt.value = '';
-    } else {
+    } else if (isOperaioRole()) {
       sel.value = 'Altro';
       txt.value = clean;
+    } else {
+      sel.value = '';
+      txt.value = '';
     }
     toggleOpVeicoloAltro();
   }
@@ -940,7 +959,7 @@
     const daysInMonth = new Date(y, m + 1, 0).getDate();
     const todayISO = getLocalISODate();
     const selISO = document.getElementById('rData').value;
-    const sentSet = getOperaioSentDatesSet();
+    const sentSet = getSentDatesSet();
 
     let html = '';
     for (let i = 0; i < firstDow; i++) html += `<div class="cal-cell empty"></div>`;
@@ -1273,8 +1292,8 @@
     const badge = document.getElementById('dateStatusBadge');
     const btn = document.getElementById('btnInviaRapporto');
 
-    if (isOperaioRole()) {
-      const rec = getOperaioRecordForDate(d);
+    if (hasCustomCalRole()) {
+      const rec = getRecordForDate(d);
       const sent = (SYNC_DATA.dateInviate || []).includes(d) || !!rec;
       badge.textContent = rec ? 'Già inviato · Aggiornabile' : 'Già inviato';
       badge.style.display = sent ? 'inline-block' : 'none';
@@ -1283,14 +1302,27 @@
       if (rec) {
         if (rec.cantiere) selectOptionCI('rCant', rec.cantiere);
         if (rec.settore) selectOptionCI('rSett', rec.settore);
-        document.getElementById('rInizio').value = rec.inizio || '08:00';
-        document.getElementById('rFine').value = rec.fine || '17:00';
+        // Carrega exatamente o que existe na base (se só entrada, vem só entrada; se só saída, vem só saída)
+        document.getElementById('rInizio').value = rec.inizio || '';
+        document.getElementById('rFine').value = rec.fine || '';
+        if (AUTH.ruolo === 'Ufficio') {
+          const pVal = (rec.pausa !== '' && rec.pausa !== undefined && rec.pausa !== null) ? String(rec.pausa) : '';
+          document.getElementById('rPausa').value = pVal;
+        }
         document.getElementById('rTrasf').value = rec.trasferta || 'Nessuno';
         setOpVeicoloValue(rec.veicolo || '');
         document.getElementById('rDesc').value = rec.descrizione || '';
       } else {
-        document.getElementById('rInizio').value = '08:00';
-        document.getElementById('rFine').value = '17:00';
+        if (AUTH.ruolo === 'Ufficio') {
+          selectOptionCI('rCant', 'CRISTINI P&M');
+          selectOptionCI('rSett', 'Ufficio');
+          document.getElementById('rInizio').value = '';
+          document.getElementById('rFine').value = '';
+          document.getElementById('rPausa').value = '';
+        } else {
+          document.getElementById('rInizio').value = '08:00';
+          document.getElementById('rFine').value = '17:00';
+        }
         document.getElementById('rTrasf').value = 'Nessuno';
         setOpVeicoloValue('');
         document.getElementById('rDesc').value = '';
@@ -1452,7 +1484,7 @@
       movimentoTrasferta, veicolo, rapporto, idPwa: 'MOB-' + Date.now()
     };
 
-    if (isOperaioRole()) {
+    if (hasCustomCalRole()) {
       saveToPhoneRapporti(payload);
     }
 
@@ -1460,10 +1492,11 @@
 
     if (ok) {
       if (!SYNC_DATA.dateInviate.includes(dataLavoro)) SYNC_DATA.dateInviate.push(dataLavoro);
-      if (!isOperaioRole()) {
-        document.getElementById('rDesc').value = '';
+      if (navigator.onLine) {
+        await syncAll();
+      } else {
+        onRapportoDateChange();
       }
-      onRapportoDateChange();
     }
   }
 
