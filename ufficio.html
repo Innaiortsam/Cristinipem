@@ -1073,11 +1073,26 @@
     document.getElementById('dipRuolo').value = 'Operaio';
   }
 
-  function caricaDipendentePerModifica(id) {
-    const rec = (DB_DATA.dipendenti || []).find(d => String(d.id) === String(id));
-    if (!rec) return;
+  function caricaDipendentePerModifica(id, nome) {
+    const list = (DB_DATA.dipendenti && DB_DATA.dipendenti.length)
+      ? DB_DATA.dipendenti
+      : (DB_DATA.operai || []).map(o => ({ id: o.id, nome: o.nome, ruolo: o.ruolo, stato: 'Attivo', pin: o.pin }));
+
+    const targetId = String(id || '').trim().toLowerCase();
+    const targetNome = String(nome || '').trim().toLowerCase();
+
+    const rec = list.find(d =>
+      (targetId && String(d.id || '').trim().toLowerCase() === targetId) ||
+      (targetNome && String(d.nome || '').trim().toLowerCase() === targetNome)
+    );
+
+    if (!rec) {
+      showAlert('dipAlert', 'Dipendente non trovato in memoria. Clicca su 🔄 Sincronizza e riprova.', 'alert-warn');
+      return;
+    }
+
     document.getElementById('dipEditId').value = rec.id || '';
-    document.getElementById('dipFormTitle').textContent = `✏️ Modifica Dipendente: ${rec.nome} (${rec.id})`;
+    document.getElementById('dipFormTitle').textContent = `✏️ Modifica Dipendente: ${rec.nome}${rec.id ? ' (' + rec.id + ')' : ''}`;
     document.getElementById('dipNome').value = rec.nome || '';
     document.getElementById('dipCF').value = rec.codiceFiscale || '';
     document.getElementById('dipNascita').value = rec.dataNascita || '';
@@ -1098,7 +1113,15 @@
     document.getElementById('dipTarStr').value = rec.tariffaStraordinario !== undefined ? rec.tariffaStraordinario : '';
     document.getElementById('dipTarTrasf').value = rec.tariffaTrasferta !== undefined ? rec.tariffaTrasferta : '';
     document.getElementById('dipNote').value = rec.note || '';
-    window.scrollTo({ top: 0, behavior: 'smooth' });
+
+    const formTitle = document.getElementById('dipFormTitle');
+    if (formTitle) formTitle.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    else window.scrollTo({ top: 0, behavior: 'smooth' });
+
+    setTimeout(() => {
+      const nomeEl = document.getElementById('dipNome');
+      if (nomeEl) nomeEl.focus();
+    }, 300);
   }
 
   async function salvaDipendente() {
@@ -1180,6 +1203,8 @@
     document.getElementById('tbDipendenti').innerHTML = rows.map(d => {
       const stCls = (d.stato || 'Attivo') === 'Attivo' ? 'b-ok' : 'b-gray';
       const rCls = d.ruolo === 'Admin' ? 'b-err' : (d.ruolo === 'Ufficio' ? 'b-cyan' : 'b-gray');
+      const safeId = String(d.id || '').replace(/\\/g, '\\\\').replace(/'/g, "\\'");
+      const safeNome = String(d.nome || '').replace(/\\/g, '\\\\').replace(/'/g, "\\'");
       return `<tr>
         <td><strong>${d.id || '-'}</strong></td>
         <td><strong>${d.nome || '-'}</strong>${d.codiceFiscale ? `<div style="font-size:11px;color:var(--muted);">${d.codiceFiscale}</div>` : ''}</td>
@@ -1189,7 +1214,7 @@
         <td>${formatDateIT(d.dataAssunzione)}</td>
         <td>${formatDateIT(d.scadenzaContratto)}</td>
         <td><span class="badge ${stCls}">${d.stato || 'Attivo'}</span></td>
-        <td class="no-print"><button class="btn btn-outline btn-xs" onclick="caricaDipendentePerModifica('${String(d.id || '').replace(/'/g, "\\'")}')">✏️ Modifica</button></td>
+        <td class="no-print"><button type="button" class="btn btn-outline btn-xs" onclick="caricaDipendentePerModifica('${safeId}', '${safeNome}')">✏️ Modifica</button></td>
       </tr>`;
     }).join('') || '<tr><td colspan="9" style="text-align:center;color:var(--muted);padding:24px;">Nessun dipendente trovato</td></tr>';
 
