@@ -551,12 +551,21 @@
               <button class="btn btn-outline" onclick="document.getElementById('rdMese').value=''; renderRiepilogoDipendente()">Tutto lo Storico</button>
             </div>
 
+            <!-- BLOCO DE HORAS -->
             <div class="kpi-grid">
               <div class="kpi"><div class="k-label">Giorni Presente</div><div class="k-val" id="rdGg">0</div></div>
               <div class="kpi ok"><div class="k-label">Ore Ordinarie</div><div class="k-val" id="rdOrd">0 h</div></div>
               <div class="kpi warn"><div class="k-label">Straordinari (&gt;8h)</div><div class="k-val" id="rdStr">0 h</div></div>
-              <div class="kpi dark"><div class="k-label">Ore Totali</div><div class="k-val" id="rdTot">0 h</div></div>
-              <div class="kpi ok"><div class="k-label">Compenso Stimato</div><div class="k-val" id="rdEuro">€ 0,00</div><div class="k-sub" id="rdEuroSub">Tariffa non impostata</div></div>
+              <div class="kpi"><div class="k-label">Ore Trasferta</div><div class="k-val" id="rdTrasf">0 h</div></div>
+              <div class="kpi dark"><div class="k-label">Ore Totali Lavorate</div><div class="k-val" id="rdTot">0 h</div></div>
+            </div>
+
+            <!-- BLOCO DE VALORES ESTIMADOS (€) -->
+            <div class="kpi-grid">
+              <div class="kpi"><div class="k-label">Valore Ore Ordinarie</div><div class="k-val" id="rdEuroOrd">€ 0,00</div><div class="k-sub" id="rdEuroOrdSub">-</div></div>
+              <div class="kpi warn"><div class="k-label">Valore Straordinari</div><div class="k-val" id="rdEuroStr">€ 0,00</div><div class="k-sub" id="rdEuroStrSub">-</div></div>
+              <div class="kpi"><div class="k-label">Valore Trasferta / Trasporto</div><div class="k-val" id="rdEuroTrasf">€ 0,00</div><div class="k-sub" id="rdEuroTrasfSub">-</div></div>
+              <div class="kpi ok"><div class="k-label">Totale Compenso Stimato</div><div class="k-val" id="rdEuroTot">€ 0,00</div><div class="k-sub">Ordinario + Straordinario + Trasferta</div></div>
             </div>
 
             <div class="card">
@@ -632,11 +641,11 @@
                   <div class="field">
                     <label>Tipo Contratto</label>
                     <select id="dipContratto">
-                      <option value="Indeterminato">Indeterminato</option>
-                      <option value="Determinato">Determinato</option>
+                      <option value="Tempo Indeterminato">Tempo Indeterminato</option>
+                      <option value="Tempo Determinato">Tempo Determinato</option>
                       <option value="Apprendistato">Apprendistato</option>
-                      <option value="A Chiamata">A Chiamata</option>
-                      <option value="Esterno / P.IVA">Esterno / P.IVA</option>
+                      <option value="Collaborazione / P.IVA">Collaborazione / P.IVA</option>
+                      <option value="Tirocinio">Tirocinio</option>
                     </select>
                   </div>
 
@@ -1072,7 +1081,7 @@
     document.getElementById('btnSalvaDip').textContent = '💾 Salva Dati';
     ['dipNome','dipCF','dipNascita','dipLuogoNascita','dipTel','dipEmail','dipIndirizzo','dipMansione','dipLivello','dipAssunzione','dipScadenza','dipPin','dipBanca','dipIban','dipTarOrd','dipTarStr','dipTarTrasf','dipNote']
       .forEach(id => { const el = document.getElementById(id); if (el) el.value = ''; });
-    document.getElementById('dipContratto').value = 'Indeterminato';
+    document.getElementById('dipContratto').value = 'Tempo Indeterminato';
     document.getElementById('dipStato').value = 'Attivo';
     document.getElementById('dipRuolo').value = 'Operaio';
   }
@@ -1107,7 +1116,11 @@
     document.getElementById('dipIndirizzo').value = rec.indirizzo || '';
     document.getElementById('dipMansione').value = rec.mansione || '';
     document.getElementById('dipLivello').value = rec.livello || '';
-    document.getElementById('dipContratto').value = rec.tipoContratto || 'Indeterminato';
+
+    const contrattoSel = document.getElementById('dipContratto');
+    const validContratti = Array.from(contrattoSel.options).map(o => o.value);
+    contrattoSel.value = validContratti.includes(rec.tipoContratto) ? rec.tipoContratto : 'Tempo Indeterminato';
+
     document.getElementById('dipAssunzione').value = rec.dataAssunzione || '';
     document.getElementById('dipScadenza').value = rec.scadenzaContratto || '';
     document.getElementById('dipStato').value = rec.stato || 'Attivo';
@@ -1521,27 +1534,44 @@
     const rows = DB_DATA.rapporti.filter(r => r.dipendente === dip && (!mese || r.data.startsWith(mese)))
       .sort((a,b) => a.data.localeCompare(b.data));
 
-    let gg = 0, ord = 0, str = 0, tot = 0; const cMap = {};
+    let gg = 0, ord = 0, str = 0, trasf = 0, tot = 0; const cMap = {};
     rows.forEach(r => {
       const o = calcOre(r);
+      const t = calcTrasferta(r);
       if (r.presenza === 'Presente') gg++;
-      ord += Math.min(8, o); str += Math.max(0, o - 8); tot += o;
+      ord += Math.min(8, o);
+      str += Math.max(0, o - 8);
+      trasf += t;
+      tot += o;
       if (r.cantiere) cMap[r.cantiere] = (cMap[r.cantiere] || 0) + o;
     });
 
     document.getElementById('rdGg').textContent = gg;
     document.getElementById('rdOrd').textContent = ord.toFixed(1) + ' h';
     document.getElementById('rdStr').textContent = str.toFixed(1) + ' h';
+    document.getElementById('rdTrasf').textContent = trasf.toFixed(1) + ' h';
     document.getElementById('rdTot').textContent = tot.toFixed(1) + ' h';
 
     const dipInfo = (DB_DATA.dipendenti || []).find(d => String(d.nome || '').trim().toLowerCase() === String(dip || '').trim().toLowerCase());
     const tarOrd = dipInfo && dipInfo.tariffaOrdinaria !== '' ? Number(dipInfo.tariffaOrdinaria) : 0;
     const tarStr = dipInfo && dipInfo.tariffaStraordinario !== '' ? Number(dipInfo.tariffaStraordinario) : tarOrd;
-    const totEuro = (ord * tarOrd) + (str * tarStr);
-    document.getElementById('rdEuro').textContent = formatEuroIT(totEuro);
-    document.getElementById('rdEuroSub').textContent = tarOrd > 0
-      ? `Ord: €${tarOrd.toFixed(2)}/h · Str: €${tarStr.toFixed(2)}/h`
-      : 'Imposta tariffa in Dipendenti';
+    const tarTrasf = dipInfo && dipInfo.tariffaTrasferta !== '' ? Number(dipInfo.tariffaTrasferta) : 0;
+
+    const euroOrd = ord * tarOrd;
+    const euroStr = str * tarStr;
+    const euroTrasf = trasf * tarTrasf;
+    const euroTot = euroOrd + euroStr + euroTrasf;
+
+    document.getElementById('rdEuroOrd').textContent = formatEuroIT(euroOrd);
+    document.getElementById('rdEuroOrdSub').textContent = tarOrd > 0 ? `${ord.toFixed(1)}h × €${tarOrd.toFixed(2)}/h` : 'Tariffa non impostata';
+
+    document.getElementById('rdEuroStr').textContent = formatEuroIT(euroStr);
+    document.getElementById('rdEuroStrSub').textContent = tarStr > 0 ? `${str.toFixed(1)}h × €${tarStr.toFixed(2)}/h` : 'Tariffa non impostata';
+
+    document.getElementById('rdEuroTrasf').textContent = formatEuroIT(euroTrasf);
+    document.getElementById('rdEuroTrasfSub').textContent = tarTrasf > 0 ? `${trasf.toFixed(1)}h × €${tarTrasf.toFixed(2)}/h` : 'Tariffa non impostata';
+
+    document.getElementById('rdEuroTot').textContent = formatEuroIT(euroTot);
 
     renderBars('rdCantChart', Object.entries(cMap).sort((a,b) => b[1] - a[1]));
 
