@@ -613,9 +613,18 @@
                   <div class="field"><label>Codice Fiscale</label><input type="text" id="dipCF" placeholder="RSSMRA80A01H501U" style="text-transform:uppercase;"></div>
                   <div class="field"><label>Data di Nascita</label><input type="date" id="dipNascita"></div>
 
+                  <div class="field"><label>Luogo di Nascita</label><input type="text" id="dipLuogoNascita" placeholder="Comune / Stato"></div>
                   <div class="field"><label>Telefono</label><input type="tel" id="dipTel" placeholder="+39 ..."></div>
                   <div class="field"><label>Email</label><input type="email" id="dipEmail" placeholder="nome@cristinipem.it"></div>
-                  <div class="field"><label>Indirizzo / Residenza</label><input type="text" id="dipIndirizzo" placeholder="Via, Comune, Provincia"></div>
+
+                  <div class="field span-2"><label>Indirizzo / Residenza</label><input type="text" id="dipIndirizzo" placeholder="Via, Comune, Provincia"></div>
+                  <div class="field">
+                    <label>Stato *</label>
+                    <select id="dipStato">
+                      <option value="Attivo">Attivo</option>
+                      <option value="Non Attivo">Non Attivo</option>
+                    </select>
+                  </div>
 
                   <div class="field"><label>Mansione / Qualifica</label><input type="text" id="dipMansione" placeholder="Es. Termoidraulico, Elettricista"></div>
                   <div class="field"><label>Livello CCNL</label><input type="text" id="dipLivello" placeholder="Es. Livello 4"></div>
@@ -632,15 +641,8 @@
 
                   <div class="field"><label>Data Assunzione</label><input type="date" id="dipAssunzione"></div>
                   <div class="field"><label>Scadenza Contratto</label><input type="date" id="dipScadenza"></div>
-                  <div class="field">
-                    <label>Stato *</label>
-                    <select id="dipStato">
-                      <option value="Attivo">Attivo</option>
-                      <option value="Non Attivo">Non Attivo</option>
-                    </select>
-                  </div>
-
                   <div class="field"><label>PIN PWA *</label><input type="text" id="dipPin" inputmode="numeric" maxlength="6" placeholder="Es. 1234"></div>
+
                   <div class="field">
                     <label>Ruolo PWA *</label>
                     <select id="dipRuolo">
@@ -650,7 +652,7 @@
                       <option value="Admin">Admin</option>
                     </select>
                   </div>
-                  <div class="field admin-only-field"><label>IBAN (Solo Admin)</label><input type="text" id="dipIban" placeholder="IT00 ..."></div>
+                  <div class="field span-2 admin-only-field"><label>IBAN (Solo Admin)</label><input type="text" id="dipIban" placeholder="IT00 ..."></div>
 
                   <div class="field admin-only-field"><label>Tariffa Ordinaria (€/h)</label><input type="number" step="0.01" id="dipTarOrd" placeholder="0.00"></div>
                   <div class="field admin-only-field"><label>Tariffa Straordinario (€/h)</label><input type="number" step="0.01" id="dipTarStr" placeholder="0.00"></div>
@@ -763,10 +765,9 @@
 <script>
   const API_URL = "https://script.google.com/macros/s/AKfycbwxr1ZivVYCFzTaOZ-6zuGYasel5dmjlh-4LSSC7d6o7ObQPnvZLcMoKjJlEJNnOIBd/exec";
 
-  let DB_DATA = { rapporti: [], assenze: [], ddt: [], operai: [], anagrafica: [], cantieri: [], cantieriInfo: [], settori: [], veicoli: [], syncedAt: null };
+  let DB_DATA = { rapporti: [], assenze: [], ddt: [], operai: [], dipendenti: [], cantieri: [], cantieriInfo: [], settori: [], veicoli: [], syncedAt: null };
   let CURRENT_TAB = 'dashboard';
 
-  // Formatação de data no padrão italiano DD/MM/YYYY
   function formatDateIT(val) {
     if (!val) return '-';
     const s = String(val).trim();
@@ -914,7 +915,7 @@
         rapporti: office.rapporti || [],
         assenze: office.assenze || [],
         ddt: office.ddt || [],
-        anagrafica: office.anagrafica || [],
+        dipendenti: office.dipendenti || [],
         operai: init.operai || [],
         cantieri: (init.cantieri || []).map(c => c.nome),
         cantieriInfo: init.cantieri || [],
@@ -1065,7 +1066,7 @@
   function resetDipForm() {
     document.getElementById('dipEditId').value = '';
     document.getElementById('dipFormTitle').textContent = '➕ Nuovo Dipendente (Anagrafica + Configurazione)';
-    ['dipNome','dipCF','dipNascita','dipTel','dipEmail','dipIndirizzo','dipMansione','dipLivello','dipAssunzione','dipScadenza','dipPin','dipIban','dipTarOrd','dipTarStr','dipTarTrasf','dipNote']
+    ['dipNome','dipCF','dipNascita','dipLuogoNascita','dipTel','dipEmail','dipIndirizzo','dipMansione','dipLivello','dipAssunzione','dipScadenza','dipPin','dipIban','dipTarOrd','dipTarStr','dipTarTrasf','dipNote']
       .forEach(id => { const el = document.getElementById(id); if (el) el.value = ''; });
     document.getElementById('dipContratto').value = 'Indeterminato';
     document.getElementById('dipStato').value = 'Attivo';
@@ -1073,28 +1074,29 @@
   }
 
   function caricaDipendentePerModifica(id) {
-    const rec = (DB_DATA.anagrafica || []).find(d => String(d.id) === String(id));
+    const rec = (DB_DATA.dipendenti || []).find(d => String(d.id) === String(id));
     if (!rec) return;
     document.getElementById('dipEditId').value = rec.id || '';
     document.getElementById('dipFormTitle').textContent = `✏️ Modifica Dipendente: ${rec.nome} (${rec.id})`;
     document.getElementById('dipNome').value = rec.nome || '';
-    document.getElementById('dipCF').value = rec.cf || '';
-    document.getElementById('dipNascita').value = rec.nascita || '';
+    document.getElementById('dipCF').value = rec.codiceFiscale || '';
+    document.getElementById('dipNascita').value = rec.dataNascita || '';
+    document.getElementById('dipLuogoNascita').value = rec.luogoNascita || '';
     document.getElementById('dipTel').value = rec.telefono || '';
     document.getElementById('dipEmail').value = rec.email || '';
     document.getElementById('dipIndirizzo').value = rec.indirizzo || '';
     document.getElementById('dipMansione').value = rec.mansione || '';
     document.getElementById('dipLivello').value = rec.livello || '';
-    document.getElementById('dipContratto').value = rec.contratto || 'Indeterminato';
-    document.getElementById('dipAssunzione').value = rec.assunzione || '';
-    document.getElementById('dipScadenza').value = rec.scadenza || '';
+    document.getElementById('dipContratto').value = rec.tipoContratto || 'Indeterminato';
+    document.getElementById('dipAssunzione').value = rec.dataAssunzione || '';
+    document.getElementById('dipScadenza').value = rec.scadenzaContratto || '';
     document.getElementById('dipStato').value = rec.stato || 'Attivo';
     document.getElementById('dipPin').value = rec.pin || '';
     document.getElementById('dipRuolo').value = rec.ruolo || 'Operaio';
     document.getElementById('dipIban').value = rec.iban || '';
-    document.getElementById('dipTarOrd').value = rec.tarOrd || '';
-    document.getElementById('dipTarStr').value = rec.tarStr || '';
-    document.getElementById('dipTarTrasf').value = rec.tarTrasf || '';
+    document.getElementById('dipTarOrd').value = rec.tariffaOrdinaria !== undefined ? rec.tariffaOrdinaria : '';
+    document.getElementById('dipTarStr').value = rec.tariffaStraordinario !== undefined ? rec.tariffaStraordinario : '';
+    document.getElementById('dipTarTrasf').value = rec.tariffaTrasferta !== undefined ? rec.tariffaTrasferta : '';
     document.getElementById('dipNote').value = rec.note || '';
     window.scrollTo({ top: 0, behavior: 'smooth' });
   }
@@ -1115,29 +1117,30 @@
     }
 
     const payload = {
-      type: 'salva_dipendente',
+      type: 'save_dipendente',
       operaio: auth.nome,
       pin: auth.pin,
       dipendente: {
         id: document.getElementById('dipEditId').value.trim(),
         nome,
-        cf: document.getElementById('dipCF').value.trim().toUpperCase(),
-        nascita: document.getElementById('dipNascita').value,
+        codiceFiscale: document.getElementById('dipCF').value.trim().toUpperCase(),
+        dataNascita: document.getElementById('dipNascita').value,
+        luogoNascita: document.getElementById('dipLuogoNascita').value.trim(),
         telefono: document.getElementById('dipTel').value.trim(),
         email: document.getElementById('dipEmail').value.trim(),
         indirizzo: document.getElementById('dipIndirizzo').value.trim(),
         mansione: document.getElementById('dipMansione').value.trim(),
         livello: document.getElementById('dipLivello').value.trim(),
-        contratto: document.getElementById('dipContratto').value,
-        assunzione: document.getElementById('dipAssunzione').value,
-        scadenza: document.getElementById('dipScadenza').value,
+        tipoContratto: document.getElementById('dipContratto').value,
+        dataAssunzione: document.getElementById('dipAssunzione').value,
+        scadenzaContratto: document.getElementById('dipScadenza').value,
         stato: document.getElementById('dipStato').value,
         pin,
         ruolo: document.getElementById('dipRuolo').value,
         iban: document.getElementById('dipIban').value.trim(),
-        tarOrd: document.getElementById('dipTarOrd').value,
-        tarStr: document.getElementById('dipTarStr').value,
-        tarTrasf: document.getElementById('dipTarTrasf').value,
+        tariffaOrdinaria: document.getElementById('dipTarOrd').value,
+        tariffaStraordinario: document.getElementById('dipTarStr').value,
+        tariffaTrasferta: document.getElementById('dipTarTrasf').value,
         note: document.getElementById('dipNote').value.trim()
       }
     };
@@ -1163,14 +1166,14 @@
     const rl = document.getElementById('fdipRuolo').value;
     const q = document.getElementById('fdipSearch').value.trim().toLowerCase();
 
-    const list = (DB_DATA.anagrafica && DB_DATA.anagrafica.length)
-      ? DB_DATA.anagrafica
+    const list = (DB_DATA.dipendenti && DB_DATA.dipendenti.length)
+      ? DB_DATA.dipendenti
       : (DB_DATA.operai || []).map(o => ({ id: o.id, nome: o.nome, ruolo: o.ruolo, stato: 'Attivo', pin: o.pin }));
 
     const rows = list.filter(d => {
       if (st && (d.stato || 'Attivo') !== st) return false;
       if (rl && (d.ruolo || 'Operaio') !== rl) return false;
-      if (q && !(String(d.nome) + ' ' + String(d.cf || '') + ' ' + String(d.mansione || '') + ' ' + String(d.telefono || '')).toLowerCase().includes(q)) return false;
+      if (q && !(String(d.nome) + ' ' + String(d.codiceFiscale || '') + ' ' + String(d.mansione || '') + ' ' + String(d.telefono || '')).toLowerCase().includes(q)) return false;
       return true;
     }).sort((a,b) => String(a.nome || '').localeCompare(String(b.nome || '')));
 
@@ -1179,12 +1182,12 @@
       const rCls = d.ruolo === 'Admin' ? 'b-err' : (d.ruolo === 'Ufficio' ? 'b-cyan' : 'b-gray');
       return `<tr>
         <td><strong>${d.id || '-'}</strong></td>
-        <td><strong>${d.nome || '-'}</strong>${d.cf ? `<div style="font-size:11px;color:var(--muted);">${d.cf}</div>` : ''}</td>
+        <td><strong>${d.nome || '-'}</strong>${d.codiceFiscale ? `<div style="font-size:11px;color:var(--muted);">${d.codiceFiscale}</div>` : ''}</td>
         <td><span class="badge ${rCls}">${d.ruolo || 'Operaio'}</span></td>
         <td>${d.mansione || '-'}${d.livello ? ` (${d.livello})` : ''}</td>
         <td>${d.telefono || '-'}</td>
-        <td>${formatDateIT(d.assunzione)}</td>
-        <td>${formatDateIT(d.scadenza)}</td>
+        <td>${formatDateIT(d.dataAssunzione)}</td>
+        <td>${formatDateIT(d.scadenzaContratto)}</td>
         <td><span class="badge ${stCls}">${d.stato || 'Attivo'}</span></td>
         <td class="no-print"><button class="btn btn-outline btn-xs" onclick="caricaDipendentePerModifica('${String(d.id || '').replace(/'/g, "\\'")}')">✏️ Modifica</button></td>
       </tr>`;
