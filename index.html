@@ -95,7 +95,6 @@
     .field textarea { min-height: 82px; resize: vertical; }
     .row-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
 
-    /* TRIGGER DATA + MINI CALENDARIO */
     .op-date-btn {
       width: 100%; padding: 11px 12px; border: 1.5px solid #CBD5E1; border-radius: 10px;
       background: #FAFBFD; color: var(--text); font-size: 14.5px; font-weight: 700;
@@ -164,7 +163,8 @@
     .kpi.ok { border-left-color: var(--ok); }
     .kpi.dark { border-left-color: var(--charcoal); }
     .kpi .k-lbl { font-size: 10.5px; font-weight: 700; color: var(--muted); text-transform: uppercase; }
-    .kpi .k-val { font-size: 21px; font-weight: 800; color: var(--charcoal); margin-top: 4px; }
+    .kpi .k-val { font-size: 20px; font-weight: 800; color: var(--charcoal); margin-top: 4px; font-variant-numeric: tabular-nums; }
+    .kpi .k-sub { font-size: 11px; color: var(--muted); margin-top: 3px; }
 
     .item-card {
       background: #FAFBFD; border: 1px solid var(--border); border-left: 4px solid var(--cyan);
@@ -453,12 +453,22 @@
             <input type="month" id="admDashMese" onchange="renderAdminDash()">
           </div>
         </div>
+
         <div class="kpi-grid">
           <div class="kpi"><div class="k-lbl">Ore Totali</div><div class="k-val" id="adOre">0 h</div></div>
-          <div class="kpi warn"><div class="k-lbl">Straordinari</div><div class="k-val" id="adStr">0 h</div></div>
+          <div class="kpi warn"><div class="k-lbl">Straordinari Reali</div><div class="k-val" id="adStr">0 h</div></div>
           <div class="kpi ok"><div class="k-lbl">Cantieri Attivi</div><div class="k-val" id="adCant">0</div></div>
           <div class="kpi dark"><div class="k-lbl">Assenze Attesa</div><div class="k-val" id="adAss">0</div></div>
         </div>
+
+        <!-- CUSTOS E DIVISÃO POR HORAS (APENAS ADMIN) -->
+        <div class="kpi-grid">
+          <div class="kpi"><div class="k-lbl">Valore Ore Ordinarie</div><div class="k-val" id="adEuroOrd">€ 0,00</div><div class="k-sub" id="adEuroOrdSub">0.0 h ordinarie</div></div>
+          <div class="kpi warn"><div class="k-lbl">Valore Straordinari</div><div class="k-val" id="adEuroStr">€ 0,00</div><div class="k-sub" id="adEuroStrSub">0.0 h straordinari</div></div>
+          <div class="kpi"><div class="k-lbl">Valore Trasferta</div><div class="k-val" id="adEuroTrasf">€ 0,00</div><div class="k-sub" id="adEuroTrasfSub">0.0 h trasferta</div></div>
+          <div class="kpi ok"><div class="k-lbl">Totale Compenso</div><div class="k-val" id="adEuroTot">€ 0,00</div><div class="k-sub" id="adEuroTotSub">Somma dipendenti</div></div>
+        </div>
+
         <div class="card">
           <div class="card-title"><span>🕒 Ultimi Rapporti Ricevuti</span></div>
           <div id="admRecentList"></div>
@@ -516,12 +526,22 @@
             <input type="month" id="admCantMese" onchange="renderAdminCant()">
           </div>
         </div>
+
         <div class="kpi-grid">
           <div class="kpi"><div class="k-lbl">Ore Totali</div><div class="k-val" id="acOre">0 h</div></div>
           <div class="kpi ok"><div class="k-lbl">Giornate</div><div class="k-val" id="acGg">0</div></div>
           <div class="kpi dark"><div class="k-lbl">Operai</div><div class="k-val" id="acOp">0</div></div>
           <div class="kpi warn"><div class="k-lbl">Settori</div><div class="k-val" id="acSet">0</div></div>
         </div>
+
+        <!-- CUSTOS DO CANTIERE E DIVISÃO POR HORAS (APENAS ADMIN) -->
+        <div class="kpi-grid">
+          <div class="kpi"><div class="k-lbl">Costo Ordinarie</div><div class="k-val" id="acEuroOrd">€ 0,00</div><div class="k-sub" id="acEuroOrdSub">0.0 h ordinarie</div></div>
+          <div class="kpi warn"><div class="k-lbl">Costo Straordinari</div><div class="k-val" id="acEuroStr">€ 0,00</div><div class="k-sub" id="acEuroStrSub">0.0 h straordinari</div></div>
+          <div class="kpi"><div class="k-lbl">Costo Trasferta</div><div class="k-val" id="acEuroTrasf">€ 0,00</div><div class="k-sub" id="acEuroTrasfSub">0.0 h trasferta</div></div>
+          <div class="kpi ok"><div class="k-lbl">Totale Costo Cantiere</div><div class="k-val" id="acEuroTot">€ 0,00</div><div class="k-sub" id="acEuroTotSub">Manodopera + Trasferta</div></div>
+        </div>
+
         <div id="admCantList"></div>
       </section>
 
@@ -588,7 +608,7 @@
 
   let INIT_DATA = JSON.parse(localStorage.getItem('cristiniInit') || '{"operai":[],"cantieri":[],"settori":[],"veicoli":[]}');
   let SYNC_DATA = JSON.parse(localStorage.getItem('cristiniSync') || '{"dateInviate":[],"mieiRapporti":[],"compiti":[],"assenze":[],"rapportiOggi":[],"assenzeGestione":[]}');
-  let ADMIN_DATA = JSON.parse(localStorage.getItem('cristiniAdminMob') || '{"rapporti":[],"assenze":[],"ddt":[]}');
+  let ADMIN_DATA = JSON.parse(localStorage.getItem('cristiniAdminMob') || '{"rapporti":[],"assenze":[],"ddt":[],"dipendenti":[],"costiFissiAdmin":0}');
   let AUTH = JSON.parse(localStorage.getItem('cristiniAuth') || 'null');
 
   let OP_CAL_YEAR = new Date().getFullYear();
@@ -617,6 +637,105 @@
     return `${d}/${m}/${y}`;
   }
 
+  function formatEuroIT(num) {
+    return '€ ' + Number(num || 0).toLocaleString('it-IT', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  }
+
+  function getWorkingDaysInMonth(ym) {
+    if (!ym || !/^\d{4}-\d{2}$/.test(ym)) return 0;
+    const [year, month] = ym.split('-').map(Number);
+    const days = new Date(year, month, 0).getDate();
+    let count = 0;
+    for (let d = 1; d <= days; d++) {
+      const dow = new Date(year, month - 1, d).getDay();
+      if (dow !== 0 && dow !== 6) count++;
+    }
+    return count;
+  }
+
+  function parseHoursVal(val) {
+    if (!val) return 0;
+    const s = String(val).trim().replace(',', '.');
+    if (s.includes(':')) {
+      const [h, m] = s.split(':').map(Number);
+      return (h || 0) + ((m || 0) / 60);
+    }
+    return Number(s) || 0;
+  }
+
+  function calcTrasferta(r) {
+    const mov = (r.trasferta || '').trim().toLowerCase();
+    if (!mov || mov === 'nessuno') return 0;
+    const cInfo = (INIT_DATA.cantieri || []).find(c => c.nome === r.cantiere);
+    if (!cInfo) return 0;
+    const andH = parseHoursVal(cInfo.andataH);
+    const ritH = parseHoursVal(cInfo.ritornoH);
+    if (mov.includes('andata') && mov.includes('ritorno')) return andH + ritH;
+    if (mov.includes('andata')) return andH;
+    if (mov.includes('ritorno')) return ritH;
+    return 0;
+  }
+
+  function getAdminDipendenteRates(dipName) {
+    const dipInfo = (ADMIN_DATA.dipendenti || []).find(
+      d => String(d.nome || '').trim().toLowerCase() === String(dipName || '').trim().toLowerCase()
+    );
+    const tarOrd = dipInfo && dipInfo.tariffaOrdinaria !== '' ? Number(dipInfo.tariffaOrdinaria) : 0;
+    const tarStr = dipInfo && dipInfo.tariffaStraordinario !== '' ? Number(dipInfo.tariffaStraordinario) : tarOrd;
+    const tarTrasf = dipInfo && dipInfo.tariffaTrasferta !== '' ? Number(dipInfo.tariffaTrasferta) : 0;
+    return { tarOrd, tarStr, tarTrasf };
+  }
+
+  function calcAdminDipMonthlyStats(dipName, records) {
+    const byMonth = {};
+    records.forEach(r => {
+      if (!r.data) return;
+      const ym = r.data.slice(0, 7);
+      if (!byMonth[ym]) byMonth[ym] = [];
+      byMonth[ym].push(r);
+    });
+
+    let ord = 0, str = 0, trasf = 0, tot = 0;
+
+    Object.entries(byMonth).forEach(([ym, mRows]) => {
+      const workDays = getWorkingDaysInMonth(ym);
+      const giustDates = new Set();
+      let mTot = 0, mTrasf = 0;
+
+      mRows.forEach(r => {
+        const p = String(r.presenza || '').trim();
+        if (p === 'Ferie' || p === 'Malattia') {
+          const [ry, rm, rd] = r.data.split('-').map(Number);
+          const dow = new Date(ry, rm - 1, rd).getDay();
+          if (dow !== 0 && dow !== 6) giustDates.add(r.data);
+        } else if (p === 'Presente') {
+          mTot += calcOre(r);
+          mTrasf += calcTrasferta(r);
+        } else {
+          const o = calcOre(r);
+          if (o > 0) {
+            mTot += o;
+            mTrasf += calcTrasferta(r);
+          }
+        }
+      });
+
+      const targetH = Math.max(0, (workDays - giustDates.size) * 8);
+      ord += Math.min(mTot, targetH);
+      str += Math.max(0, mTot - targetH);
+      trasf += mTrasf;
+      tot += mTot;
+    });
+
+    const { tarOrd, tarStr, tarTrasf } = getAdminDipendenteRates(dipName);
+    const euroOrd = ord * tarOrd;
+    const euroStr = str * tarStr;
+    const euroTrasf = trasf * tarTrasf;
+    const euroTot = euroOrd + euroStr + euroTrasf;
+
+    return { ord, str, trasf, tot, euroOrd, euroStr, euroTrasf, euroTot };
+  }
+
   function getPhoneRapportiStore() {
     try { return JSON.parse(localStorage.getItem('cristiniPhoneRapporti') || '{}'); }
     catch { return {}; }
@@ -630,7 +749,6 @@
     const prev = store[key][payload.dataLavoro] || {};
     const isUfficio = (AUTH.ruolo === 'Ufficio');
 
-    // Para Ufficio, preserva campos já gravados se o envio atual vier só com entrada ou só com saída
     store[key][payload.dataLavoro] = {
       data: payload.dataLavoro,
       cantiere: payload.cantiere || prev.cantiere || '',
@@ -652,10 +770,8 @@
   function getRecordForDate(isoDate) {
     if (!AUTH || !isoDate) return null;
 
-    // 1. Prioriza os dados sincronizados da base de dados (Google Sheets)
     const matches = (SYNC_DATA.mieiRapporti || []).filter(r => r.data === isoDate);
     if (matches.length > 0) {
-      // Para Ufficio, prioriza o registro normal (não-Extra) ao abrir o dia
       let base = matches[0];
       if (AUTH.ruolo === 'Ufficio') {
         const normal = matches.find(m => String(m.settore || '').trim().toLowerCase() !== 'extra');
@@ -669,7 +785,6 @@
       return merged;
     }
 
-    // 2. Fallback no cache local do telefone (útil quando estiver offline ou recém-enviado)
     const key = (AUTH.nome || '').trim().toLowerCase();
     const store = getPhoneRapportiStore();
     if (store[key] && store[key][isoDate]) {
@@ -955,7 +1070,7 @@
     document.getElementById('opCalMonthLabel').textContent =
       new Date(y, m, 1).toLocaleDateString('it-IT', { month: 'long', year: 'numeric' });
 
-    const firstDow = (new Date(y, m, 1).getDay() + 6) % 7; // Lun=0 .. Dom=6
+    const firstDow = (new Date(y, m, 1).getDay() + 6) % 7;
     const daysInMonth = new Date(y, m + 1, 0).getDate();
     const todayISO = getLocalISODate();
     const selISO = document.getElementById('rData').value;
@@ -968,7 +1083,7 @@
       const mm = String(m + 1).padStart(2, '0');
       const dd = String(d).padStart(2, '0');
       const iso = `${y}-${mm}-${dd}`;
-      const dow = new Date(y, m, d).getDay(); // 0=Dom, 6=Sab
+      const dow = new Date(y, m, d).getDay();
       const isWeekend = (dow === 0 || dow === 6);
       const isPast = iso < todayISO;
       const isSent = sentSet.has(iso);
@@ -1000,7 +1115,13 @@
       const res = await fetch(`${API_URL}?action=office_sync&operaio=${encodeURIComponent(AUTH.nome)}&pin=${encodeURIComponent(AUTH.pin)}`);
       const json = await res.json();
       if (json.status === 'ok') {
-        ADMIN_DATA = { rapporti: json.rapporti || [], assenze: json.assenze || [], ddt: json.ddt || [] };
+        ADMIN_DATA = {
+          rapporti: json.rapporti || [],
+          assenze: json.assenze || [],
+          ddt: json.ddt || [],
+          dipendenti: json.dipendenti || [],
+          costiFissiAdmin: Number(json.costiFissiAdmin || 0)
+        };
         localStorage.setItem('cristiniAdminMob', JSON.stringify(ADMIN_DATA));
         renderAdminAll();
         toast('Dati Direzione aggiornati ✓');
@@ -1054,14 +1175,55 @@
   function renderAdminDash() {
     const mese = document.getElementById('admDashMese').value;
     const rows = (ADMIN_DATA.rapporti || []).filter(r => !mese || r.data.startsWith(mese));
-    let ore = 0, str = 0; const cSet = new Set();
-    rows.forEach(r => { const o = calcOre(r); ore += o; str += Math.max(0, o - 8); if (r.cantiere) cSet.add(r.cantiere); });
+
+    let ore = 0;
+    const cSet = new Set(), byDip = {}, monthsSet = new Set();
+    rows.forEach(r => {
+      if (r.data) monthsSet.add(r.data.slice(0, 7));
+      const o = calcOre(r);
+      ore += o;
+      if (r.cantiere) cSet.add(r.cantiere);
+      if (r.dipendente) {
+        if (!byDip[r.dipendente]) byDip[r.dipendente] = [];
+        byDip[r.dipendente].push(r);
+      }
+    });
+
+    let sumOrd = 0, sumStr = 0, sumTrasf = 0;
+    let sumEuroOrd = 0, sumEuroStr = 0, sumEuroTrasf = 0, sumEuroTot = 0;
+    Object.entries(byDip).forEach(([dipName, dipRows]) => {
+      const st = calcAdminDipMonthlyStats(dipName, dipRows);
+      sumOrd += st.ord;
+      sumStr += st.str;
+      sumTrasf += st.trasf;
+      sumEuroOrd += st.euroOrd;
+      sumEuroStr += st.euroStr;
+      sumEuroTrasf += st.euroTrasf;
+      sumEuroTot += st.euroTot;
+    });
+
+    const costiAdminMens = Number(ADMIN_DATA.costiFissiAdmin || 0);
+    const numMonths = mese ? 1 : Math.max(1, monthsSet.size);
+    const adminCostPeriod = costiAdminMens * numMonths;
+    const grandTotal = sumEuroTot + adminCostPeriod;
+
     const pend = (ADMIN_DATA.assenze || []).filter(a => a.stato === 'In Attesa').length;
 
     document.getElementById('adOre').textContent = ore.toFixed(1) + ' h';
-    document.getElementById('adStr').textContent = str.toFixed(1) + ' h';
+    document.getElementById('adStr').textContent = sumStr.toFixed(1) + ' h';
     document.getElementById('adCant').textContent = cSet.size;
     document.getElementById('adAss').textContent = pend;
+
+    document.getElementById('adEuroOrd').textContent = formatEuroIT(sumEuroOrd);
+    document.getElementById('adEuroOrdSub').textContent = `${sumOrd.toFixed(1)} h ordinarie`;
+    document.getElementById('adEuroStr').textContent = formatEuroIT(sumEuroStr);
+    document.getElementById('adEuroStrSub').textContent = `${sumStr.toFixed(1)} h straordinari`;
+    document.getElementById('adEuroTrasf').textContent = formatEuroIT(sumEuroTrasf);
+    document.getElementById('adEuroTrasfSub').textContent = `${sumTrasf.toFixed(1)} h trasferta`;
+    document.getElementById('adEuroTot').textContent = formatEuroIT(grandTotal);
+    document.getElementById('adEuroTotSub').textContent = adminCostPeriod > 0
+      ? `Dip. + ${formatEuroIT(adminCostPeriod)} Dir.`
+      : 'Somma dipendenti';
 
     const dot = document.getElementById('admAssDot');
     dot.style.display = pend ? 'flex' : 'none';
@@ -1072,7 +1234,7 @@
       <div class="item-card">
         <div class="item-head">
           <span class="item-title">${r.dipendente}</span>
-          <span class="badge b-cyan">${r.data} · ${calcOre(r).toFixed(1)}h</span>
+          <span class="badge b-cyan">${formatITDate(r.data)} · ${calcOre(r).toFixed(1)}h</span>
         </div>
         <div class="item-meta">${r.cantiere} · ${r.inizio || '-'} - ${r.fine || '-'} ${r.pausa !== '' ? '(Pausa ' + r.pausa + 'h)' : ''}</div>
         <div class="item-body">${r.descrizione}</div>
@@ -1128,7 +1290,7 @@
           <span class="item-title">${r.dipendente}</span>
           <span class="badge ${rCls}">${ruolo}</span>
         </div>
-        <div class="item-meta">📅 ${r.data} · 🕒 <strong>${r.inizio || '-'} → ${r.fine || '-'}</strong> ${r.pausa !== '' ? '· Pausa ' + r.pausa + 'h' : ''} · <strong>${calcOre(r).toFixed(1)}h</strong></div>
+        <div class="item-meta">📅 ${formatITDate(r.data)} · 🕒 <strong>${r.inizio || '-'} → ${r.fine || '-'}</strong> ${r.pausa !== '' ? '· Pausa ' + r.pausa + 'h' : ''} · <strong>${calcOre(r).toFixed(1)}h</strong></div>
         <div class="item-meta">🏗️ ${r.cantiere || '-'} ${r.settore ? '· ' + r.settore : ''}</div>
         <div class="item-body">${r.descrizione || '-'}</div>
       </div>`;
@@ -1147,23 +1309,58 @@
     const rows = meseFiltered.filter(r => !cant || r.cantiere === cant)
       .sort((a,b) => b.data.localeCompare(a.data));
 
-    let ore = 0; const ops = new Set(), sets = new Set();
+    let ore = 0, ordTot = 0, strTot = 0, trasfTot = 0;
+    let euroOrd = 0, euroStr = 0, euroTrasf = 0;
+    const ops = new Set(), sets = new Set(), monthsSet = new Set();
+
     rows.forEach(r => {
-      ore += calcOre(r);
+      if (r.data) monthsSet.add(r.data.slice(0, 7));
+      const o = calcOre(r);
+      const t = calcTrasferta(r);
+      const ord = Math.min(8, o);
+      const str = Math.max(0, o - 8);
+      const { tarOrd, tarStr, tarTrasf } = getAdminDipendenteRates(r.dipendente);
+
+      ore += o;
+      ordTot += ord;
+      strTot += str;
+      trasfTot += t;
+
+      euroOrd += ord * tarOrd;
+      euroStr += str * tarStr;
+      euroTrasf += t * tarTrasf;
+
       if (r.dipendente) ops.add(r.dipendente);
       if (r.settore) sets.add(r.settore);
     });
+
+    const isCristiniPM = !cant || cant.trim().toLowerCase() === 'cristini p&m';
+    const costiAdminMens = Number(ADMIN_DATA.costiFissiAdmin || 0);
+    const numMonths = mese ? 1 : Math.max(1, monthsSet.size);
+    const adminCost = isCristiniPM ? (costiAdminMens * numMonths) : 0;
+    const euroTot = euroOrd + euroStr + euroTrasf + adminCost;
 
     document.getElementById('acOre').textContent = ore.toFixed(1) + ' h';
     document.getElementById('acGg').textContent = rows.length;
     document.getElementById('acOp').textContent = ops.size;
     document.getElementById('acSet').textContent = sets.size;
 
+    document.getElementById('acEuroOrd').textContent = formatEuroIT(euroOrd);
+    document.getElementById('acEuroOrdSub').textContent = `${ordTot.toFixed(1)} h ordinarie`;
+    document.getElementById('acEuroStr').textContent = formatEuroIT(euroStr);
+    document.getElementById('acEuroStrSub').textContent = `${strTot.toFixed(1)} h straordinari`;
+    document.getElementById('acEuroTrasf').textContent = formatEuroIT(euroTrasf);
+    document.getElementById('acEuroTrasfSub').textContent = `${trasfTot.toFixed(1)} h trasferta`;
+    document.getElementById('acEuroTot').textContent = formatEuroIT(euroTot);
+    document.getElementById('acEuroTotSub').textContent = adminCost > 0
+      ? `Manodopera + ${formatEuroIT(adminCost)} Dir.`
+      : 'Manodopera + Trasferta';
+
     document.getElementById('admCantList').innerHTML = rows.map(r => `
       <div class="item-card">
         <div class="item-head">
           <span class="item-title">${r.cantiere}</span>
-          <span class="badge b-cyan">${r.data} · ${calcOre(r).toFixed(1)}h</span>
+          <span class="badge b-cyan">${formatITDate(r.data)} · ${calcOre(r).toFixed(1)}h</span>
         </div>
         <div class="item-meta">👷 <strong>${r.dipendente}</strong> ${r.settore ? '· ' + r.settore : ''} · 🕒 ${r.inizio || '-'} → ${r.fine || '-'}</div>
         <div class="item-body">${r.descrizione || '-'}</div>
@@ -1229,6 +1426,7 @@
             const first = recs[0];
             if (first.presenza === 'Ferie') tbody += `<td class="cell-f">F</td>`;
             else if (first.presenza === 'Malattia') tbody += `<td class="cell-m">M</td>`;
+            else if (first.presenza === 'Riposo') tbody += `<td class="cell-a">R</td>`;
             else tbody += `<td class="cell-a">A</td>`;
           }
         }
@@ -1251,7 +1449,7 @@
           <span class="item-title">${a.dipendente} · ${a.tipo}</span>
           <span class="badge ${bCls}">${a.stato}</span>
         </div>
-        <div class="item-meta">📅 ${a.inizio} → ${a.fine}</div>
+        <div class="item-meta">📅 ${formatITDate(a.inizio)} → ${formatITDate(a.fine)}</div>
         ${a.note ? `<div class="item-body">${a.note}</div>` : ''}
         ${a.noteUfficio ? `<div class="item-meta">Nota ufficio: ${a.noteUfficio}</div>` : ''}
         <div style="display:flex; gap:8px; margin-top:8px;">
@@ -1302,7 +1500,6 @@
       if (rec) {
         if (rec.cantiere) selectOptionCI('rCant', rec.cantiere);
         if (rec.settore) selectOptionCI('rSett', rec.settore);
-        // Carrega exatamente o que existe na base (se só entrada, vem só entrada; se só saída, vem só saída)
         document.getElementById('rInizio').value = rec.inizio || '';
         document.getElementById('rFine').value = rec.fine || '';
         if (AUTH.ruolo === 'Ufficio') {
@@ -1345,7 +1542,7 @@
       if (isUnread) unread++;
       return `<div class="item-card ${isUnread ? 'unread' : ''}">
         <div class="item-head"><span class="item-title">${c.cantiere || 'Compito'}</span><span class="badge ${isUnread ? 'b-cyan' : 'b-ok'}">${c.statoLettura}</span></div>
-        <div class="item-meta">Data: ${c.dataLavoro}</div>
+        <div class="item-meta">Data: ${formatITDate(c.dataLavoro)}</div>
         <div class="item-body">${c.descrizione}</div>
         ${isUnread ? `<button class="btn btn-primary btn-sm" onclick="confermaLettura('TASK_E_VALIDAZIONE', ${c.row})">✓ Conferma Lettura</button>` : ''}
       </div>`;
@@ -1358,7 +1555,7 @@
       const needRead = (a.stato === 'Approvato' || a.stato === 'Rifiutato') && !a.letto;
       if (needRead) unread++;
       return `<div class="item-card ${cls}">
-        <div class="item-head"><span class="item-title">${a.tipo} (${a.inizio} → ${a.fine})</span><span class="badge ${bCls}">${a.stato}</span></div>
+        <div class="item-head"><span class="item-title">${a.tipo} (${formatITDate(a.inizio)} → ${formatITDate(a.fine)})</span><span class="badge ${bCls}">${a.stato}</span></div>
         ${a.note ? `<div class="item-body">Ufficio: ${a.note}</div>` : ''}
         ${needRead ? `<button class="btn btn-dark btn-sm" onclick="confermaLettura('RICHIESTE_ASSENZE', ${a.row})">✓ Presa Visione</button>` : ''}
       </div>`;
@@ -1393,7 +1590,7 @@
 
         return `<div class="item-card warn">
           <div class="item-head"><span class="item-title">${a.dipendente} · ${a.tipo}</span><span class="badge b-warn">${a.stato || 'In Attesa'}</span></div>
-          <div class="item-meta">${a.inizio} → ${a.fine}</div>
+          <div class="item-meta">${formatITDate(a.inizio)} → ${formatITDate(a.fine)}</div>
           ${a.noteDip ? `<div class="item-body">${a.noteDip}</div>` : ''}
           <div style="display:flex; gap:8px; margin-top:8px;">
             ${actionBtns}
