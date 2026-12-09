@@ -312,6 +312,7 @@
           <button class="nav-btn" id="nav-presenze" onclick="switchTab('presenze', 'Presenze Mensile (Matrice)', this)">📅 Presenze Mensile</button>
 
           <div class="nav-group">HR &amp; Documenti</div>
+          <button class="nav-btn" id="nav-dipendenti" onclick="switchTab('dipendenti', 'Anagrafica & Gestione Dipendenti', this)">👥 Dipendenti</button>
           <button class="nav-btn" id="nav-assenze" onclick="switchTab('assenze', 'Richieste Assenze & Ferie', this)">🏖️ Richieste Assenze <span id="pendingAssBadge" class="pill-cnt" style="display:none;">0</span></button>
           <button class="nav-btn ufficio-only" id="nav-ddt" onclick="switchTab('ddt', 'DDT & Foto Cantiere', this)">📦 DDT &amp; Foto Cantiere</button>
         </nav>
@@ -596,7 +597,111 @@
             </div>
           </section>
 
-          <!-- 7. RICHIESTE ASSENZE -->
+          <!-- 7. ANAGRAFICA & GESTIONE DIPENDENTI -->
+          <section id="tab-dipendenti" style="display:none;">
+            <div id="dipAlert" class="alert-box"></div>
+
+            <div class="card no-print">
+              <div class="card-head">
+                <h3 id="dipFormTitle">➕ Nuovo Dipendente (Anagrafica + Configurazione)</h3>
+                <button class="btn btn-outline btn-xs" onclick="resetDipForm()">Pulisci / Nuovo</button>
+              </div>
+              <div class="card-body">
+                <input type="hidden" id="dipEditId">
+                <div class="form-grid">
+                  <div class="field"><label>Nome e Cognome *</label><input type="text" id="dipNome" placeholder="Es. Mario Rossi"></div>
+                  <div class="field"><label>Codice Fiscale</label><input type="text" id="dipCF" placeholder="RSSMRA80A01H501U" style="text-transform:uppercase;"></div>
+                  <div class="field"><label>Data di Nascita</label><input type="date" id="dipNascita"></div>
+
+                  <div class="field"><label>Telefono</label><input type="tel" id="dipTel" placeholder="+39 ..."></div>
+                  <div class="field"><label>Email</label><input type="email" id="dipEmail" placeholder="nome@cristinipem.it"></div>
+                  <div class="field"><label>Indirizzo / Residenza</label><input type="text" id="dipIndirizzo" placeholder="Via, Comune, Provincia"></div>
+
+                  <div class="field"><label>Mansione / Qualifica</label><input type="text" id="dipMansione" placeholder="Es. Termoidraulico, Elettricista"></div>
+                  <div class="field"><label>Livello CCNL</label><input type="text" id="dipLivello" placeholder="Es. Livello 4"></div>
+                  <div class="field">
+                    <label>Tipo Contratto</label>
+                    <select id="dipContratto">
+                      <option value="Indeterminato">Indeterminato</option>
+                      <option value="Determinato">Determinato</option>
+                      <option value="Apprendistato">Apprendistato</option>
+                      <option value="A Chiamata">A Chiamata</option>
+                      <option value="Esterno / P.IVA">Esterno / P.IVA</option>
+                    </select>
+                  </div>
+
+                  <div class="field"><label>Data Assunzione</label><input type="date" id="dipAssunzione"></div>
+                  <div class="field"><label>Scadenza Contratto</label><input type="date" id="dipScadenza"></div>
+                  <div class="field">
+                    <label>Stato *</label>
+                    <select id="dipStato">
+                      <option value="Attivo">Attivo</option>
+                      <option value="Non Attivo">Non Attivo</option>
+                    </select>
+                  </div>
+
+                  <div class="field"><label>PIN PWA *</label><input type="text" id="dipPin" inputmode="numeric" maxlength="6" placeholder="Es. 1234"></div>
+                  <div class="field">
+                    <label>Ruolo PWA *</label>
+                    <select id="dipRuolo">
+                      <option value="Operaio">Operaio</option>
+                      <option value="Capo Cantiere">Capo Cantiere</option>
+                      <option value="Ufficio">Ufficio</option>
+                      <option value="Admin">Admin</option>
+                    </select>
+                  </div>
+                  <div class="field admin-only-field"><label>IBAN (Solo Admin)</label><input type="text" id="dipIban" placeholder="IT00 ..."></div>
+
+                  <div class="field admin-only-field"><label>Tariffa Ordinaria (€/h)</label><input type="number" step="0.01" id="dipTarOrd" placeholder="0.00"></div>
+                  <div class="field admin-only-field"><label>Tariffa Straordinario (€/h)</label><input type="number" step="0.01" id="dipTarStr" placeholder="0.00"></div>
+                  <div class="field admin-only-field"><label>Tariffa Trasferta (€)</label><input type="number" step="0.01" id="dipTarTrasf" placeholder="0.00"></div>
+
+                  <div class="field span-3"><label>Note (Visita medica, corsi sicurezza, patenti...)</label><input type="text" id="dipNote" placeholder="Eventuali note HR..."></div>
+
+                  <div class="span-3" style="display:flex; justify-content:flex-end; gap:10px;">
+                    <button class="btn btn-primary" style="padding:11px 24px;" onclick="salvaDipendente()">💾 Salva Dipendente</button>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div class="toolbar no-print">
+              <div class="f">
+                <label>Stato</label>
+                <select id="fdipStato" onchange="renderDipendenti()">
+                  <option value="">Tutti</option>
+                  <option value="Attivo" selected>Solo Attivi</option>
+                  <option value="Non Attivo">Non Attivi</option>
+                </select>
+              </div>
+              <div class="f">
+                <label>Ruolo</label>
+                <select id="fdipRuolo" onchange="renderDipendenti()">
+                  <option value="">Tutti i Ruoli</option>
+                  <option value="Operaio">Operaio</option>
+                  <option value="Capo Cantiere">Capo Cantiere</option>
+                  <option value="Ufficio">Ufficio</option>
+                  <option value="Admin">Admin</option>
+                </select>
+              </div>
+              <div class="f"><label>Cerca</label><input type="text" id="fdipSearch" placeholder="Nome, CF, mansione..." oninput="renderDipendenti()"></div>
+            </div>
+
+            <div class="card table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>ID</th><th>Dipendente</th><th>Ruolo</th><th>Mansione</th>
+                    <th>Telefono</th><th>Assunzione</th><th>Scadenza</th><th>Stato</th>
+                    <th class="no-print">Azioni</th>
+                  </tr>
+                </thead>
+                <tbody id="tbDipendenti"></tbody>
+              </table>
+            </div>
+          </section>
+
+          <!-- 8. RICHIESTE ASSENZE -->
           <section id="tab-assenze" style="display:none;">
             <div id="assAlert" class="alert-box"></div>
             <div class="toolbar no-print">
@@ -624,7 +729,7 @@
             </div>
           </section>
 
-          <!-- 8. DDT & FOTO CANTIERE -->
+          <!-- 9. DDT & FOTO CANTIERE -->
           <section id="tab-ddt" style="display:none;">
             <div class="toolbar no-print">
               <div class="f"><label>Cantiere</label><select id="fddtCant" onchange="renderDdt()"><option value="">Tutti</option></select></div>
@@ -658,8 +763,24 @@
 <script>
   const API_URL = "https://script.google.com/macros/s/AKfycbwxr1ZivVYCFzTaOZ-6zuGYasel5dmjlh-4LSSC7d6o7ObQPnvZLcMoKjJlEJNnOIBd/exec";
 
-  let DB_DATA = { rapporti: [], assenze: [], ddt: [], operai: [], cantieri: [], cantieriInfo: [], settori: [], veicoli: [], syncedAt: null };
+  let DB_DATA = { rapporti: [], assenze: [], ddt: [], operai: [], anagrafica: [], cantieri: [], cantieriInfo: [], settori: [], veicoli: [], syncedAt: null };
   let CURRENT_TAB = 'dashboard';
+
+  // Formatação de data no padrão italiano DD/MM/YYYY
+  function formatDateIT(val) {
+    if (!val) return '-';
+    const s = String(val).trim();
+    const iso = s.match(/^(\d{4})-(\d{2})-(\d{2})/);
+    if (iso) return `${iso[3]}/${iso[2]}/${iso[1]}`;
+    return s;
+  }
+
+  function formatMonthIT(ym) {
+    if (!ym) return 'Storico Completo';
+    const m = String(ym).match(/^(\d{4})-(\d{2})$/);
+    if (m) return `${m[2]}/${m[1]}`;
+    return ym;
+  }
 
   function openDB() {
     return new Promise((resolve, reject) => {
@@ -722,6 +843,9 @@
     const isAdmin = (ruolo === 'Admin');
     document.querySelectorAll('.ufficio-only').forEach(el => {
       el.style.display = isAdmin ? 'none' : 'flex';
+    });
+    document.querySelectorAll('.admin-only-field').forEach(el => {
+      el.style.display = isAdmin ? 'block' : 'none';
     });
     document.getElementById('sideRole').textContent = isAdmin ? 'Direzione · Admin' : 'Console Ufficio';
   }
@@ -790,6 +914,7 @@
         rapporti: office.rapporti || [],
         assenze: office.assenze || [],
         ddt: office.ddt || [],
+        anagrafica: office.anagrafica || [],
         operai: init.operai || [],
         cantieri: (init.cantieri || []).map(c => c.nome),
         cantieriInfo: init.cantieri || [],
@@ -934,6 +1059,138 @@
     } catch (e) {
       showAlert('assAlert', 'Errore di connessione durante l\'aggiornamento.', 'alert-err');
     }
+  }
+
+  // ==================== GESTIONE DIPENDENTI ====================
+  function resetDipForm() {
+    document.getElementById('dipEditId').value = '';
+    document.getElementById('dipFormTitle').textContent = '➕ Nuovo Dipendente (Anagrafica + Configurazione)';
+    ['dipNome','dipCF','dipNascita','dipTel','dipEmail','dipIndirizzo','dipMansione','dipLivello','dipAssunzione','dipScadenza','dipPin','dipIban','dipTarOrd','dipTarStr','dipTarTrasf','dipNote']
+      .forEach(id => { const el = document.getElementById(id); if (el) el.value = ''; });
+    document.getElementById('dipContratto').value = 'Indeterminato';
+    document.getElementById('dipStato').value = 'Attivo';
+    document.getElementById('dipRuolo').value = 'Operaio';
+  }
+
+  function caricaDipendentePerModifica(id) {
+    const rec = (DB_DATA.anagrafica || []).find(d => String(d.id) === String(id));
+    if (!rec) return;
+    document.getElementById('dipEditId').value = rec.id || '';
+    document.getElementById('dipFormTitle').textContent = `✏️ Modifica Dipendente: ${rec.nome} (${rec.id})`;
+    document.getElementById('dipNome').value = rec.nome || '';
+    document.getElementById('dipCF').value = rec.cf || '';
+    document.getElementById('dipNascita').value = rec.nascita || '';
+    document.getElementById('dipTel').value = rec.telefono || '';
+    document.getElementById('dipEmail').value = rec.email || '';
+    document.getElementById('dipIndirizzo').value = rec.indirizzo || '';
+    document.getElementById('dipMansione').value = rec.mansione || '';
+    document.getElementById('dipLivello').value = rec.livello || '';
+    document.getElementById('dipContratto').value = rec.contratto || 'Indeterminato';
+    document.getElementById('dipAssunzione').value = rec.assunzione || '';
+    document.getElementById('dipScadenza').value = rec.scadenza || '';
+    document.getElementById('dipStato').value = rec.stato || 'Attivo';
+    document.getElementById('dipPin').value = rec.pin || '';
+    document.getElementById('dipRuolo').value = rec.ruolo || 'Operaio';
+    document.getElementById('dipIban').value = rec.iban || '';
+    document.getElementById('dipTarOrd').value = rec.tarOrd || '';
+    document.getElementById('dipTarStr').value = rec.tarStr || '';
+    document.getElementById('dipTarTrasf').value = rec.tarTrasf || '';
+    document.getElementById('dipNote').value = rec.note || '';
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+
+  async function salvaDipendente() {
+    const auth = JSON.parse(localStorage.getItem('cristiniUfficioAuth') || 'null');
+    if (!auth) return;
+    if (!navigator.onLine) {
+      showAlert('dipAlert', 'Serve connessione internet per salvare l\'anagrafica.', 'alert-err');
+      return;
+    }
+
+    const nome = document.getElementById('dipNome').value.trim();
+    const pin = document.getElementById('dipPin').value.trim();
+    if (!nome || !pin) {
+      showAlert('dipAlert', 'Compila almeno Nome e Cognome e PIN PWA.', 'alert-err');
+      return;
+    }
+
+    const payload = {
+      type: 'salva_dipendente',
+      operaio: auth.nome,
+      pin: auth.pin,
+      dipendente: {
+        id: document.getElementById('dipEditId').value.trim(),
+        nome,
+        cf: document.getElementById('dipCF').value.trim().toUpperCase(),
+        nascita: document.getElementById('dipNascita').value,
+        telefono: document.getElementById('dipTel').value.trim(),
+        email: document.getElementById('dipEmail').value.trim(),
+        indirizzo: document.getElementById('dipIndirizzo').value.trim(),
+        mansione: document.getElementById('dipMansione').value.trim(),
+        livello: document.getElementById('dipLivello').value.trim(),
+        contratto: document.getElementById('dipContratto').value,
+        assunzione: document.getElementById('dipAssunzione').value,
+        scadenza: document.getElementById('dipScadenza').value,
+        stato: document.getElementById('dipStato').value,
+        pin,
+        ruolo: document.getElementById('dipRuolo').value,
+        iban: document.getElementById('dipIban').value.trim(),
+        tarOrd: document.getElementById('dipTarOrd').value,
+        tarStr: document.getElementById('dipTarStr').value,
+        tarTrasf: document.getElementById('dipTarTrasf').value,
+        note: document.getElementById('dipNote').value.trim()
+      }
+    };
+
+    showAlert('dipAlert', 'Salvataggio dipendente e sincronizzazione CONFIGURAZIONE...', 'alert-warn');
+    try {
+      const res = await fetch(API_URL, { method: 'POST', body: JSON.stringify(payload) });
+      const j = await res.json();
+      if (j.status === 'success') {
+        resetDipForm();
+        showAlert('dipAlert', `Dipendente salvato correttamente (ID: ${j.id || ''}) e sincronizzato!`, 'alert-ok');
+        await syncData();
+      } else {
+        showAlert('dipAlert', 'Errore: ' + (j.message || j.status), 'alert-err');
+      }
+    } catch (e) {
+      showAlert('dipAlert', 'Errore di connessione durante il salvataggio.', 'alert-err');
+    }
+  }
+
+  function renderDipendenti() {
+    const st = document.getElementById('fdipStato').value;
+    const rl = document.getElementById('fdipRuolo').value;
+    const q = document.getElementById('fdipSearch').value.trim().toLowerCase();
+
+    const list = (DB_DATA.anagrafica && DB_DATA.anagrafica.length)
+      ? DB_DATA.anagrafica
+      : (DB_DATA.operai || []).map(o => ({ id: o.id, nome: o.nome, ruolo: o.ruolo, stato: 'Attivo', pin: o.pin }));
+
+    const rows = list.filter(d => {
+      if (st && (d.stato || 'Attivo') !== st) return false;
+      if (rl && (d.ruolo || 'Operaio') !== rl) return false;
+      if (q && !(String(d.nome) + ' ' + String(d.cf || '') + ' ' + String(d.mansione || '') + ' ' + String(d.telefono || '')).toLowerCase().includes(q)) return false;
+      return true;
+    }).sort((a,b) => String(a.nome || '').localeCompare(String(b.nome || '')));
+
+    document.getElementById('tbDipendenti').innerHTML = rows.map(d => {
+      const stCls = (d.stato || 'Attivo') === 'Attivo' ? 'b-ok' : 'b-gray';
+      const rCls = d.ruolo === 'Admin' ? 'b-err' : (d.ruolo === 'Ufficio' ? 'b-cyan' : 'b-gray');
+      return `<tr>
+        <td><strong>${d.id || '-'}</strong></td>
+        <td><strong>${d.nome || '-'}</strong>${d.cf ? `<div style="font-size:11px;color:var(--muted);">${d.cf}</div>` : ''}</td>
+        <td><span class="badge ${rCls}">${d.ruolo || 'Operaio'}</span></td>
+        <td>${d.mansione || '-'}${d.livello ? ` (${d.livello})` : ''}</td>
+        <td>${d.telefono || '-'}</td>
+        <td>${formatDateIT(d.assunzione)}</td>
+        <td>${formatDateIT(d.scadenza)}</td>
+        <td><span class="badge ${stCls}">${d.stato || 'Attivo'}</span></td>
+        <td class="no-print"><button class="btn btn-outline btn-xs" onclick="caricaDipendentePerModifica('${String(d.id || '').replace(/'/g, "\\'")}')">✏️ Modifica</button></td>
+      </tr>`;
+    }).join('') || '<tr><td colspan="9" style="text-align:center;color:var(--muted);padding:24px;">Nessun dipendente trovato</td></tr>';
+
+    if (CURRENT_TAB === 'dipendenti') updatePrintMeta('Elenco Anagrafica Dipendenti');
   }
 
   function showAlert(id, text, cls) {
@@ -1094,13 +1351,13 @@
     const recent = rows.slice().sort((a,b) => b.data.localeCompare(a.data)).slice(0, 12);
     document.getElementById('tbDashRecent').innerHTML = recent.map(r => `
       <tr>
-        <td>${r.data}</td><td><strong>${r.dipendente}</strong></td><td>${r.cantiere}</td>
+        <td>${formatDateIT(r.data)}</td><td><strong>${r.dipendente}</strong></td><td>${r.cantiere}</td>
         <td>${r.settore}</td><td>${r.inizio || '-'} - ${r.fine || '-'}</td>
         <td class="num"><strong>${calcOre(r).toFixed(1)}</strong></td><td>${r.descrizione}</td>
       </tr>
     `).join('') || '<tr><td colspan="7" style="text-align:center;color:var(--muted);padding:20px;">Nessun rapporto trovato</td></tr>';
 
-    if (CURRENT_TAB === 'dashboard') updatePrintMeta('Dashboard Direzionale · ' + (mese || 'Storico Completo'));
+    if (CURRENT_TAB === 'dashboard') updatePrintMeta('Dashboard Direzionale · ' + formatMonthIT(mese));
   }
 
   function renderMioStorico() {
@@ -1109,7 +1366,7 @@
       .sort((a,b) => b.data.localeCompare(a.data)).slice(0, 20);
     document.getElementById('tbMioStorico').innerHTML = mine.map(r => `
       <tr>
-        <td>${r.data}</td><td><strong>${r.cantiere}</strong></td><td>${r.settore}</td>
+        <td>${formatDateIT(r.data)}</td><td><strong>${r.cantiere}</strong></td><td>${r.settore}</td>
         <td>${r.inizio || '-'} - ${r.fine || '-'}</td><td class="num">${r.pausa !== '' ? r.pausa + ' h' : '-'}</td>
         <td class="num"><strong>${calcOre(r).toFixed(1)}</strong></td><td>${r.descrizione}</td>
       </tr>
@@ -1165,7 +1422,7 @@
       const rCls = ruoloDip === 'Admin' ? 'b-err' : (ruoloDip === 'Ufficio' ? 'b-cyan' : 'b-gray');
       const pCls = r.presenza === 'Presente' ? 'b-ok' : (r.presenza === 'Ferie' ? 'b-warn' : 'b-err');
       return `<tr>
-        <td>${r.data}</td>
+        <td>${formatDateIT(r.data)}</td>
         <td><strong>${r.dipendente}</strong></td>
         <td><span class="badge ${rCls}">${ruoloDip}</span></td>
         <td><span class="badge ${pCls}">${r.presenza}</span></td>
@@ -1182,7 +1439,10 @@
     document.getElementById('kHours').textContent = totalOre.toFixed(1) + ' h';
     document.getElementById('kDip').textContent = dSet.size;
     document.getElementById('kCant').textContent = cSet.size;
-    if (CURRENT_TAB === 'rapporti') updatePrintMeta(`Rapporto Giornaliero ${dal || ''} ${al && al !== dal ? '→ ' + al : ''} ${gruppo ? '· Gruppo: ' + gruppo : ''}`);
+    if (CURRENT_TAB === 'rapporti') {
+      const rangeTxt = dal ? (al && al !== dal ? `${formatDateIT(dal)} → ${formatDateIT(al)}` : formatDateIT(dal)) : 'Storico';
+      updatePrintMeta(`Rapporto Giornaliero · ${rangeTxt} ${gruppo ? '· Gruppo: ' + gruppo : ''}`);
+    }
   }
 
   function renderRiepilogoCantiere() {
@@ -1210,13 +1470,13 @@
 
     document.getElementById('tbRiepilogoCantiere').innerHTML = rows.map(r => `
       <tr>
-        <td>${r.data}</td><td><strong>${r.cantiere}</strong></td><td>${r.dipendente}</td><td>${r.settore}</td>
+        <td>${formatDateIT(r.data)}</td><td><strong>${r.cantiere}</strong></td><td>${r.dipendente}</td><td>${r.settore}</td>
         <td>${r.inizio || '-'} - ${r.fine || '-'}</td><td class="num"><strong>${calcOre(r).toFixed(2)}</strong></td>
         <td>${r.descrizione}</td>
       </tr>
     `).join('') || '<tr><td colspan="7" style="text-align:center;color:var(--muted);padding:24px;">Nessuna lavorazione nel periodo</td></tr>';
 
-    if (CURRENT_TAB === 'cantiere') updatePrintMeta(`Riepilogo Cantiere: ${cant || 'Tutti i Cantieri'} · ${mese || 'Storico Completo'}`);
+    if (CURRENT_TAB === 'cantiere') updatePrintMeta(`Riepilogo Cantiere: ${cant || 'Tutti i Cantieri'} · ${formatMonthIT(mese)}`);
   }
 
   function renderRiepilogoDipendente() {
@@ -1241,13 +1501,13 @@
 
     document.getElementById('tbRiepilogoDipendente').innerHTML = rows.map(r => `
       <tr>
-        <td>${r.data}</td><td>${r.presenza}</td><td><strong>${r.cantiere}</strong></td>
+        <td>${formatDateIT(r.data)}</td><td>${r.presenza}</td><td><strong>${r.cantiere}</strong></td>
         <td>${r.settore}</td><td>${r.inizio || '-'} - ${r.fine || '-'}</td><td class="num">${r.pausa !== '' ? r.pausa : '-'}</td>
         <td class="num"><strong>${calcOre(r).toFixed(2)}</strong></td><td>${r.descrizione}</td>
       </tr>
     `).join('') || '<tr><td colspan="8" style="text-align:center;color:var(--muted);padding:24px;">Nessuna registrazione nel periodo</td></tr>';
 
-    if (CURRENT_TAB === 'dipendente') updatePrintMeta(`Riepilogo Dipendente: ${dip} · ${mese || 'Storico Completo'}`);
+    if (CURRENT_TAB === 'dipendente') updatePrintMeta(`Riepilogo Dipendente: ${dip} · ${formatMonthIT(mese)}`);
   }
 
   function renderPresenzeMensile() {
@@ -1326,7 +1586,7 @@
     tbody += '</tbody>';
 
     document.getElementById('tbPresenzeMensile').innerHTML = thead + tbody;
-    if (CURRENT_TAB === 'presenze') updatePrintMeta(`Foglio Presenze Mensile · ${mese} ${gruppo ? '· Gruppo: ' + gruppo : ''}`);
+    if (CURRENT_TAB === 'presenze') updatePrintMeta(`Foglio Presenze Mensile · ${formatMonthIT(mese)} ${gruppo ? '· Gruppo: ' + gruppo : ''}`);
   }
 
   function renderAssenze() {
@@ -1363,8 +1623,8 @@
       }
 
       return `<tr>
-        <td>${a.id}</td><td>${a.dataInvio}</td><td><strong>${a.dipendente}</strong></td>
-        <td><span class="badge b-cyan">${a.tipo}</span></td><td>${a.inizio} → ${a.fine}</td>
+        <td>${a.id}</td><td>${formatDateIT(a.dataInvio)}</td><td><strong>${a.dipendente}</strong></td>
+        <td><span class="badge b-cyan">${a.tipo}</span></td><td>${formatDateIT(a.inizio)} → ${formatDateIT(a.fine)}</td>
         <td>${a.note}</td><td><span class="badge ${cls}">${a.stato}</span></td>
         <td>${a.noteUfficio}</td><td class="no-print">${link}</td><td class="no-print">${actions}</td>
       </tr>`;
@@ -1385,7 +1645,7 @@
     document.getElementById('tbDdt').innerHTML = rows.map(d => {
       const link = d.allegato && d.allegato.startsWith('http') ? `<a href="${d.allegato}" target="_blank" class="btn btn-primary btn-xs">📷 Apri Foto</a>` : '-';
       return `<tr>
-        <td>${d.id}</td><td>${d.dataDoc}</td><td><strong>${d.dipendente}</strong></td>
+        <td>${d.id}</td><td>${formatDateIT(d.dataDoc)}</td><td><strong>${d.dipendente}</strong></td>
         <td>${d.cantiere}</td><td><span class="badge b-gray">${d.tipo}</span></td>
         <td>${d.note}</td><td class="no-print">${link}</td>
       </tr>`;
@@ -1400,6 +1660,7 @@
     renderRiepilogoCantiere();
     renderRiepilogoDipendente();
     renderPresenzeMensile();
+    renderDipendenti();
     renderAssenze();
     renderDdt();
   }
@@ -1407,7 +1668,7 @@
   function switchTab(name, title, btn) {
     CURRENT_TAB = name;
     document.getElementById('topTitle').textContent = title;
-    ['dashboard','mio','rapporti','cantiere','dipendente','presenze','assenze','ddt'].forEach(t => {
+    ['dashboard','mio','rapporti','cantiere','dipendente','presenze','dipendenti','assenze','ddt'].forEach(t => {
       document.getElementById('tab-' + t).style.display = (t === name) ? 'block' : 'none';
     });
     document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
