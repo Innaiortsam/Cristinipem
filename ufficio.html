@@ -381,10 +381,18 @@
 
             <div class="kpi-grid">
               <div class="kpi"><div class="k-label">Ore Totali Lavorate</div><div class="k-val" id="dOre">0 h</div><div class="k-sub" id="dOreSub">Ordinarie + Straordinari</div></div>
-              <div class="kpi warn"><div class="k-label">Straordinari (&gt;8h)</div><div class="k-val" id="dStr">0 h</div><div class="k-sub">Totale periodo</div></div>
+              <div class="kpi warn"><div class="k-label">Straordinari Reali</div><div class="k-val" id="dStr">0 h</div><div class="k-sub">Eccedenza su base mensile</div></div>
               <div class="kpi ok"><div class="k-label">Cantieri Attivi</div><div class="k-val" id="dCant">0</div><div class="k-sub">Con ore registrate</div></div>
               <div class="kpi dark"><div class="k-label">Dipendenti Registrati</div><div class="k-val" id="dDip">0</div><div class="k-sub" id="dPresSub">Giornate di presenza</div></div>
               <div class="kpi warn"><div class="k-label">Assenze in Attesa</div><div class="k-val" id="dAss">0</div><div class="k-sub">Da approvare</div></div>
+            </div>
+
+            <!-- BLOCO FINANCEIRO GERAL (SOMA DE TODOS OS FUNCIONÁRIOS) -->
+            <div class="kpi-grid">
+              <div class="kpi"><div class="k-label">Valore Ore Ordinarie</div><div class="k-val" id="dEuroOrd">€ 0,00</div><div class="k-sub" id="dEuroOrdSub">0.0 h ordinarie</div></div>
+              <div class="kpi warn"><div class="k-label">Valore Straordinari</div><div class="k-val" id="dEuroStr">€ 0,00</div><div class="k-sub" id="dEuroStrSub">0.0 h straordinari</div></div>
+              <div class="kpi"><div class="k-label">Valore Trasferta / Trasporto</div><div class="k-val" id="dEuroTrasf">€ 0,00</div><div class="k-sub" id="dEuroTrasfSub">0.0 h trasferta</div></div>
+              <div class="kpi ok"><div class="k-label">Totale Compenso Stimato</div><div class="k-val" id="dEuroTot">€ 0,00</div><div class="k-sub">Somma di tutti i dipendenti</div></div>
             </div>
 
             <div class="grid-2">
@@ -553,9 +561,9 @@
 
             <!-- BLOCO DE HORAS -->
             <div class="kpi-grid">
-              <div class="kpi"><div class="k-label">Giorni Presente</div><div class="k-val" id="rdGg">0</div></div>
+              <div class="kpi"><div class="k-label">Giorni Presente</div><div class="k-val" id="rdGg">0</div><div class="k-sub" id="rdTargetSub">-</div></div>
               <div class="kpi ok"><div class="k-label">Ore Ordinarie</div><div class="k-val" id="rdOrd">0 h</div></div>
-              <div class="kpi warn"><div class="k-label">Straordinari (&gt;8h)</div><div class="k-val" id="rdStr">0 h</div></div>
+              <div class="kpi warn"><div class="k-label">Straordinari Reali</div><div class="k-val" id="rdStr">0 h</div></div>
               <div class="kpi"><div class="k-label">Ore Trasferta</div><div class="k-val" id="rdTrasf">0 h</div></div>
               <div class="kpi dark"><div class="k-label">Ore Totali Lavorate</div><div class="k-val" id="rdTot">0 h</div></div>
             </div>
@@ -796,6 +804,87 @@
 
   function formatEuroIT(num) {
     return '€ ' + Number(num || 0).toLocaleString('it-IT', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  }
+
+  // Conta dias úteis (Seg-Sex) em um mês 'YYYY-MM'
+  function getWorkingDaysInMonth(ym) {
+    if (!ym || !/^\d{4}-\d{2}$/.test(ym)) return 0;
+    const [year, month] = ym.split('-').map(Number);
+    const days = new Date(year, month, 0).getDate();
+    let count = 0;
+    for (let d = 1; d <= days; d++) {
+      const dow = new Date(year, month - 1, d).getDay();
+      if (dow !== 0 && dow !== 6) count++;
+    }
+    return count;
+  }
+
+  // Cálculo mensal dinâmico com compensação (dias úteis × 8h, abatendo Ferie e Malattia)
+  function calcDipendenteMonthlyStats(dipName, records) {
+    const byMonth = {};
+    records.forEach(r => {
+      if (!r.data) return;
+      const ym = r.data.slice(0, 7);
+      if (!byMonth[ym]) byMonth[ym] = [];
+      byMonth[ym].push(r);
+    });
+
+    let gg = 0, ord = 0, str = 0, trasf = 0, tot = 0, totalTarget = 0, totalGiustDays = 0;
+
+    Object.entries(byMonth).forEach(([ym, mRows]) => {
+      const workDays = getWorkingDaysInMonth(ym);
+      const giustDates = new Set();
+      const presDates = new Set();
+      let mTot = 0, mTrasf = 0;
+
+      mRows.forEach(r => {
+        const p = String(r.presenza || '').trim();
+        if (p === 'Ferie' || p === 'Malattia') {
+          giustDates.add(r.data);
+        } else if (p === 'Presente') {
+          presDates.add(r.data);
+          mTot += calcOre(r);
+          mTrasf += calcTrasferta(r);
+        } else {
+          const o = calcOre(r);
+          if (o > 0) {
+            presDates.add(r.data);
+            mTot += o;
+            mTrasf += calcTrasferta(r);
+          }
+        }
+      });
+
+      const targetH = Math.max(0, (workDays - giustDates.size) * 8);
+      const mOrd = Math.min(mTot, targetH);
+      const mStr = Math.max(0, mTot - targetH);
+
+      gg += presDates.size;
+      ord += mOrd;
+      str += mStr;
+      trasf += mTrasf;
+      tot += mTot;
+      totalTarget += targetH;
+      totalGiustDays += giustDates.size;
+    });
+
+    const dipInfo = (DB_DATA.dipendenti || []).find(
+      d => String(d.nome || '').trim().toLowerCase() === String(dipName || '').trim().toLowerCase()
+    );
+    const tarOrd = dipInfo && dipInfo.tariffaOrdinaria !== '' ? Number(dipInfo.tariffaOrdinaria) : 0;
+    const tarStr = dipInfo && dipInfo.tariffaStraordinario !== '' ? Number(dipInfo.tariffaStraordinario) : tarOrd;
+    const tarTrasf = dipInfo && dipInfo.tariffaTrasferta !== '' ? Number(dipInfo.tariffaTrasferta) : 0;
+
+    const euroOrd = ord * tarOrd;
+    const euroStr = str * tarStr;
+    const euroTrasf = trasf * tarTrasf;
+    const euroTot = euroOrd + euroStr + euroTrasf;
+
+    return {
+      gg, ord, str, trasf, tot, totalTarget, totalGiustDays,
+      tarOrd, tarStr, tarTrasf,
+      euroOrd, euroStr, euroTrasf, euroTot
+    };
   }
 
   function openDB() {
@@ -1371,24 +1460,49 @@
     const mese = document.getElementById('dashMese').value;
     const rows = DB_DATA.rapporti.filter(r => !mese || r.data.startsWith(mese));
 
-    let totOre = 0, totStr = 0, presGg = 0;
-    const cMap = {}, dMap = {};
+    let totOre = 0, presGg = 0;
+    const cMap = {}, dMap = {}, byDip = {};
     rows.forEach(r => {
       const o = calcOre(r);
       totOre += o;
-      totStr += Math.max(0, o - 8);
       if (r.presenza === 'Presente') presGg++;
       if (r.cantiere) cMap[r.cantiere] = (cMap[r.cantiere] || 0) + o;
-      if (r.dipendente) dMap[r.dipendente] = (dMap[r.dipendente] || 0) + o;
+      if (r.dipendente) {
+        dMap[r.dipendente] = (dMap[r.dipendente] || 0) + o;
+        if (!byDip[r.dipendente]) byDip[r.dipendente] = [];
+        byDip[r.dipendente].push(r);
+      }
+    });
+
+    let sumOrd = 0, sumStr = 0, sumTrasf = 0;
+    let sumEuroOrd = 0, sumEuroStr = 0, sumEuroTrasf = 0, sumEuroTot = 0;
+
+    Object.entries(byDip).forEach(([dipName, dipRows]) => {
+      const st = calcDipendenteMonthlyStats(dipName, dipRows);
+      sumOrd += st.ord;
+      sumStr += st.str;
+      sumTrasf += st.trasf;
+      sumEuroOrd += st.euroOrd;
+      sumEuroStr += st.euroStr;
+      sumEuroTrasf += st.euroTrasf;
+      sumEuroTot += st.euroTot;
     });
 
     const pendingAss = DB_DATA.assenze.filter(a => a.stato === 'In Attesa').length;
     document.getElementById('dOre').textContent = totOre.toFixed(1) + ' h';
-    document.getElementById('dStr').textContent = totStr.toFixed(1) + ' h';
+    document.getElementById('dStr').textContent = sumStr.toFixed(1) + ' h';
     document.getElementById('dCant').textContent = Object.keys(cMap).length;
     document.getElementById('dDip').textContent = Object.keys(dMap).length;
     document.getElementById('dPresSub').textContent = presGg + ' giornate di presenza';
     document.getElementById('dAss').textContent = pendingAss;
+
+    document.getElementById('dEuroOrd').textContent = formatEuroIT(sumEuroOrd);
+    document.getElementById('dEuroOrdSub').textContent = `${sumOrd.toFixed(1)} h ordinarie`;
+    document.getElementById('dEuroStr').textContent = formatEuroIT(sumEuroStr);
+    document.getElementById('dEuroStrSub').textContent = `${sumStr.toFixed(1)} h straordinari`;
+    document.getElementById('dEuroTrasf').textContent = formatEuroIT(sumEuroTrasf);
+    document.getElementById('dEuroTrasfSub').textContent = `${sumTrasf.toFixed(1)} h trasferta`;
+    document.getElementById('dEuroTot').textContent = formatEuroIT(sumEuroTot);
 
     const badge = document.getElementById('pendingAssBadge');
     badge.style.display = pendingAss ? 'inline-block' : 'none';
@@ -1534,44 +1648,32 @@
     const rows = DB_DATA.rapporti.filter(r => r.dipendente === dip && (!mese || r.data.startsWith(mese)))
       .sort((a,b) => a.data.localeCompare(b.data));
 
-    let gg = 0, ord = 0, str = 0, trasf = 0, tot = 0; const cMap = {};
+    const st = calcDipendenteMonthlyStats(dip, rows);
+    const cMap = {};
     rows.forEach(r => {
       const o = calcOre(r);
-      const t = calcTrasferta(r);
-      if (r.presenza === 'Presente') gg++;
-      ord += Math.min(8, o);
-      str += Math.max(0, o - 8);
-      trasf += t;
-      tot += o;
-      if (r.cantiere) cMap[r.cantiere] = (cMap[r.cantiere] || 0) + o;
+      if (r.cantiere && o > 0) cMap[r.cantiere] = (cMap[r.cantiere] || 0) + o;
     });
 
-    document.getElementById('rdGg').textContent = gg;
-    document.getElementById('rdOrd').textContent = ord.toFixed(1) + ' h';
-    document.getElementById('rdStr').textContent = str.toFixed(1) + ' h';
-    document.getElementById('rdTrasf').textContent = trasf.toFixed(1) + ' h';
-    document.getElementById('rdTot').textContent = tot.toFixed(1) + ' h';
+    document.getElementById('rdGg').textContent = st.gg;
+    document.getElementById('rdTargetSub').textContent = st.totalTarget > 0
+      ? `Soglia: ${st.totalTarget}h` + (st.totalGiustDays ? ` (-${st.totalGiustDays}gg F/M)` : '')
+      : '-';
+    document.getElementById('rdOrd').textContent = st.ord.toFixed(1) + ' h';
+    document.getElementById('rdStr').textContent = st.str.toFixed(1) + ' h';
+    document.getElementById('rdTrasf').textContent = st.trasf.toFixed(1) + ' h';
+    document.getElementById('rdTot').textContent = st.tot.toFixed(1) + ' h';
 
-    const dipInfo = (DB_DATA.dipendenti || []).find(d => String(d.nome || '').trim().toLowerCase() === String(dip || '').trim().toLowerCase());
-    const tarOrd = dipInfo && dipInfo.tariffaOrdinaria !== '' ? Number(dipInfo.tariffaOrdinaria) : 0;
-    const tarStr = dipInfo && dipInfo.tariffaStraordinario !== '' ? Number(dipInfo.tariffaStraordinario) : tarOrd;
-    const tarTrasf = dipInfo && dipInfo.tariffaTrasferta !== '' ? Number(dipInfo.tariffaTrasferta) : 0;
+    document.getElementById('rdEuroOrd').textContent = formatEuroIT(st.euroOrd);
+    document.getElementById('rdEuroOrdSub').textContent = st.tarOrd > 0 ? `${st.ord.toFixed(1)}h × €${st.tarOrd.toFixed(2)}/h` : 'Tariffa non impostata';
 
-    const euroOrd = ord * tarOrd;
-    const euroStr = str * tarStr;
-    const euroTrasf = trasf * tarTrasf;
-    const euroTot = euroOrd + euroStr + euroTrasf;
+    document.getElementById('rdEuroStr').textContent = formatEuroIT(st.euroStr);
+    document.getElementById('rdEuroStrSub').textContent = st.tarStr > 0 ? `${st.str.toFixed(1)}h × €${st.tarStr.toFixed(2)}/h` : 'Tariffa non impostata';
 
-    document.getElementById('rdEuroOrd').textContent = formatEuroIT(euroOrd);
-    document.getElementById('rdEuroOrdSub').textContent = tarOrd > 0 ? `${ord.toFixed(1)}h × €${tarOrd.toFixed(2)}/h` : 'Tariffa non impostata';
+    document.getElementById('rdEuroTrasf').textContent = formatEuroIT(st.euroTrasf);
+    document.getElementById('rdEuroTrasfSub').textContent = st.tarTrasf > 0 ? `${st.trasf.toFixed(1)}h × €${st.tarTrasf.toFixed(2)}/h` : 'Tariffa non impostata';
 
-    document.getElementById('rdEuroStr').textContent = formatEuroIT(euroStr);
-    document.getElementById('rdEuroStrSub').textContent = tarStr > 0 ? `${str.toFixed(1)}h × €${tarStr.toFixed(2)}/h` : 'Tariffa non impostata';
-
-    document.getElementById('rdEuroTrasf').textContent = formatEuroIT(euroTrasf);
-    document.getElementById('rdEuroTrasfSub').textContent = tarTrasf > 0 ? `${trasf.toFixed(1)}h × €${tarTrasf.toFixed(2)}/h` : 'Tariffa non impostata';
-
-    document.getElementById('rdEuroTot').textContent = formatEuroIT(euroTot);
+    document.getElementById('rdEuroTot').textContent = formatEuroIT(st.euroTot);
 
     renderBars('rdCantChart', Object.entries(cMap).sort((a,b) => b[1] - a[1]));
 
