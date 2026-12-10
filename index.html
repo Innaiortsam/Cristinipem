@@ -70,6 +70,20 @@
 
     main.container { max-width: 720px; margin: 0 auto; padding: 14px 14px 24px; }
 
+    /* SUB-ABAS DENTRO DE RAPPORTO */
+    .sub-tabs {
+      display: grid; grid-template-columns: 1fr 1fr; gap: 6px;
+      background: #E2E8F0; padding: 4px; border-radius: 12px; margin-bottom: 14px;
+    }
+    .stab-btn {
+      border: none; background: transparent; padding: 9px 10px; border-radius: 9px;
+      font-size: 13.5px; font-weight: 700; color: var(--muted); cursor: pointer;
+      transition: all .15s;
+    }
+    .stab-btn.active {
+      background: #fff; color: var(--cyan-dark); box-shadow: 0 2px 6px rgba(15,23,42,0.08);
+    }
+
     .card {
       background: var(--surface); border-radius: var(--radius); padding: 16px;
       box-shadow: var(--shadow); border: 1px solid var(--border); margin-bottom: 14px;
@@ -142,6 +156,7 @@
       display: inline-flex; align-items: center; justify-content: center; gap: 8px;
     }
     .btn:active { transform: scale(0.98); }
+    .btn:disabled { cursor: not-allowed; opacity: 0.55; transform: none; }
     .btn-primary { background: var(--cyan); color: #fff; box-shadow: 0 4px 14px rgba(0,149,217,0.3); }
     .btn-dark { background: var(--dark); color: #fff; }
     .btn-outline { background: #fff; color: var(--charcoal); border: 1.5px solid #CBD5E1; }
@@ -155,6 +170,7 @@
     .banner-warn { background: #FEF3C7; color: #92400E; border: 1px solid #FDE68A; }
 
     .kpi-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 14px; }
+    .kpi-grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 14px; }
     .kpi {
       background: #fff; border: 1px solid var(--border); border-left: 4px solid var(--cyan);
       border-radius: 12px; padding: 12px 14px; box-shadow: var(--shadow);
@@ -162,8 +178,8 @@
     .kpi.warn { border-left-color: var(--warn); }
     .kpi.ok { border-left-color: var(--ok); }
     .kpi.dark { border-left-color: var(--charcoal); }
-    .kpi .k-lbl { font-size: 10.5px; font-weight: 700; color: var(--muted); text-transform: uppercase; }
-    .kpi .k-val { font-size: 20px; font-weight: 800; color: var(--charcoal); margin-top: 4px; font-variant-numeric: tabular-nums; }
+    .kpi .k-lbl { font-size: 10px; font-weight: 700; color: var(--muted); text-transform: uppercase; }
+    .kpi .k-val { font-size: 19px; font-weight: 800; color: var(--charcoal); margin-top: 4px; font-variant-numeric: tabular-nums; }
     .kpi .k-sub { font-size: 11px; color: var(--muted); margin-top: 3px; }
 
     .item-card {
@@ -174,6 +190,7 @@
     .item-card.ok { border-left-color: var(--ok); }
     .item-card.err { border-left-color: var(--err); }
     .item-card.warn { border-left-color: var(--warn); }
+    .item-card.gray { border-left-color: #64748B; }
     .item-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 5px; flex-wrap: wrap; }
     .item-title { font-weight: 700; font-size: 14px; color: var(--charcoal); }
     .item-meta { font-size: 12px; color: var(--muted); }
@@ -323,65 +340,92 @@
 
       <!-- ==================== SEÇÕES OPERAIO / UFFICIO ==================== -->
       <section id="tab-rapporto" style="display:none;">
-        <div class="card">
-          <div class="card-title">
-            <span>✍️ Rapporto Giornaliero</span>
-            <span id="dateStatusBadge" class="badge b-cyan" style="display:none;">Già inviato</span>
-          </div>
+        <!-- SUB-ABAS: COMPILA E STORICO MESE -->
+        <div class="sub-tabs">
+          <button type="button" class="stab-btn active" id="stab-compila" onclick="switchRapportoSub('compila')">✍️ Compila</button>
+          <button type="button" class="stab-btn" id="stab-storico" onclick="switchRapportoSub('storico')">📜 Storico Mese</button>
+        </div>
 
-          <div class="field">
-            <label id="lblDataLavoro">Data Lavoro</label>
-            <input type="date" id="rData" onchange="onRapportoDateChange()">
-            <button type="button" id="opDateBtn" class="op-date-btn" style="display:none;" onclick="openOpCal()">
-              <span id="opDateLabel">-</span>
-              <span>📅</span>
-            </button>
-          </div>
+        <!-- SUB-ABA 1: COMPILA -->
+        <div id="sub-compila">
+          <div class="card">
+            <div class="card-title">
+              <span>✍️ Rapporto Giornaliero</span>
+              <span id="dateStatusBadge" class="badge b-cyan" style="display:none;">Già inviato</span>
+            </div>
 
-          <div class="field"><label>Cantiere</label><select id="rCant"></select></div>
-          <div class="field"><label>Settore</label><select id="rSett"></select></div>
-          <div class="row-2">
-            <div class="field"><label id="lblInizio">Ora Inizio</label><input type="time" id="rInizio" value="08:00"></div>
-            <div class="field"><label id="lblFine">Ora Uscita</label><input type="time" id="rFine" value="17:00"></div>
-          </div>
-          <div class="field" id="boxPausaUfficio" style="display:none;">
-            <label>Pausa Pranzo (Opzionale)</label>
-            <select id="rPausa">
-              <option value="" selected>-- Non impostata --</option>
-              <option value="0">Nessuna pausa (0h)</option>
-              <option value="0.5">30 minuti (0.5h)</option>
-              <option value="1">1 ora (1h)</option>
-              <option value="1.5">1 ora e 30 min (1.5h)</option>
-              <option value="2">2 ore (2h)</option>
-              <option value="2.5">2 ore e 30 min (2.5h)</option>
-              <option value="3">3 ore (3h)</option>
-            </select>
-          </div>
-          <div class="row-2">
             <div class="field">
-              <label>Trasferta</label>
-              <select id="rTrasf">
-                <option value="Nessuno">Nessuno</option>
-                <option value="Andata">Andata</option>
-                <option value="Ritorno">Ritorno</option>
-                <option value="Andata + Ritorno">Andata + Ritorno</option>
+              <label id="lblDataLavoro">Data Lavoro</label>
+              <input type="date" id="rData" onchange="onRapportoDateChange()">
+              <button type="button" id="opDateBtn" class="op-date-btn" style="display:none;" onclick="openOpCal()">
+                <span id="opDateLabel">-</span>
+                <span>📅</span>
+              </button>
+            </div>
+
+            <div class="field"><label>Cantiere</label><select id="rCant"></select></div>
+            <div class="field"><label>Settore</label><select id="rSett"></select></div>
+            <div class="row-2">
+              <div class="field"><label id="lblInizio">Ora Inizio</label><input type="time" id="rInizio" value="08:00"></div>
+              <div class="field"><label id="lblFine">Ora Uscita</label><input type="time" id="rFine" value="17:00"></div>
+            </div>
+            <div class="field" id="boxPausaUfficio" style="display:none;">
+              <label>Pausa Pranzo (Opzionale)</label>
+              <select id="rPausa">
+                <option value="" selected>-- Non impostata --</option>
+                <option value="0">Nessuna pausa (0h)</option>
+                <option value="0.5">30 minuti (0.5h)</option>
+                <option value="1">1 ora (1h)</option>
+                <option value="1.5">1 ora e 30 min (1.5h)</option>
+                <option value="2">2 ore (2h)</option>
+                <option value="2.5">2 ore e 30 min (2.5h)</option>
+                <option value="3">3 ore (3h)</option>
               </select>
             </div>
-            <div class="field">
-              <label>Veicolo</label>
-              <select id="rVeic" onchange="toggleOpVeicoloAltro()">
-                <option value="">Nessuno</option>
-              </select>
+            <div class="row-2">
+              <div class="field">
+                <label>Trasferta</label>
+                <select id="rTrasf">
+                  <option value="Nessuno">Nessuno</option>
+                  <option value="Andata">Andata</option>
+                  <option value="Ritorno">Ritorno</option>
+                  <option value="Andata + Ritorno">Andata + Ritorno</option>
+                </select>
+              </div>
+              <div class="field">
+                <label>Veicolo</label>
+                <select id="rVeic" onchange="toggleOpVeicoloAltro()">
+                  <option value="">Nessuno</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="field" id="boxVeicAltro" style="display:none;">
+              <label>Specifica Veicolo (proprio, noleggio, altro)</label>
+              <input type="text" id="rVeicAltro" placeholder="Es. Auto propria, Furgone a noleggio...">
+            </div>
+
+            <div class="field"><label id="lblDesc">Descrizione Lavoro Svolto</label><textarea id="rDesc" placeholder="Descrivi brevemente i lavori eseguiti oggi..."></textarea></div>
+            <button class="btn btn-primary" id="btnInviaRapporto" onclick="inviaRapporto()">💾 Invia Rapporto</button>
+          </div>
+        </div>
+
+        <!-- SUB-ABA 2: STORICO MESE (SOLA LETTURA) -->
+        <div id="sub-storico" style="display:none;">
+          <div class="card">
+            <div class="field" style="margin:0;">
+              <label>Mese da Consultare</label>
+              <input type="month" id="stMese" onchange="renderMioStoricoMese()">
             </div>
           </div>
 
-          <div class="field" id="boxVeicAltro" style="display:none;">
-            <label>Specifica Veicolo (proprio, noleggio, altro)</label>
-            <input type="text" id="rVeicAltro" placeholder="Es. Auto propria, Furgone a noleggio...">
+          <div class="kpi-grid-3">
+            <div class="kpi ok"><div class="k-lbl">Giorni Lav.</div><div class="k-val" id="stGg">0</div></div>
+            <div class="kpi"><div class="k-lbl">Ore Totali</div><div class="k-val" id="stOre">0 h</div></div>
+            <div class="kpi warn"><div class="k-lbl">F / M / R</div><div class="k-val" id="stAss">0</div></div>
           </div>
 
-          <div class="field"><label id="lblDesc">Descrizione Lavoro Svolto</label><textarea id="rDesc" placeholder="Descrivi brevemente i lavori eseguiti oggi..."></textarea></div>
-          <button class="btn btn-primary" id="btnInviaRapporto" onclick="inviaRapporto()">💾 Invia Rapporto</button>
+          <div id="listMioStorico"></div>
         </div>
       </section>
 
@@ -461,7 +505,6 @@
           <div class="kpi dark"><div class="k-lbl">Assenze Attesa</div><div class="k-val" id="adAss">0</div></div>
         </div>
 
-        <!-- CUSTOS E DIVISÃO POR HORAS (APENAS ADMIN) -->
         <div class="kpi-grid">
           <div class="kpi"><div class="k-lbl">Valore Ore Ordinarie</div><div class="k-val" id="adEuroOrd">€ 0,00</div><div class="k-sub" id="adEuroOrdSub">0.0 h ordinarie</div></div>
           <div class="kpi warn"><div class="k-lbl">Valore Straordinari</div><div class="k-val" id="adEuroStr">€ 0,00</div><div class="k-sub" id="adEuroStrSub">0.0 h straordinari</div></div>
@@ -534,7 +577,6 @@
           <div class="kpi warn"><div class="k-lbl">Settori</div><div class="k-val" id="acSet">0</div></div>
         </div>
 
-        <!-- CUSTOS DO CANTIERE E DIVISÃO POR HORAS (APENAS ADMIN) -->
         <div class="kpi-grid">
           <div class="kpi"><div class="k-lbl">Costo Ordinarie</div><div class="k-val" id="acEuroOrd">€ 0,00</div><div class="k-sub" id="acEuroOrdSub">0.0 h ordinarie</div></div>
           <div class="kpi warn"><div class="k-lbl">Costo Straordinari</div><div class="k-val" id="acEuroStr">€ 0,00</div><div class="k-sub" id="acEuroStrSub">0.0 h straordinari</div></div>
@@ -639,6 +681,17 @@
 
   function formatEuroIT(num) {
     return '€ ' + Number(num || 0).toLocaleString('it-IT', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  }
+
+  // Bloqueio de 5 dias para modificação por operários
+  function isDateLockedForOperaio(isoDate) {
+    if (!isOperaioRole() || !isoDate || !/^\d{4}-\d{2}-\d{2}$/.test(isoDate)) return false;
+    const todayISO = getLocalISODate();
+    const [ty, tm, td] = todayISO.split('-').map(Number);
+    const [ry, rm, rd] = isoDate.split('-').map(Number);
+    const diffMs = new Date(ty, tm - 1, td) - new Date(ry, rm - 1, rd);
+    const diffDays = Math.floor(diffMs / (1000 * 60 * 60 * 24));
+    return diffDays > 5;
   }
 
   function getWorkingDaysInMonth(ym) {
@@ -751,6 +804,7 @@
 
     store[key][payload.dataLavoro] = {
       data: payload.dataLavoro,
+      presenza: 'Presente',
       cantiere: payload.cantiere || prev.cantiere || '',
       settore: payload.settore || prev.settore || '',
       inizio: isUfficio ? (payload.inizio || prev.inizio || '') : (payload.inizio || ''),
@@ -846,6 +900,14 @@
     document.querySelectorAll(`#${navId} .bnav-btn`).forEach(b => b.classList.remove('active'));
     if (btn) btn.classList.add('active');
     window.scrollTo(0, 0);
+  }
+
+  function switchRapportoSub(which) {
+    document.getElementById('sub-compila').style.display = (which === 'compila') ? 'block' : 'none';
+    document.getElementById('sub-storico').style.display = (which === 'storico') ? 'block' : 'none';
+    document.getElementById('stab-compila').classList.toggle('active', which === 'compila');
+    document.getElementById('stab-storico').classList.toggle('active', which === 'storico');
+    if (which === 'storico') renderMioStoricoMese();
   }
 
   function refreshApp() {
@@ -1009,6 +1071,8 @@
 
     document.getElementById('navOperaio').style.display = 'flex';
     document.getElementById('navAdmin').style.display = 'none';
+    document.getElementById('stMese').value = ym;
+
     if (AUTH.ruolo === 'Capo Cantiere') document.getElementById('navSquadra').style.display = 'flex';
     if (AUTH.ruolo === 'Ufficio') {
       document.getElementById('boxPausaUfficio').style.display = 'block';
@@ -1035,6 +1099,7 @@
     onRapportoDateChange();
     updateOutboxUI();
     switchTab('rapporto', document.querySelector('#navOperaio .bnav-btn'));
+    switchRapportoSub('compila');
     renderSyncData();
     syncAll();
   }
@@ -1106,6 +1171,56 @@
     closeOpCal();
     document.getElementById('rData').value = iso;
     onRapportoDateChange();
+  }
+
+  // ==================== STORICO MESE (SOLA LETTURA) ====================
+  function renderMioStoricoMese() {
+    const mese = document.getElementById('stMese').value;
+    const rows = (SYNC_DATA.mieiRapporti || [])
+      .filter(r => r.data && (!mese || r.data.startsWith(mese)))
+      .slice()
+      .sort((a, b) => b.data.localeCompare(a.data));
+
+    const presDates = new Set();
+    let totOre = 0, totAss = 0;
+
+    rows.forEach(r => {
+      const p = String(r.presenza || 'Presente').trim();
+      if (p === 'Ferie' || p === 'Malattia' || p === 'Riposo' || p === 'Assente') {
+        totAss++;
+      } else {
+        presDates.add(r.data);
+        totOre += calcOre(r);
+      }
+    });
+
+    document.getElementById('stGg').textContent = presDates.size;
+    document.getElementById('stOre').textContent = totOre.toFixed(1) + ' h';
+    document.getElementById('stAss').textContent = totAss;
+
+    document.getElementById('listMioStorico').innerHTML = rows.map(r => {
+      const p = String(r.presenza || 'Presente').trim();
+      const isFerie = p === 'Ferie';
+      const isMal = p === 'Malattia';
+      const isRip = p === 'Riposo' || p === 'Assente';
+
+      const cardCls = isFerie ? 'warn' : (isMal ? 'err' : (isRip ? 'gray' : 'ok'));
+      const bCls = isFerie ? 'b-warn' : (isMal ? 'b-err' : (isRip ? 'b-gray' : 'b-ok'));
+      const ore = calcOre(r);
+      const badgeTxt = (isFerie || isMal || isRip) ? p : `${ore.toFixed(1)} h`;
+
+      return `<div class="item-card ${cardCls}">
+        <div class="item-head">
+          <span class="item-title">📅 ${formatITDate(r.data)}</span>
+          <span class="badge ${bCls}">${badgeTxt}</span>
+        </div>
+        ${!(isFerie || isMal || isRip) ? `
+          <div class="item-meta">🏗️ <strong>${r.cantiere || '-'}</strong> ${r.settore ? '· ' + r.settore : ''}</div>
+          <div class="item-meta">🕒 ${r.inizio || '-'} → ${r.fine || '-'}${r.trasferta && r.trasferta !== 'Nessuno' ? ' · 🚐 ' + r.trasferta : ''}</div>
+        ` : ''}
+        ${r.descrizione ? `<div class="item-body">${r.descrizione}</div>` : ''}
+      </div>`;
+    }).join('') || '<div class="card"><div class="item-meta">Nessun rapporto registrato in questo mese.</div></div>';
   }
 
   // ==================== ADMIN ====================
@@ -1493,9 +1608,21 @@
     if (hasCustomCalRole()) {
       const rec = getRecordForDate(d);
       const sent = (SYNC_DATA.dateInviate || []).includes(d) || !!rec;
-      badge.textContent = rec ? 'Già inviato · Aggiornabile' : 'Già inviato';
-      badge.style.display = sent ? 'inline-block' : 'none';
-      btn.textContent = rec ? '🔄 Aggiorna Rapporto' : '💾 Invia Rapporto';
+      const locked = sent && isDateLockedForOperaio(d);
+
+      if (locked) {
+        badge.className = 'badge b-err';
+        badge.textContent = '🔒 Bloccato (>5 gg)';
+        badge.style.display = 'inline-block';
+        btn.disabled = true;
+        btn.textContent = '🔒 Non modificabile (>5 giorni)';
+      } else {
+        badge.className = 'badge b-cyan';
+        badge.textContent = rec ? 'Già inviato · Aggiornabile' : 'Già inviato';
+        badge.style.display = sent ? 'inline-block' : 'none';
+        btn.disabled = false;
+        btn.textContent = rec ? '🔄 Aggiorna Rapporto' : '💾 Invia Rapporto';
+      }
 
       if (rec) {
         if (rec.cantiere) selectOptionCI('rCant', rec.cantiere);
@@ -1528,13 +1655,17 @@
     }
 
     const sent = (SYNC_DATA.dateInviate || []).includes(d);
+    badge.className = 'badge b-cyan';
     badge.textContent = 'Già inviato';
     badge.style.display = sent ? 'inline-block' : 'none';
+    btn.disabled = false;
     btn.textContent = '💾 Invia Rapporto';
   }
 
   function renderSyncData() {
     onRapportoDateChange();
+    renderMioStoricoMese();
+
     const compiti = SYNC_DATA.compiti || [];
     let unread = 0;
     document.getElementById('listCompiti').innerHTML = compiti.slice().reverse().map(c => {
@@ -1670,6 +1801,12 @@
     const veicolo = getOpVeicoloForSubmit();
     const rapporto = document.getElementById('rDesc').value.trim();
 
+    const alreadySent = (SYNC_DATA.dateInviate || []).includes(dataLavoro) || !!getRecordForDate(dataLavoro);
+    if (alreadySent && isDateLockedForOperaio(dataLavoro)) {
+      toast('🔒 Rapporto bloccato: non modificabile dopo 5 giorni.');
+      return;
+    }
+
     if (!dataLavoro || !cantiere || (!isUfficio && !rapporto)) {
       toast(isUfficio ? 'Compila Data e Cantiere.' : 'Compila Data, Cantiere e Descrizione.');
       return;
@@ -1693,6 +1830,7 @@
         await syncAll();
       } else {
         onRapportoDateChange();
+        renderMioStoricoMese();
       }
     }
   }
