@@ -70,7 +70,6 @@
 
     main.container { max-width: 720px; margin: 0 auto; padding: 14px 14px 24px; }
 
-    /* SUB-ABAS DENTRO DE RAPPORTO */
     .sub-tabs {
       display: grid; grid-template-columns: 1fr 1fr; gap: 6px;
       background: #E2E8F0; padding: 4px; border-radius: 12px; margin-bottom: 14px;
@@ -141,6 +140,7 @@
     .cal-cell.empty { border: none; background: transparent; cursor: default; pointer-events: none; }
     .cal-cell.past-ok { background: var(--ok); color: #fff; border-color: var(--ok); }
     .cal-cell.past-miss { background: var(--err); color: #fff; border-color: var(--err); }
+    .cal-cell.is-fest { background: #E6F5FC; color: #0077B3; border-color: #BAE6FD; }
     .cal-cell.is-today { border: 2px solid var(--cyan); }
     .cal-cell.is-sel { outline: 3px solid var(--dark); outline-offset: 1px; }
     .cal-leg {
@@ -214,6 +214,7 @@
     }
     .matrix-table th.sticky-col { background: #F8FAFC; z-index: 3; }
     .matrix-table .wknd { background: #F1F5F9; color: #94A3B8; }
+    .matrix-table .fest { background: #E6F5FC; color: #0077B3; font-weight: 700; }
     .cell-h { font-weight: 700; color: #0F172A; }
     .cell-f { background: #FEF3C7 !important; color: #92400E; font-weight: 700; }
     .cell-m { background: #FEE2E2 !important; color: #991B1B; font-weight: 700; }
@@ -269,8 +270,9 @@
       <div class="cal-days" id="opCalDays"></div>
       <div class="cal-leg">
         <span><i class="cal-sq" style="background:var(--ok);"></i>Inviato</span>
-        <span><i class="cal-sq" style="background:var(--err);"></i>Non fatto (feriale passato)</span>
-        <span><i class="cal-sq" style="background:#fff; border:1px solid #CBD5E1;"></i>Weekend / Oggi / Futuro</span>
+        <span><i class="cal-sq" style="background:var(--err);"></i>Non fatto</span>
+        <span><i class="cal-sq" style="background:#E6F5FC; border:1px solid #BAE6FD;"></i>Festività</span>
+        <span><i class="cal-sq" style="background:#fff; border:1px solid #CBD5E1;"></i>Weekend / Futuro</span>
       </div>
       <div style="margin-top:12px; display:flex; justify-content:flex-end;">
         <button type="button" class="btn btn-outline btn-sm" onclick="closeOpCal()">Chiudi</button>
@@ -340,7 +342,6 @@
 
       <!-- ==================== SEÇÕES OPERAIO / UFFICIO ==================== -->
       <section id="tab-rapporto" style="display:none;">
-        <!-- SUB-ABAS: COMPILA E STORICO MESE -->
         <div class="sub-tabs">
           <button type="button" class="stab-btn active" id="stab-compila" onclick="switchRapportoSub('compila')">✍️ Compila</button>
           <button type="button" class="stab-btn" id="stab-storico" onclick="switchRapportoSub('storico')">📜 Storico Mese</button>
@@ -410,7 +411,7 @@
           </div>
         </div>
 
-        <!-- SUB-ABA 2: STORICO MESE (SOLA LETTURA) -->
+        <!-- SUB-ABA 2: STORICO MESE -->
         <div id="sub-storico" style="display:none;">
           <div class="card">
             <div class="field" style="margin:0;">
@@ -683,7 +684,29 @@
     return '€ ' + Number(num || 0).toLocaleString('it-IT', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
   }
 
-  // Bloqueio de 5 dias para modificação por operários
+  function getPasquettaISO(year) {
+    const a = year % 19, b = Math.floor(year / 100), c = year % 100;
+    const d = Math.floor(b / 4), e = b % 4, f = Math.floor((b + 8) / 25);
+    const g = Math.floor((b - f + 1) / 3);
+    const h = (19 * a + b - d - g + 15) % 30;
+    const i = Math.floor(c / 4), k = c % 4;
+    const l = (32 + 2 * e + 2 * i - h - k) % 7;
+    const m = Math.floor((a + 11 * h + 22 * l) / 451);
+    const month = Math.floor((h + l - 7 * m + 114) / 31);
+    const day = ((h + l - 7 * m + 114) % 31) + 1;
+    const pasquetta = new Date(year, month - 1, day + 1);
+    return `${pasquetta.getFullYear()}-${String(pasquetta.getMonth() + 1).padStart(2, '0')}-${String(pasquetta.getDate()).padStart(2, '0')}`;
+  }
+
+  function isItalianHoliday(isoDate) {
+    if (!isoDate || !/^\d{4}-\d{2}-\d{2}$/.test(isoDate)) return false;
+    const year = Number(isoDate.slice(0, 4));
+    const md = isoDate.slice(5);
+    const fixed = ['01-01','01-06','04-25','05-01','06-02','08-15','11-01','12-08','12-25','12-26'];
+    if (fixed.includes(md)) return true;
+    return isoDate === getPasquettaISO(year);
+  }
+
   function isDateLockedForOperaio(isoDate) {
     if (!isOperaioRole() || !isoDate || !/^\d{4}-\d{2}-\d{2}$/.test(isoDate)) return false;
     const todayISO = getLocalISODate();
@@ -700,8 +723,9 @@
     const days = new Date(year, month, 0).getDate();
     let count = 0;
     for (let d = 1; d <= days; d++) {
+      const iso = `${year}-${String(month).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
       const dow = new Date(year, month - 1, d).getDay();
-      if (dow !== 0 && dow !== 6) count++;
+      if (dow !== 0 && dow !== 6 && !isItalianHoliday(iso)) count++;
     }
     return count;
   }
@@ -760,7 +784,7 @@
         if (p === 'Ferie' || p === 'Malattia') {
           const [ry, rm, rd] = r.data.split('-').map(Number);
           const dow = new Date(ry, rm - 1, rd).getDay();
-          if (dow !== 0 && dow !== 6) giustDates.add(r.data);
+          if (dow !== 0 && dow !== 6 && !isItalianHoliday(r.data)) giustDates.add(r.data);
         } else if (p === 'Presente') {
           mTot += calcOre(r);
           mTrasf += calcTrasferta(r);
@@ -1104,7 +1128,6 @@
     syncAll();
   }
 
-  // ==================== MINI CALENDARIO (OPERAIO E UFFICIO) ====================
   function openOpCal() {
     if (!hasCustomCalRole()) return;
     const cur = document.getElementById('rData').value || getLocalISODate();
@@ -1150,13 +1173,17 @@
       const iso = `${y}-${mm}-${dd}`;
       const dow = new Date(y, m, d).getDay();
       const isWeekend = (dow === 0 || dow === 6);
+      const isFest = isItalianHoliday(iso);
       const isPast = iso < todayISO;
       const isSent = sentSet.has(iso);
 
       let cls = 'cal-cell';
       if (isPast) {
         if (isSent) cls += ' past-ok';
+        else if (isFest) cls += ' is-fest';
         else if (!isWeekend) cls += ' past-miss';
+      } else if (isFest) {
+        cls += ' is-fest';
       }
       if (iso === todayISO) cls += ' is-today';
       if (iso === selISO) cls += ' is-sel';
@@ -1173,7 +1200,6 @@
     onRapportoDateChange();
   }
 
-  // ==================== STORICO MESE (SOLA LETTURA) ====================
   function renderMioStoricoMese() {
     const mese = document.getElementById('stMese').value;
     const rows = (SYNC_DATA.mieiRapporti || [])
@@ -1223,7 +1249,6 @@
     }).join('') || '<div class="card"><div class="item-meta">Nessun rapporto registrato in questo mese.</div></div>';
   }
 
-  // ==================== ADMIN ====================
   async function syncAdmin() {
     if (!AUTH || !navigator.onLine) return;
     try {
@@ -1505,8 +1530,10 @@
 
     let thead = '<thead><tr><th class="sticky-col">Dipendente</th>';
     for (let d = 1; d <= days; d++) {
+      const iso = `${year}-${String(month).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
       const dow = new Date(year, month - 1, d).getDay();
-      thead += `<th class="${(dow === 0 || dow === 6) ? 'wknd' : ''}">${d}</th>`;
+      const cls = isItalianHoliday(iso) ? 'fest' : ((dow === 0 || dow === 6) ? 'wknd' : '');
+      thead += `<th class="${cls}">${d}</th>`;
     }
     thead += '<th>GG</th><th>Tot</th></tr></thead>';
 
@@ -1516,12 +1543,14 @@
       let gg = 0, tot = 0;
       tbody += `<tr><td class="sticky-col">${dip}</td>`;
       for (let d = 1; d <= days; d++) {
+        const iso = `${year}-${String(month).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
         const dow = new Date(year, month - 1, d).getDay();
+        const isFest = isItalianHoliday(iso);
         const wk = (dow === 0 || dow === 6) ? 'wknd' : '';
         const recs = dMap[d];
 
         if (!recs || !recs.length) {
-          tbody += `<td class="${wk}">-</td>`;
+          tbody += isFest ? `<td class="fest" title="Festività">FS</td>` : `<td class="${wk}">-</td>`;
         } else {
           const presentes = recs.filter(x => x.presenza === 'Presente');
           if (presentes.length > 0) {
@@ -1583,7 +1612,6 @@
     renderAdminAss();
   }
 
-  // ==================== OPERAIO / UFFICIO ====================
   async function syncAll() {
     if (!AUTH || !navigator.onLine) return;
     try {
