@@ -422,9 +422,10 @@
             </div>
           </div>
 
-          <div class="kpi-grid-3">
+          <div class="kpi-grid">
             <div class="kpi ok"><div class="k-lbl">Giorni Lav.</div><div class="k-val" id="stGg">0</div></div>
             <div class="kpi"><div class="k-lbl">Ore Totali</div><div class="k-val" id="stOre">0 h</div></div>
+            <div class="kpi"><div class="k-lbl">Trasferta</div><div class="k-val" id="stTrasf">0 h</div></div>
             <div class="kpi warn"><div class="k-lbl">F / M / R</div><div class="k-val" id="stAss">0</div></div>
           </div>
 
@@ -1287,7 +1288,7 @@
     });
 
     const datesSorted = Object.keys(byDate).sort((a, b) => b.localeCompare(a));
-    let totGg = 0, totOre = 0, totAss = 0;
+    let totGg = 0, totOre = 0, totTrasf = 0, totAss = 0;
     const cardsHtml = [];
 
     datesSorted.forEach(dISO => {
@@ -1316,12 +1317,11 @@
       }
 
       totGg++;
-      let rawOre = 0, rawTrasf = 0, hasAndRit = false, hasAnyTrasf = false;
+      let rawOre = 0, rawTrasf = 0, hasAndRit = false;
       presentes.forEach(r => {
         rawOre += calcOre(r);
         rawTrasf += calcTrasferta(r);
         const mov = (r.trasferta || '').trim().toLowerCase();
-        if (mov && mov !== 'nessuno') hasAnyTrasf = true;
         if (mov.includes('andata') && mov.includes('ritorno')) hasAndRit = true;
       });
 
@@ -1340,10 +1340,12 @@
       } else if (isOp) {
         const extra = Math.max(0, rawOre - 8);
         showOre = Math.min(8, rawOre);
-        showTrasf = hasAnyTrasf ? (rawTrasf + extra) : 0;
+        showTrasf = rawTrasf + extra;
       }
 
       totOre += showOre;
+      totTrasf += showTrasf;
+
       const badgeTxt = showTrasf > 0
         ? `${showOre.toFixed(1)} h + ${showTrasf.toFixed(1)} t`
         : `${showOre.toFixed(1)} h`;
@@ -1365,6 +1367,7 @@
 
     document.getElementById('stGg').textContent = totGg;
     document.getElementById('stOre').textContent = totOre.toFixed(1) + ' h';
+    document.getElementById('stTrasf').textContent = totTrasf.toFixed(1) + ' h';
     document.getElementById('stAss').textContent = totAss;
     document.getElementById('listMioStorico').innerHTML = cardsHtml.join('') ||
       '<div class="card"><div class="item-meta">Nessun rapporto registrato in questo mese.</div></div>';
