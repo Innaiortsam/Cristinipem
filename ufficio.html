@@ -967,6 +967,7 @@
       const workDays = getWorkingDaysInMonth(ym);
       const giustDates = new Set();
       const presDates = new Set();
+      const byDay = {};
       let mTot = 0, mTrasf = 0;
 
       mRows.forEach(r => {
@@ -977,18 +978,17 @@
           if (dow !== 0 && dow !== 6 && !isItalianHoliday(r.data)) {
             giustDates.add(r.data);
           }
-        } else if (p === 'Presente') {
+        } else if (p === 'Presente' || calcOre(r) > 0) {
           presDates.add(r.data);
-          mTot += calcOre(r);
-          mTrasf += calcTrasferta(r);
-        } else {
-          const o = calcOre(r);
-          if (o > 0) {
-            presDates.add(r.data);
-            mTot += o;
-            mTrasf += calcTrasferta(r);
-          }
+          if (!byDay[r.data]) byDay[r.data] = [];
+          byDay[r.data].push(r);
         }
+      });
+
+      Object.values(byDay).forEach(dayRecs => {
+        const adj = calcDayAdjusted(dayRecs);
+        mTot += adj.ore;
+        mTrasf += adj.trasf;
       });
 
       const targetH = Math.max(0, (workDays - giustDates.size) * 8);
@@ -1597,6 +1597,27 @@
     return 0;
   }
 
+  // Regola accordo: se nel giorno c'è "Andata + Ritorno" e (ore + trasf) > 9h,
+  // fissa 8h lavorate + 1h di trasferta. Se solo Andata o solo Ritorno, calcolo normale.
+  function calcDayAdjusted(dayRecs) {
+    let rawOre = 0, rawTrasf = 0, hasAndRit = false;
+    dayRecs.forEach(r => {
+      rawOre += calcOre(r);
+      rawTrasf += calcTrasferta(r);
+      const mov = (r.trasferta || '').trim().toLowerCase();
+      if (mov.includes('andata') && mov.includes('ritorno')) hasAndRit = true;
+    });
+
+    if (hasAndRit) {
+      const effTrasf = rawTrasf > 0 ? rawTrasf : 1;
+      if (rawOre + effTrasf > 9) {
+        return { ore: Math.min(8, rawOre), trasf: 1 };
+      }
+      return { ore: rawOre, trasf: effTrasf };
+    }
+    return { ore: rawOre, trasf: rawTrasf };
+  }
+
   function fillSelect(id, items, firstLabel) {
     const el = document.getElementById(id);
     if (!el) return;
@@ -1979,11 +2000,9 @@
         } else {
           const presentes = recs.filter(x => x.presenza === 'Presente');
           if (presentes.length > 0) {
-            let dayOre = 0, dayTrasf = 0;
-            presentes.forEach(rec => {
-              dayOre += calcOre(rec);
-              dayTrasf += calcTrasferta(rec);
-            });
+            const adj = calcDayAdjusted(presentes);
+            const dayOre = adj.ore;
+            const dayTrasf = adj.trasf;
             gg++;
             ord += Math.min(8, dayOre);
             str += Math.max(0, dayOre - 8);
