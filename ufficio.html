@@ -126,7 +126,6 @@
 
     main.content { padding: 24px 28px 40px; max-width: 1540px; width: 100%; }
 
-    /* SUB-ABAS ESTILO NAVEGADOR (IL RAPPORTO) */
     .browser-tabs {
       display: flex; align-items: flex-end; gap: 6px; border-bottom: 2px solid var(--border);
       margin-bottom: 18px; padding-left: 6px;
@@ -217,6 +216,7 @@
     }
     .matrix-table th.sticky-col { background: #F8FAFC; z-index: 3; }
     .matrix-table .wknd { background: #F1F5F9; color: #94A3B8; }
+    .matrix-table .fest { background: #E6F5FC; color: #0077B3; font-weight: 700; }
     .cell-h { font-weight: 700; color: #0F172A; }
     .cell-f { background: #FEF3C7 !important; color: #92400E; font-weight: 700; }
     .cell-m { background: #FEE2E2 !important; color: #991B1B; font-weight: 700; }
@@ -407,7 +407,6 @@
               <div class="kpi warn"><div class="k-label">Assenze in Attesa</div><div class="k-val" id="dAss">0</div><div class="k-sub">Da approvare</div></div>
             </div>
 
-            <!-- BLOCO FINANCEIRO GERAL (SOMA DE TODOS OS FUNCIONÁRIOS + CUSTOS FIXOS DIREÇÃO) -->
             <div class="kpi-grid">
               <div class="kpi"><div class="k-label">Valore Ore Ordinarie</div><div class="k-val" id="dEuroOrd">€ 0,00</div><div class="k-sub" id="dEuroOrdSub">0.0 h ordinarie</div></div>
               <div class="kpi warn"><div class="k-label">Valore Straordinari</div><div class="k-val" id="dEuroStr">€ 0,00</div><div class="k-sub" id="dEuroStrSub">0.0 h straordinari</div></div>
@@ -446,7 +445,7 @@
               <button type="button" class="btab compact" id="btab-ilmio" onclick="switchRapportoSubTab('ilmio')">✍️ Il Mio</button>
             </div>
 
-            <!-- SUB-ABA 1: RPP (RIPOSO / MALATTIA / FERIE PARA QUALQUER FUNCIONÁRIO) -->
+            <!-- SUB-ABA 1: RPP -->
             <div id="subtab-rpp">
               <div class="card">
                 <div class="card-head">
@@ -475,7 +474,7 @@
               </div>
             </div>
 
-            <!-- SUB-ABA 2: IL MIO (RAPPORTO PESSOAL DO USUÁRIO LOGADO) -->
+            <!-- SUB-ABA 2: IL MIO -->
             <div id="subtab-ilmio" style="display:none;">
               <div class="card">
                 <div class="card-head">
@@ -593,7 +592,6 @@
               <div class="kpi warn"><div class="k-label">Settori Attivi</div><div class="k-val" id="rcSet">0</div></div>
             </div>
 
-            <!-- BLOCO DE CUSTOS DO CANTIERE (€) -->
             <div class="kpi-grid">
               <div class="kpi"><div class="k-label">Costo Ore Ordinarie</div><div class="k-val" id="rcEuroOrd">€ 0,00</div><div class="k-sub" id="rcEuroOrdSub">0.0 h ordinarie</div></div>
               <div class="kpi warn"><div class="k-label">Costo Straordinari</div><div class="k-val" id="rcEuroStr">€ 0,00</div><div class="k-sub" id="rcEuroStrSub">0.0 h straordinari</div></div>
@@ -670,7 +668,7 @@
                 </select>
               </div>
               <div style="font-size:12px; color:var(--muted); margin-left:auto;">
-                Legenda: <strong>Numero</strong> = Ore lavorate · <span class="badge b-warn">F</span> Ferie · <span class="badge b-err">M</span> Malattia · <span class="badge b-gray">R/A</span> Riposo/Assente
+                Legenda: <strong>Numero</strong> = Ore · <span class="badge b-cyan">FS</span> Festività · <span class="badge b-warn">F</span> Ferie · <span class="badge b-err">M</span> Malattia · <span class="badge b-gray">R/A</span> Riposo/Assente
               </div>
             </div>
 
@@ -869,14 +867,38 @@
     return '€ ' + Number(num || 0).toLocaleString('it-IT', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
   }
 
+  function getPasquettaISO(year) {
+    const a = year % 19, b = Math.floor(year / 100), c = year % 100;
+    const d = Math.floor(b / 4), e = b % 4, f = Math.floor((b + 8) / 25);
+    const g = Math.floor((b - f + 1) / 3);
+    const h = (19 * a + b - d - g + 15) % 30;
+    const i = Math.floor(c / 4), k = c % 4;
+    const l = (32 + 2 * e + 2 * i - h - k) % 7;
+    const m = Math.floor((a + 11 * h + 22 * l) / 451);
+    const month = Math.floor((h + l - 7 * m + 114) / 31);
+    const day = ((h + l - 7 * m + 114) % 31) + 1;
+    const pasquetta = new Date(year, month - 1, day + 1);
+    return `${pasquetta.getFullYear()}-${String(pasquetta.getMonth() + 1).padStart(2, '0')}-${String(pasquetta.getDate()).padStart(2, '0')}`;
+  }
+
+  function isItalianHoliday(isoDate) {
+    if (!isoDate || !/^\d{4}-\d{2}-\d{2}$/.test(isoDate)) return false;
+    const year = Number(isoDate.slice(0, 4));
+    const md = isoDate.slice(5);
+    const fixed = ['01-01','01-06','04-25','05-01','06-02','08-15','11-01','12-08','12-25','12-26'];
+    if (fixed.includes(md)) return true;
+    return isoDate === getPasquettaISO(year);
+  }
+
   function getWorkingDaysInMonth(ym) {
     if (!ym || !/^\d{4}-\d{2}$/.test(ym)) return 0;
     const [year, month] = ym.split('-').map(Number);
     const days = new Date(year, month, 0).getDate();
     let count = 0;
     for (let d = 1; d <= days; d++) {
+      const iso = `${year}-${String(month).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
       const dow = new Date(year, month - 1, d).getDay();
-      if (dow !== 0 && dow !== 6) count++;
+      if (dow !== 0 && dow !== 6 && !isItalianHoliday(iso)) count++;
     }
     return count;
   }
@@ -952,7 +974,7 @@
         if (p === 'Ferie' || p === 'Malattia') {
           const [ry, rm, rd] = r.data.split('-').map(Number);
           const dow = new Date(ry, rm - 1, rd).getDay();
-          if (dow !== 0 && dow !== 6) {
+          if (dow !== 0 && dow !== 6 && !isItalianHoliday(r.data)) {
             giustDates.add(r.data);
           }
         } else if (p === 'Presente') {
@@ -1194,7 +1216,6 @@
     saveOutbox(remaining);
   }
 
-  // ==================== SUB-ABAS IL RAPPORTO ====================
   function switchRapportoSubTab(which) {
     document.getElementById('subtab-rpp').style.display = (which === 'rpp') ? 'block' : 'none';
     document.getElementById('subtab-ilmio').style.display = (which === 'ilmio') ? 'block' : 'none';
@@ -1338,7 +1359,6 @@
     }
   }
 
-  // ==================== GESTIONE DIPENDENTI ====================
   function resetDipForm() {
     document.getElementById('dipEditId').value = '';
     document.getElementById('dipFormTitle').textContent = '➕ Nuovo Dipendente (Anagrafica + Configurazione)';
@@ -1477,7 +1497,6 @@
       ? DB_DATA.dipendenti
       : (DB_DATA.operai || []).map(o => ({ id: o.id, nome: o.nome, ruolo: o.ruolo, stato: 'Attivo', pin: o.pin }));
 
-    // Oculta sempre os nominativos de Admin da lista de funcionários
     const rows = list.filter(d => {
       if (String(d.ruolo || '').trim() === 'Admin') return false;
       if (st && (d.stato || 'Attivo') !== st) return false;
@@ -1936,9 +1955,10 @@
 
     let thead = '<thead><tr><th class="sticky-col">Dipendente</th>';
     for (let d = 1; d <= daysInMonth; d++) {
+      const iso = `${year}-${String(month).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
       const dow = new Date(year, month - 1, d).getDay();
-      const wk = (dow === 0 || dow === 6) ? 'wknd' : '';
-      thead += `<th class="${wk}">${d}</th>`;
+      const cls = isItalianHoliday(iso) ? 'fest' : ((dow === 0 || dow === 6) ? 'wknd' : '');
+      thead += `<th class="${cls}">${d}</th>`;
     }
     thead += '<th>GG</th><th>Ord</th><th>Str</th><th>Trasf</th><th>Tot</th></tr></thead>';
 
@@ -1948,12 +1968,14 @@
       let gg = 0, ord = 0, str = 0, trasf = 0, tot = 0;
       tbody += `<tr><td class="sticky-col">${dip}</td>`;
       for (let d = 1; d <= daysInMonth; d++) {
+        const iso = `${year}-${String(month).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
         const dow = new Date(year, month - 1, d).getDay();
+        const isFest = isItalianHoliday(iso);
         const wk = (dow === 0 || dow === 6) ? 'wknd' : '';
         const recs = dMap[d];
 
         if (!recs || !recs.length) {
-          tbody += `<td class="${wk}">-</td>`;
+          tbody += isFest ? `<td class="fest" title="Festività">FS</td>` : `<td class="${wk}">-</td>`;
         } else {
           const presentes = recs.filter(x => x.presenza === 'Presente');
           if (presentes.length > 0) {
