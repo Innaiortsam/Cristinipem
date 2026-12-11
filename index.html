@@ -409,6 +409,7 @@
 
             <div class="field"><label id="lblDesc">Descrizione Lavoro Svolto</label><textarea id="rDesc" placeholder="Descrivi brevemente i lavori eseguiti oggi..."></textarea></div>
             <button class="btn btn-primary" id="btnInviaRapporto" onclick="inviaRapporto()">💾 Invia Rapporto</button>
+            <button type="button" class="btn btn-outline" id="btnNuovoTurno" style="display:none; margin-top:8px;" onclick="preparaNuovoTurno()">➕ Aggiungi Altro Turno</button>
           </div>
         </div>
 
@@ -681,6 +682,7 @@
 
   let OP_CAL_YEAR = new Date().getFullYear();
   let OP_CAL_MONTH = new Date().getMonth();
+  let IS_NUOVO_TURNO = false;
 
   function isOperaioRole() {
     if (!AUTH) return false;
@@ -778,6 +780,25 @@
     return 0;
   }
 
+  function calcDayAdjusted(dayRecs) {
+    let rawOre = 0, rawTrasf = 0, hasAndRit = false;
+    dayRecs.forEach(r => {
+      rawOre += calcOre(r);
+      rawTrasf += calcTrasferta(r);
+      const mov = (r.trasferta || '').trim().toLowerCase();
+      if (mov.includes('andata') && mov.includes('ritorno')) hasAndRit = true;
+    });
+
+    if (hasAndRit) {
+      const effTrasf = rawTrasf > 0 ? rawTrasf : 1;
+      if (rawOre + effTrasf > 9) {
+        return { ore: Math.min(8, rawOre), trasf: 1 };
+      }
+      return { ore: rawOre, trasf: effTrasf };
+    }
+    return { ore: rawOre, trasf: rawTrasf };
+  }
+
   function getAdminDipendenteRates(dipName) {
     const dipInfo = (ADMIN_DATA.dipendenti || []).find(
       d => String(d.nome || '').trim().toLowerCase() === String(dipName || '').trim().toLowerCase()
@@ -802,6 +823,7 @@
     Object.entries(byMonth).forEach(([ym, mRows]) => {
       const workDays = getWorkingDaysInMonth(ym);
       const giustDates = new Set();
+      const byDay = {};
       let mTot = 0, mTrasf = 0;
 
       mRows.forEach(r => {
@@ -810,16 +832,16 @@
           const [ry, rm, rd] = r.data.split('-').map(Number);
           const dow = new Date(ry, rm - 1, rd).getDay();
           if (dow !== 0 && dow !== 6 && !isItalianHoliday(r.data)) giustDates.add(r.data);
-        } else if (p === 'Presente') {
-          mTot += calcOre(r);
-          mTrasf += calcTrasferta(r);
-        } else {
-          const o = calcOre(r);
-          if (o > 0) {
-            mTot += o;
-            mTrasf += calcTrasferta(r);
-          }
+        } else if (p === 'Presente' || calcOre(r) > 0) {
+          if (!byDay[r.data]) byDay[r.data] = [];
+          byDay[r.data].push(r);
         }
+      });
+
+      Object.values(byDay).forEach(dayRecs => {
+        const adj = calcDayAdjusted(dayRecs);
+        mTot += adj.ore;
+        mTrasf += adj.trasf;
       });
 
       const targetH = Math.max(0, (workDays - giustDates.size) * 8);
@@ -1234,6 +1256,22 @@
     onRapportoDateChange();
   }
 
+  function preparaNuovoTurno() {
+    IS_NUOVO_TURNO = true;
+    const badge = document.getElementById('dateStatusBadge');
+    badge.className = 'badge b-warn';
+    badge.textContent = '➕ Nuovo Turno';
+    badge.style.display = 'inline-block';
+
+    document.getElementById('btnInviaRapporto').textContent = '💾 Salva Nuovo Turno';
+    document.getElementById('btnNuovoTurno').style.display = 'none';
+    document.getElementById('rInizio').value = '';
+    document.getElementById('rFine').value = '';
+    document.getElementById('rTrasf').value = 'Nessuno';
+    document.getElementById('rDesc').value = '';
+    toast('Inserisci gli orari del nuovo turno e premi Salva.');
+  }
+
   function renderMioStoricoMese() {
     const mese = document.getElementById('stMese').value;
     const rows = (SYNC_DATA.mieiRapporti || [])
@@ -1241,46 +1279,95 @@
       .slice()
       .sort((a, b) => b.data.localeCompare(a.data));
 
-    const presDates = new Set();
-    let totOre = 0, totAss = 0;
-
+    const isOp = isOperaioRole();
+    const byDate = {};
     rows.forEach(r => {
-      const p = String(r.presenza || 'Presente').trim();
-      if (p === 'Ferie' || p === 'Malattia' || p === 'Riposo' || p === 'Assente') {
-        totAss++;
-      } else {
-        presDates.add(r.data);
-        totOre += calcOre(r);
-      }
+      if (!byDate[r.data]) byDate[r.data] = [];
+      byDate[r.data].push(r);
     });
 
-    document.getElementById('stGg').textContent = presDates.size;
+    const datesSorted = Object.keys(byDate).sort((a, b) => b.localeCompare(a));
+    let totGg = 0, totOre = 0, totAss = 0;
+    const cardsHtml = [];
+
+    datesSorted.forEach(dISO => {
+      const dayRecs = byDate[dISO];
+      const presentes = dayRecs.filter(r => {
+        const p = String(r.presenza || 'Presente').trim();
+        return p === 'Presente' || calcOre(r) > 0;
+      });
+
+      if (presentes.length === 0) {
+        const r = dayRecs[0];
+        const p = String(r.presenza || 'Assente').trim();
+        const isFerie = p === 'Ferie';
+        const isMal = p === 'Malattia';
+        const cardCls = isFerie ? 'warn' : (isMal ? 'err' : 'gray');
+        const bCls = isFerie ? 'b-warn' : (isMal ? 'b-err' : 'b-gray');
+        totAss++;
+        cardsHtml.push(`<div class="item-card ${cardCls}">
+          <div class="item-head">
+            <span class="item-title">📅 ${formatITDate(dISO)}</span>
+            <span class="badge ${bCls}">${p}</span>
+          </div>
+          ${r.descrizione ? `<div class="item-body">${r.descrizione}</div>` : ''}
+        </div>`);
+        return;
+      }
+
+      totGg++;
+      let rawOre = 0, rawTrasf = 0, hasAndRit = false, hasAnyTrasf = false;
+      presentes.forEach(r => {
+        rawOre += calcOre(r);
+        rawTrasf += calcTrasferta(r);
+        const mov = (r.trasferta || '').trim().toLowerCase();
+        if (mov && mov !== 'nessuno') hasAnyTrasf = true;
+        if (mov.includes('andata') && mov.includes('ritorno')) hasAndRit = true;
+      });
+
+      let showOre = rawOre;
+      let showTrasf = rawTrasf;
+
+      if (hasAndRit) {
+        const effT = rawTrasf > 0 ? rawTrasf : 1;
+        if (rawOre + effT > 9) {
+          showOre = Math.min(8, rawOre);
+          showTrasf = 1;
+        } else {
+          showOre = rawOre;
+          showTrasf = effT;
+        }
+      } else if (isOp) {
+        const extra = Math.max(0, rawOre - 8);
+        showOre = Math.min(8, rawOre);
+        showTrasf = hasAnyTrasf ? (rawTrasf + extra) : 0;
+      }
+
+      totOre += showOre;
+      const badgeTxt = showTrasf > 0
+        ? `${showOre.toFixed(1)} h + ${showTrasf.toFixed(1)} t`
+        : `${showOre.toFixed(1)} h`;
+
+      const cantList = [...new Set(presentes.map(r => r.cantiere).filter(Boolean))].join(' / ');
+      const descList = presentes.map(r => r.descrizione).filter(Boolean).join(' / ');
+      const orariList = presentes.map(r => `${r.inizio || '-'}→${r.fine || '-'}`).join(' · ');
+
+      cardsHtml.push(`<div class="item-card ok">
+        <div class="item-head">
+          <span class="item-title">📅 ${formatITDate(dISO)}</span>
+          <span class="badge b-ok">${badgeTxt}</span>
+        </div>
+        <div class="item-meta">🏗️ <strong>${cantList || '-'}</strong></div>
+        <div class="item-meta">🕒 ${orariList}${showTrasf > 0 ? ' · 🚐 Trasferta ' + showTrasf.toFixed(1) + 'h' : ''}</div>
+        ${descList ? `<div class="item-body">${descList}</div>` : ''}
+      </div>`);
+    });
+
+    document.getElementById('stGg').textContent = totGg;
     document.getElementById('stOre').textContent = totOre.toFixed(1) + ' h';
     document.getElementById('stAss').textContent = totAss;
-
-    document.getElementById('listMioStorico').innerHTML = rows.map(r => {
-      const p = String(r.presenza || 'Presente').trim();
-      const isFerie = p === 'Ferie';
-      const isMal = p === 'Malattia';
-      const isRip = p === 'Riposo' || p === 'Assente';
-
-      const cardCls = isFerie ? 'warn' : (isMal ? 'err' : (isRip ? 'gray' : 'ok'));
-      const bCls = isFerie ? 'b-warn' : (isMal ? 'b-err' : (isRip ? 'b-gray' : 'b-ok'));
-      const ore = calcOre(r);
-      const badgeTxt = (isFerie || isMal || isRip) ? p : `${ore.toFixed(1)} h`;
-
-      return `<div class="item-card ${cardCls}">
-        <div class="item-head">
-          <span class="item-title">📅 ${formatITDate(r.data)}</span>
-          <span class="badge ${bCls}">${badgeTxt}</span>
-        </div>
-        ${!(isFerie || isMal || isRip) ? `
-          <div class="item-meta">🏗️ <strong>${r.cantiere || '-'}</strong> ${r.settore ? '· ' + r.settore : ''}</div>
-          <div class="item-meta">🕒 ${r.inizio || '-'} → ${r.fine || '-'}${r.trasferta && r.trasferta !== 'Nessuno' ? ' · 🚐 ' + r.trasferta : ''}</div>
-        ` : ''}
-        ${r.descrizione ? `<div class="item-body">${r.descrizione}</div>` : ''}
-      </div>`;
-    }).join('') || '<div class="card"><div class="item-meta">Nessun rapporto registrato in questo mese.</div></div>';
+    document.getElementById('listMioStorico').innerHTML = cardsHtml.join('') ||
+      '<div class="card"><div class="item-meta">Nessun rapporto registrato in questo mese.</div></div>';
   }
 
   function renderMieiDdt() {
@@ -1611,15 +1698,17 @@
         } else {
           const presentes = recs.filter(x => x.presenza === 'Presente');
           if (presentes.length > 0) {
-            let dayOre = 0;
-            presentes.forEach(rec => { dayOre += calcOre(rec); });
+            const adj = calcDayAdjusted(presentes);
+            const dayOre = adj.ore;
             gg++;
             tot += dayOre;
 
             const isMulti = presentes.length > 1;
             const hTxt = Number.isInteger(dayOre) ? dayOre : dayOre.toFixed(1);
             const multiDot = isMulti ? '<span style="color:#0095D9;font-weight:900;">•</span>' : '';
-            const subTag = isMulti ? `<div style="font-size:7px;color:#0077B3;line-height:1;">${presentes.length}x</div>` : '';
+            const subTag = adj.trasf > 0
+              ? `<div style="font-size:7px;color:#0095D9;line-height:1;">+${Number.isInteger(adj.trasf) ? adj.trasf : adj.trasf.toFixed(1)}t</div>`
+              : (isMulti ? `<div style="font-size:7px;color:#0077B3;line-height:1;">${presentes.length}x</div>` : '');
             const tip = presentes.map(p => `${p.cantiere || 'Cantiere'} (${p.inizio || '-'}-${p.fine || '-'}: ${calcOre(p).toFixed(1)}h)`).join(' + ');
 
             tbody += `<td class="cell-h" title="${tip.replace(/"/g, '&quot;')}">${hTxt}${multiDot}${subTag}</td>`;
@@ -1683,12 +1772,14 @@
   }
 
   function onRapportoDateChange() {
+    IS_NUOVO_TURNO = false;
     const d = document.getElementById('rData').value || getLocalISODate();
     document.getElementById('rData').value = d;
     document.getElementById('opDateLabel').textContent = formatITDate(d);
 
     const badge = document.getElementById('dateStatusBadge');
     const btn = document.getElementById('btnInviaRapporto');
+    const btnNT = document.getElementById('btnNuovoTurno');
 
     if (hasCustomCalRole()) {
       const rec = getRecordForDate(d);
@@ -1701,12 +1792,14 @@
         badge.style.display = 'inline-block';
         btn.disabled = true;
         btn.textContent = '🔒 Non modificabile (>5 giorni)';
+        btnNT.style.display = 'none';
       } else {
         badge.className = 'badge b-cyan';
         badge.textContent = rec ? 'Già inviato · Aggiornabile' : 'Già inviato';
         badge.style.display = sent ? 'inline-block' : 'none';
         btn.disabled = false;
         btn.textContent = rec ? '🔄 Aggiorna Rapporto' : '💾 Invia Rapporto';
+        btnNT.style.display = sent ? 'inline-flex' : 'none';
       }
 
       if (rec) {
@@ -1745,6 +1838,7 @@
     badge.style.display = sent ? 'inline-block' : 'none';
     btn.disabled = false;
     btn.textContent = '💾 Invia Rapporto';
+    btnNT.style.display = 'none';
   }
 
   function renderSyncData() {
@@ -1882,7 +1976,7 @@
     const uscita = document.getElementById('rFine').value;
     const isUfficio = (AUTH.ruolo === 'Ufficio' || AUTH.ruolo === 'Admin');
     const pausaRaw = document.getElementById('rPausa').value;
-    const pausa = isUfficio ? (pausaRaw === '' ? '' : Number(pausaRaw)) : 1;
+    const pausa = isUfficio ? (pausaRaw === '' ? '' : Number(pausaRaw)) : '';
     const movimentoTrasferta = document.getElementById('rTrasf').value;
     const veicolo = getOpVeicoloForSubmit();
     const rapporto = document.getElementById('rDesc').value.trim();
@@ -1901,16 +1995,19 @@
     const payload = {
       type: 'rapporto', operaio: AUTH.nome, pin: AUTH.pin,
       dataLavoro, cantiere, settore, inizio, uscita, pausa,
-      movimentoTrasferta, veicolo, rapporto, idPwa: 'MOB-' + Date.now()
+      movimentoTrasferta, veicolo, rapporto,
+      nuovoTurno: IS_NUOVO_TURNO,
+      idPwa: 'MOB-' + Date.now()
     };
 
-    if (hasCustomCalRole()) {
+    if (hasCustomCalRole() && !IS_NUOVO_TURNO) {
       saveToPhoneRapporti(payload);
     }
 
     const ok = await sendPayload(payload, true);
 
     if (ok) {
+      IS_NUOVO_TURNO = false;
       if (!SYNC_DATA.dateInviate.includes(dataLavoro)) SYNC_DATA.dateInviate.push(dataLavoro);
       if (navigator.onLine) {
         await syncAll();
