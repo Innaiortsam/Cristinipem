@@ -154,6 +154,7 @@
       width: 100%; padding: 13px 16px; border: none; border-radius: 12px;
       font-size: 14.5px; font-weight: 700; cursor: pointer;
       display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+      text-decoration: none;
     }
     .btn:active { transform: scale(0.98); }
     .btn:disabled { cursor: not-allowed; opacity: 0.55; transform: none; }
@@ -466,20 +467,44 @@
         </div>
       </section>
 
+      <!-- DDT & FOTO CANTIERE (2 SUB-ABAS: INVIA DDT E I MIEI DDT) -->
       <section id="tab-ddt" style="display:none;">
-        <div class="card">
-          <div class="card-title"><span>📦 Invia DDT o Foto Cantiere</span></div>
-          <div class="row-2">
-            <div class="field"><label>Data Documento</label><input type="date" id="dData"></div>
-            <div class="field">
-              <label>Tipo</label>
-              <select id="dTipo"><option value="DDT Materiale">DDT Materiale</option><option value="Foto Cantiere">Foto Cantiere</option><option value="Ricevuta / Spesa">Ricevuta / Spesa</option></select>
+        <div class="sub-tabs">
+          <button type="button" class="stab-btn active" id="dtab-invia" onclick="switchDdtSub('invia')">📦 Invia DDT</button>
+          <button type="button" class="stab-btn" id="dtab-storico" onclick="switchDdtSub('storico')">📜 I Miei DDT</button>
+        </div>
+
+        <!-- SUB-ABA 1: INVIA DDT -->
+        <div id="sub-ddt-invia">
+          <div class="card">
+            <div class="card-title"><span>📦 Invia DDT o Foto Cantiere</span></div>
+            <div class="row-2">
+              <div class="field"><label>Data Documento</label><input type="date" id="dData"></div>
+              <div class="field">
+                <label>Tipo</label>
+                <select id="dTipo"><option value="DDT Materiale">DDT Materiale</option><option value="Foto Cantiere">Foto Cantiere</option><option value="Ricevuta / Spesa">Ricevuta / Spesa</option></select>
+              </div>
+            </div>
+            <div class="field"><label>Cantiere</label><select id="dCant"></select></div>
+            <div class="field"><label>Note</label><input type="text" id="dNote" placeholder="Es. Consegna tubazioni..."></div>
+            <div class="field"><label>Scatta Foto o Scegli File</label><input type="file" id="dFoto" accept="image/*,.pdf" capture="environment"></div>
+            <button class="btn btn-primary" onclick="inviaDdt()">📷 Invia Documento</button>
+          </div>
+        </div>
+
+        <!-- SUB-ABA 2: I MIEI DDT -->
+        <div id="sub-ddt-storico" style="display:none;">
+          <div class="card">
+            <div class="card-title" style="margin-bottom:8px;">
+              <span>📜 Documenti Inviati</span>
+              <button type="button" class="btn btn-outline btn-sm" onclick="document.getElementById('ddtMese').value=''; renderMieiDdt()">Tutti</button>
+            </div>
+            <div class="field" style="margin:0;">
+              <label>Filtra per Mese (Opzionale)</label>
+              <input type="month" id="ddtMese" onchange="renderMieiDdt()">
             </div>
           </div>
-          <div class="field"><label>Cantiere</label><select id="dCant"></select></div>
-          <div class="field"><label>Note</label><input type="text" id="dNote" placeholder="Es. Consegna tubazioni..."></div>
-          <div class="field"><label>Scatta Foto o Scegli File</label><input type="file" id="dFoto" accept="image/*,.pdf" capture="environment"></div>
-          <button class="btn btn-primary" onclick="inviaDdt()">📷 Invia Documento</button>
+          <div id="listMieiDdt"></div>
         </div>
       </section>
 
@@ -650,7 +675,7 @@
   const ONESIGNAL_APP_ID = "0cce1988-9c6d-49d0-92fa-89de27d103bc";
 
   let INIT_DATA = JSON.parse(localStorage.getItem('cristiniInit') || '{"operai":[],"cantieri":[],"settori":[],"veicoli":[]}');
-  let SYNC_DATA = JSON.parse(localStorage.getItem('cristiniSync') || '{"dateInviate":[],"mieiRapporti":[],"compiti":[],"assenze":[],"rapportiOggi":[],"assenzeGestione":[]}');
+  let SYNC_DATA = JSON.parse(localStorage.getItem('cristiniSync') || '{"dateInviate":[],"mieiRapporti":[],"mieiDdt":[],"compiti":[],"assenze":[],"rapportiOggi":[],"assenzeGestione":[]}');
   let ADMIN_DATA = JSON.parse(localStorage.getItem('cristiniAdminMob') || '{"rapporti":[],"assenze":[],"ddt":[],"dipendenti":[],"costiFissiAdmin":0}');
   let AUTH = JSON.parse(localStorage.getItem('cristiniAuth') || 'null');
 
@@ -934,6 +959,14 @@
     if (which === 'storico') renderMioStoricoMese();
   }
 
+  function switchDdtSub(which) {
+    document.getElementById('sub-ddt-invia').style.display = (which === 'invia') ? 'block' : 'none';
+    document.getElementById('sub-ddt-storico').style.display = (which === 'storico') ? 'block' : 'none';
+    document.getElementById('dtab-invia').classList.toggle('active', which === 'invia');
+    document.getElementById('dtab-storico').classList.toggle('active', which === 'storico');
+    if (which === 'storico') renderMieiDdt();
+  }
+
   function refreshApp() {
     if (!AUTH) return;
     if (AUTH.ruolo === 'Admin') syncAdmin();
@@ -1124,6 +1157,7 @@
     updateOutboxUI();
     switchTab('rapporto', document.querySelector('#navOperaio .bnav-btn'));
     switchRapportoSub('compila');
+    switchDdtSub('invia');
     renderSyncData();
     syncAll();
   }
@@ -1247,6 +1281,29 @@
         ${r.descrizione ? `<div class="item-body">${r.descrizione}</div>` : ''}
       </div>`;
     }).join('') || '<div class="card"><div class="item-meta">Nessun rapporto registrato in questo mese.</div></div>';
+  }
+
+  function renderMieiDdt() {
+    const mese = document.getElementById('ddtMese').value;
+    const rows = (SYNC_DATA.mieiDdt || [])
+      .filter(d => !mese || (d.dataDoc && d.dataDoc.startsWith(mese)))
+      .slice()
+      .reverse();
+
+    document.getElementById('listMieiDdt').innerHTML = rows.map(d => {
+      const linkBtn = d.allegato && d.allegato.startsWith('http')
+        ? `<div style="margin-top:8px;"><a href="${d.allegato}" target="_blank" class="btn btn-outline btn-sm">📷 Apri File / Foto</a></div>`
+        : '';
+      return `<div class="item-card ok">
+        <div class="item-head">
+          <span class="item-title">📅 ${formatITDate(d.dataDoc)} · ${d.tipo || 'DDT'}</span>
+          <span class="badge b-ok">✓ ${d.stato || 'Inviata'}</span>
+        </div>
+        <div class="item-meta">🏗️ <strong>${d.cantiere || '-'}</strong></div>
+        ${d.note ? `<div class="item-body">${d.note}</div>` : ''}
+        ${linkBtn}
+      </div>`;
+    }).join('') || '<div class="card"><div class="item-meta">Nessun DDT o foto inviata in questo periodo.</div></div>';
   }
 
   async function syncAdmin() {
@@ -1693,6 +1750,7 @@
   function renderSyncData() {
     onRapportoDateChange();
     renderMioStoricoMese();
+    renderMieiDdt();
 
     const compiti = SYNC_DATA.compiti || [];
     let unread = 0;
@@ -1892,7 +1950,11 @@
       type: 'ddt', operaio: AUTH.nome, pin: AUTH.pin,
       dataDoc, cantiere, tipoDoc, note, fotoBase64, fotoNome: file ? file.name : ''
     }, false);
-    if (ok) { document.getElementById('dNote').value = ''; document.getElementById('dFoto').value = ''; }
+    if (ok) {
+      document.getElementById('dNote').value = '';
+      document.getElementById('dFoto').value = '';
+      await syncAll();
+    }
   }
 
   async function confermaLettura(sheetName, row) {
