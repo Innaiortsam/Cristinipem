@@ -332,6 +332,7 @@
           <div class="nav-group">HR &amp; Documenti</div>
           <button class="nav-btn" id="nav-dipendenti" onclick="switchTab('dipendenti', 'Anagrafica & Gestione Dipendenti', this)">👥 Dipendenti</button>
           <button class="nav-btn" id="nav-assenze" onclick="switchTab('assenze', 'Richieste Assenze & Ferie', this)">🏖️ Richieste Assenze <span id="pendingAssBadge" class="pill-cnt" style="display:none;">0</span></button>
+          <button class="nav-btn" id="nav-materiali" onclick="switchTab('materiali', 'Richieste Materiale Cantiere', this)">🛒 Richieste Materiale <span id="pendingMatBadge" class="pill-cnt" style="display:none;">0</span></button>
           <button class="nav-btn ufficio-only" id="nav-ddt" onclick="switchTab('ddt', 'DDT & Foto Cantiere', this)">📦 DDT &amp; Foto Cantiere</button>
         </nav>
 
@@ -811,7 +812,40 @@
             </div>
           </section>
 
-          <!-- 9. DDT & FOTO CANTIERE -->
+          <!-- 9. RICHIESTE MATERIALE -->
+          <section id="tab-materiali" style="display:none;">
+            <div id="matAlert" class="alert-box"></div>
+            <div class="toolbar no-print">
+              <div class="f">
+                <label>Stato</label>
+                <select id="fmatStato" onchange="renderMateriali()">
+                  <option value="">Tutti</option>
+                  <option value="In Attesa" selected>In Attesa</option>
+                  <option value="In Lavorazione">In Lavorazione</option>
+                  <option value="Ordinato">Ordinato</option>
+                  <option value="Consegnato">Consegnato</option>
+                  <option value="Rifiutato">Rifiutato</option>
+                </select>
+              </div>
+              <div class="f"><label>Cantiere</label><select id="fmatCant" onchange="renderMateriali()"><option value="">Tutti</option></select></div>
+              <div class="f"><label>Dipendente</label><select id="fmatDip" onchange="renderMateriali()"><option value="">Tutti</option></select></div>
+            </div>
+
+            <div class="card table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Data</th><th>Dipendente</th><th>Cantiere</th><th>Urgenza</th>
+                    <th>Entro il</th><th>Materiali Richiesti</th><th>Stato</th>
+                    <th>Note Ufficio</th><th class="no-print">Foto</th><th class="no-print">Azioni</th>
+                  </tr>
+                </thead>
+                <tbody id="tbMateriali"></tbody>
+              </table>
+            </div>
+          </section>
+
+          <!-- 10. DDT & FOTO CANTIERE -->
           <section id="tab-ddt" style="display:none;">
             <div class="toolbar no-print">
               <div class="f"><label>Cantiere</label><select id="fddtCant" onchange="renderDdt()"><option value="">Tutti</option></select></div>
@@ -845,7 +879,7 @@
 <script>
   const API_URL = "https://script.google.com/macros/s/AKfycbwxr1ZivVYCFzTaOZ-6zuGYasel5dmjlh-4LSSC7d6o7ObQPnvZLcMoKjJlEJNnOIBd/exec";
 
-  let DB_DATA = { rapporti: [], assenze: [], ddt: [], operai: [], dipendenti: [], cantieri: [], cantieriInfo: [], settori: [], veicoli: [], costiFissiAdmin: 0, syncedAt: null };
+  let DB_DATA = { rapporti: [], assenze: [], ddt: [], materiali: [], operai: [], dipendenti: [], cantieri: [], cantieriInfo: [], settori: [], veicoli: [], costiFissiAdmin: 0, syncedAt: null };
   let CURRENT_TAB = 'dashboard';
 
   function formatDateIT(val) {
@@ -1153,6 +1187,7 @@
         rapporti: office.rapporti || [],
         assenze: office.assenze || [],
         ddt: office.ddt || [],
+        materiali: office.materiali || [],
         dipendenti: office.dipendenti || [],
         operai: init.operai || [],
         cantieri: (init.cantieri || []).map(c => c.nome),
@@ -1356,6 +1391,41 @@
       }
     } catch (e) {
       showAlert('assAlert', 'Errore di connessione durante l\'aggiornamento.', 'alert-err');
+    }
+  }
+
+  async function gestisciMateriale(row, stato, noteAttuali) {
+    const auth = JSON.parse(localStorage.getItem('cristiniUfficioAuth') || 'null');
+    if (!auth) return;
+    if (!navigator.onLine) {
+      showAlert('matAlert', 'Serve connessione internet per aggiornare lo stato.', 'alert-err');
+      return;
+    }
+    const noteUfficio = prompt(`Aggiornare lo stato su "${stato}"?\nNota per il dipendente (es. fornitore, data consegna):`, noteAttuali || '');
+    if (noteUfficio === null) return;
+
+    showAlert('matAlert', 'Aggiornamento richiesta materiale in corso...', 'alert-warn');
+    try {
+      const res = await fetch(API_URL, {
+        method: 'POST',
+        body: JSON.stringify({
+          type: 'aggiorna_materiale',
+          operaio: auth.nome,
+          pin: auth.pin,
+          row,
+          stato,
+          noteUfficio: noteUfficio.trim()
+        })
+      });
+      const j = await res.json();
+      if (j.status === 'success') {
+        showAlert('matAlert', `Richiesta aggiornata a "${stato}" e notifica inviata all'operaio!`, 'alert-ok');
+        await syncData();
+      } else {
+        showAlert('matAlert', 'Errore: ' + (j.message || j.status), 'alert-err');
+      }
+    } catch (e) {
+      showAlert('matAlert', 'Errore di connessione.', 'alert-err');
     }
   }
 
@@ -1597,8 +1667,6 @@
     return 0;
   }
 
-  // Regola accordo: se nel giorno c'è "Andata + Ritorno" e (ore + trasf) > 9h,
-  // fissa 8h lavorate + 1h di trasferta. Se solo Andata o solo Ritorno, calcolo normale.
   function calcDayAdjusted(dayRecs) {
     let rawOre = 0, rawTrasf = 0, hasAndRit = false;
     dayRecs.forEach(r => {
@@ -1648,6 +1716,8 @@
     fillSelect('rdDip', activeDips, null);
     fillSelect('rppDip', activeDips, 'Seleziona dipendente...');
     fillSelect('faDip', [...new Set(DB_DATA.assenze.map(a => a.dipendente).filter(Boolean))].sort(), 'Tutti');
+    fillSelect('fmatCant', [...new Set((DB_DATA.materiali || []).map(m => m.cantiere).filter(Boolean))].sort(), 'Tutti');
+    fillSelect('fmatDip', [...new Set((DB_DATA.materiali || []).map(m => m.dipendente).filter(Boolean))].sort(), 'Tutti');
     fillSelect('fddtCant', [...new Set(DB_DATA.ddt.map(d => d.cantiere).filter(Boolean))].sort(), 'Tutti');
     fillSelect('fddtDip', [...new Set(DB_DATA.ddt.map(d => d.dipendente).filter(Boolean))].sort(), 'Tutti');
 
@@ -2010,10 +2080,12 @@
             tot += dayOre;
 
             const isMulti = presentes.length > 1;
-            const hTxt = Number.isInteger(dayOre) ? dayOre : dayOre.toFixed(1);
+            const roundedOre = Math.round(dayOre * 10) / 10;
+            const hTxt = Number.isInteger(roundedOre) ? roundedOre : roundedOre.toFixed(1);
+            const roundedTrasf = Math.round(dayTrasf * 10) / 10;
             const multiDot = isMulti ? '<span style="color:#0095D9;font-weight:900;">•</span>' : '';
-            const tTxt = dayTrasf > 0
-              ? `<div style="font-size:8px;color:#0095D9;line-height:1;">+${Number.isInteger(dayTrasf) ? dayTrasf : dayTrasf.toFixed(1)}t</div>`
+            const tTxt = roundedTrasf > 0
+              ? `<div style="font-size:8px;color:#0095D9;line-height:1;">+${Number.isInteger(roundedTrasf) ? roundedTrasf : roundedTrasf.toFixed(1)}t</div>`
               : (isMulti ? `<div style="font-size:7.5px;color:#0077B3;line-height:1;">${presentes.length} cant.</div>` : '');
             const tip = presentes.map(p => `${p.cantiere || 'Cantiere'} (${p.inizio || '-'}-${p.fine || '-'}: ${calcOre(p).toFixed(1)}h)`).join(' + ');
 
@@ -2078,6 +2150,53 @@
     if (CURRENT_TAB === 'assenze') updatePrintMeta('Registro Richieste Assenze & Ferie');
   }
 
+  function renderMateriali() {
+    const all = DB_DATA.materiali || [];
+    const pend = all.filter(m => m.stato === 'In Attesa').length;
+    const badge = document.getElementById('pendingMatBadge');
+    if (badge) { badge.style.display = pend ? 'inline-block' : 'none'; badge.textContent = pend; }
+
+    const st = document.getElementById('fmatStato').value;
+    const cant = document.getElementById('fmatCant').value;
+    const dip = document.getElementById('fmatDip').value;
+
+    const rows = all.filter(m => {
+      if (st && m.stato !== st) return false;
+      if (cant && m.cantiere !== cant) return false;
+      if (dip && m.dipendente !== dip) return false;
+      return true;
+    }).slice().reverse();
+
+    document.getElementById('tbMateriali').innerHTML = rows.map(m => {
+      const urgCls = m.urgenza === 'Bloccante' ? 'b-err' : (m.urgenza === 'Urgente' ? 'b-warn' : 'b-gray');
+      const stCls = m.stato === 'Consegnato' ? 'b-ok' : (m.stato === 'Rifiutato' ? 'b-err' : (m.stato === 'Ordinato' ? 'b-cyan' : 'b-warn'));
+      const link = m.allegato && m.allegato.startsWith('http')
+        ? `<a href="${m.allegato}" target="_blank" class="btn btn-outline btn-xs">📷 Apri</a>` : '-';
+      const safeNote = (m.noteUfficio || '').replace(/'/g, "\\'");
+
+      return `<tr>
+        <td>${formatDateIT(m.dataInvio)}</td>
+        <td><strong>${m.dipendente}</strong></td>
+        <td>${m.cantiere}</td>
+        <td><span class="badge ${urgCls}">${m.urgenza}</span></td>
+        <td>${formatDateIT(m.dataNecessaria)}</td>
+        <td style="white-space:pre-line; max-width:280px;">${m.materiali}</td>
+        <td><span class="badge ${stCls}">${m.stato}</span></td>
+        <td>${m.noteUfficio || '-'}</td>
+        <td class="no-print">${link}</td>
+        <td class="no-print">
+          <div style="display:flex; gap:4px; flex-wrap:wrap;">
+            <button class="btn btn-primary btn-xs" onclick="gestisciMateriale(${m.row}, 'Ordinato', '${safeNote}')">🛒 Ordinato</button>
+            <button class="btn btn-ok btn-xs" onclick="gestisciMateriale(${m.row}, 'Consegnato', '${safeNote}')">✓ Consegnato</button>
+            <button class="btn btn-err btn-xs" onclick="gestisciMateriale(${m.row}, 'Rifiutato', '${safeNote}')">✕</button>
+          </div>
+        </td>
+      </tr>`;
+    }).join('') || '<tr><td colspan="10" style="text-align:center;color:var(--muted);padding:24px;">Nessuna richiesta materiale trovata</td></tr>';
+
+    if (CURRENT_TAB === 'materiali') updatePrintMeta('Registro Richieste Materiale Cantiere');
+  }
+
   function renderDdt() {
     const cant = document.getElementById('fddtCant').value;
     const dip = document.getElementById('fddtDip').value;
@@ -2108,13 +2227,14 @@
     renderPresenzeMensile();
     renderDipendenti();
     renderAssenze();
+    renderMateriali();
     renderDdt();
   }
 
   function switchTab(name, title, btn) {
     CURRENT_TAB = name;
     document.getElementById('topTitle').textContent = title;
-    ['dashboard','mio','rapporti','cantiere','dipendente','presenze','dipendenti','assenze','ddt'].forEach(t => {
+    ['dashboard','mio','rapporti','cantiere','dipendente','presenze','dipendenti','assenze','materiali','ddt'].forEach(t => {
       document.getElementById('tab-' + t).style.display = (t === name) ? 'block' : 'none';
     });
     document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
