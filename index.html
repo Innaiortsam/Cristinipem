@@ -1,7 +1,8 @@
 <!DOCTYPE html>
-<html lang="it">
+<html lang="it" translate="no">
 <head>
   <meta charset="UTF-8">
+  <meta name="google" content="notranslate">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
   <meta name="theme-color" content="#1B1F24">
   <meta name="apple-mobile-web-app-capable" content="yes">
@@ -107,6 +108,39 @@
     }
     .field textarea { min-height: 82px; resize: vertical; }
     .row-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+
+    .ddt-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .ddt-preview-grid {
+      display: grid; grid-template-columns: repeat(auto-fill, minmax(92px, 1fr));
+      gap: 8px; margin-top: 10px;
+    }
+    .ddt-thumb {
+      position: relative; border: 1px solid var(--border); border-radius: 10px;
+      background: #FAFBFD; padding: 5px; text-align: center; overflow: hidden;
+    }
+    .ddt-thumb img {
+      width: 100%; height: 74px; object-fit: cover; border-radius: 6px; display: block;
+    }
+    .ddt-thumb-pdf {
+      width: 100%; height: 74px; display: flex; flex-direction: column;
+      align-items: center; justify-content: center; gap: 2px;
+      background: var(--cyan-soft); color: var(--cyan-dark);
+      border-radius: 6px; font-size: 12px; font-weight: 800;
+    }
+    .ddt-thumb-name {
+      font-size: 10.5px; color: var(--muted); margin-top: 4px;
+      white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    }
+    .ddt-thumb-del {
+      position: absolute; top: 3px; right: 3px; width: 22px; height: 22px;
+      border: none; border-radius: 50%; background: rgba(220,38,38,0.92);
+      color: #fff; font-size: 12px; font-weight: 800; cursor: pointer;
+      display: flex; align-items: center; justify-content: center; padding: 0;
+    }
+    .ddt-status {
+      margin-top: 8px; font-size: 12.5px; font-weight: 600; color: var(--cyan-dark);
+      min-height: 18px;
+    }
 
     .op-date-btn {
       width: 100%; padding: 11px 12px; border: 1.5px solid #CBD5E1; border-radius: 10px;
@@ -253,7 +287,7 @@
     }
   </style>
 </head>
-<body>
+<body class="notranslate" translate="no">
 
   <div id="toast"></div>
 
@@ -300,7 +334,7 @@
 
       <div class="field">
         <label>Seleziona il tuo Nome</label>
-        <select id="loginUser"><option value="">Caricamento elenco...</option></select>
+        <select id="loginUser" class="notranslate" translate="no"><option value="">Caricamento elenco...</option></select>
       </div>
       <div class="field">
         <label>PIN Personale</label>
@@ -365,8 +399,8 @@
               </button>
             </div>
 
-            <div class="field"><label>Cantiere</label><select id="rCant"></select></div>
-            <div class="field"><label>Settore</label><select id="rSett"></select></div>
+            <div class="field"><label>Cantiere</label><select id="rCant" class="notranslate" translate="no"></select></div>
+            <div class="field"><label>Settore</label><select id="rSett" class="notranslate" translate="no"></select></div>
             <div class="row-2">
               <div class="field"><label id="lblInizio">Ora Inizio</label><input type="time" id="rInizio" value="08:00"></div>
               <div class="field"><label id="lblFine">Ora Uscita</label><input type="time" id="rFine" value="17:00"></div>
@@ -396,7 +430,7 @@
               </div>
               <div class="field">
                 <label>Veicolo</label>
-                <select id="rVeic" onchange="toggleOpVeicoloAltro()">
+                <select id="rVeic" class="notranslate" translate="no" onchange="toggleOpVeicoloAltro()">
                   <option value="">Nessuno</option>
                 </select>
               </div>
@@ -476,7 +510,7 @@
           <button type="button" class="stab-btn" id="dtab-storico" onclick="switchDdtSub('storico')">📜 I Miei DDT</button>
         </div>
 
-        <!-- SUB-ABA 1: INVIA DDT -->
+        <!-- SUB-ABA 1: INVIA DDT (MULTI-ALLEGATI) -->
         <div id="sub-ddt-invia">
           <div class="card">
             <div class="card-title"><span>📦 Invia DDT o Foto Cantiere</span></div>
@@ -487,10 +521,22 @@
                 <select id="dTipo"><option value="DDT Materiale">DDT Materiale</option><option value="Foto Cantiere">Foto Cantiere</option><option value="Ricevuta / Spesa">Ricevuta / Spesa</option></select>
               </div>
             </div>
-            <div class="field"><label>Cantiere</label><select id="dCant"></select></div>
+            <div class="field"><label>Cantiere</label><select id="dCant" class="notranslate" translate="no"></select></div>
             <div class="field"><label>Note</label><input type="text" id="dNote" placeholder="Es. Consegna tubazioni..."></div>
-            <div class="field"><label>Scatta Foto o Scegli File</label><input type="file" id="dFoto" accept="image/*,.pdf" capture="environment"></div>
-            <button class="btn btn-primary" onclick="inviaDdt()">📷 Invia Documento</button>
+
+            <div class="field">
+              <label>Foto o File Allegati (<span id="ddtCount">0</span>/8)</label>
+              <div class="ddt-actions">
+                <button type="button" class="btn btn-outline" onclick="document.getElementById('dFotoCam').click()">📷 Scatta foto</button>
+                <button type="button" class="btn btn-outline" onclick="document.getElementById('dFotoMulti').click()">📎 Galleria / PDF</button>
+              </div>
+              <input type="file" id="dFotoCam" accept="image/*" capture="environment" hidden onchange="aggiungiAllegatiDdt(this)">
+              <input type="file" id="dFotoMulti" accept="image/*,.pdf" multiple hidden onchange="aggiungiAllegatiDdt(this)">
+              <div id="ddtPreviewGrid" class="ddt-preview-grid"></div>
+              <div id="ddtUploadStatus" class="ddt-status"></div>
+            </div>
+
+            <button class="btn btn-primary" id="btnInviaDdt" onclick="inviaDdt()">📷 Invia Documento</button>
           </div>
         </div>
 
@@ -520,7 +566,7 @@
         <div id="sub-mat-invia">
           <div class="card">
             <div class="card-title"><span>🛒 Richiesta Materiale Cantiere</span></div>
-            <div class="field"><label>Cantiere *</label><select id="matCant"></select></div>
+            <div class="field"><label>Cantiere *</label><select id="matCant" class="notranslate" translate="no"></select></div>
             <div class="row-2">
               <div class="field">
                 <label>Urgenza</label>
@@ -612,7 +658,7 @@
           </div>
           <div class="field" style="margin-top:12px; margin-bottom:0;">
             <label>Cantiere</label>
-            <select id="admRapCant" onchange="renderAdminRap()"><option value="">Tutti</option></select>
+            <select id="admRapCant" class="notranslate" translate="no" onchange="renderAdminRap()"><option value="">Tutti</option></select>
           </div>
         </div>
         <div id="admRapList"></div>
@@ -626,7 +672,7 @@
           </div>
           <div class="field">
             <label>Seleziona Cantiere</label>
-            <select id="admCantSel" onchange="renderAdminCant()"><option value="">Tutti i Cantieri</option></select>
+            <select id="admCantSel" class="notranslate" translate="no" onchange="renderAdminCant()"><option value="">Tutti i Cantieri</option></select>
           </div>
           <div class="field" style="margin:0;">
             <label>Mese (Opzionale)</label>
@@ -713,6 +759,10 @@
   const API_URL = "https://script.google.com/macros/s/AKfycbwxr1ZivVYCFzTaOZ-6zuGYasel5dmjlh-4LSSC7d6o7ObQPnvZLcMoKjJlEJNnOIBd/exec";
   const ONESIGNAL_APP_ID = "0cce1988-9c6d-49d0-92fa-89de27d103bc";
 
+  const MAX_DDT_FILES = 8;
+  const MAX_DDT_PDF_MB = 10;
+  let DDT_FILES = []; // [{ file, previewUrl, isImage }]
+
   let INIT_DATA = JSON.parse(localStorage.getItem('cristiniInit') || '{"operai":[],"cantieri":[],"settori":[],"veicoli":[]}');
   let SYNC_DATA = JSON.parse(localStorage.getItem('cristiniSync') || '{"dateInviate":[],"mieiRapporti":[],"mieiDdt":[],"mieiMateriali":[],"compiti":[],"assenze":[],"rapportiOggi":[],"assenzeGestione":[]}');
   let ADMIN_DATA = JSON.parse(localStorage.getItem('cristiniAdminMob') || '{"rapporti":[],"assenze":[],"ddt":[],"dipendenti":[],"costiFissiAdmin":0}');
@@ -721,6 +771,15 @@
   let OP_CAL_YEAR = new Date().getFullYear();
   let OP_CAL_MONTH = new Date().getMonth();
   let IS_NUOVO_TURNO = false;
+
+  function escHtml(str) {
+    return String(str || '')
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&#39;');
+  }
 
   function isOperaioRole() {
     if (!AUTH) return false;
@@ -1065,7 +1124,7 @@
     const sel = document.getElementById('loginUser');
     if (!INIT_DATA.operai.length) return;
     sel.innerHTML = '<option value="">-- Scegli il tuo nome --</option>' +
-      INIT_DATA.operai.map(o => `<option value="${o.nome}">${o.nome}</option>`).join('');
+      INIT_DATA.operai.map(o => `<option class="notranslate" translate="no" value="${escHtml(o.nome)}">${escHtml(o.nome)}</option>`).join('');
   }
 
   function selectOptionCI(selectId, target) {
@@ -1128,19 +1187,19 @@
 
   function populateAppSelects() {
     const cOpts = '<option value="">-- Seleziona cantiere --</option>' +
-      (INIT_DATA.cantieri || []).map(c => `<option value="${c.nome}">${c.nome}</option>`).join('');
+      (INIT_DATA.cantieri || []).map(c => `<option class="notranslate" translate="no" value="${escHtml(c.nome)}">${escHtml(c.nome)}</option>`).join('');
     document.getElementById('rCant').innerHTML = cOpts;
     document.getElementById('dCant').innerHTML = cOpts;
     document.getElementById('matCant').innerHTML = cOpts;
     document.getElementById('rSett').innerHTML = '<option value="">-- Seleziona settore --</option>' +
-      (INIT_DATA.settori || []).map(s => `<option value="${s}">${s}</option>`).join('');
+      (INIT_DATA.settori || []).map(s => `<option class="notranslate" translate="no" value="${escHtml(s)}">${escHtml(s)}</option>`).join('');
 
     const vList = (INIT_DATA.veicoli || []).slice();
     if (isOperaioRole() && !vList.some(v => v.toLowerCase() === 'altro')) {
       vList.push('Altro');
     }
     document.getElementById('rVeic').innerHTML = '<option value="">Nessuno</option>' +
-      vList.map(v => `<option value="${v}">${v}</option>`).join('');
+      vList.map(v => `<option class="notranslate" translate="no" value="${escHtml(v)}">${escHtml(v)}</option>`).join('');
     toggleOpVeicoloAltro();
 
     if (AUTH && AUTH.ruolo === 'Ufficio') {
@@ -1429,9 +1488,12 @@
       .reverse();
 
     document.getElementById('listMieiDdt').innerHTML = rows.map(d => {
-      const linkBtn = d.allegato && d.allegato.startsWith('http')
-        ? `<div style="margin-top:8px;"><a href="${d.allegato}" target="_blank" class="btn btn-outline btn-sm">📷 Apri File / Foto</a></div>`
-        : '';
+      let linkBtn = '';
+      if (d.allegato && d.allegato.startsWith('http')) {
+        const isFolder = d.allegato.includes('/folders/');
+        const label = isFolder ? '📁 Apri Cartella Allegati' : '📷 Apri File / Foto';
+        linkBtn = `<div style="margin-top:8px;"><a href="${d.allegato}" target="_blank" class="btn btn-outline btn-sm">${label}</a></div>`;
+      }
       return `<div class="item-card ok">
         <div class="item-head">
           <span class="item-title">📅 ${formatITDate(d.dataDoc)} · ${d.tipo || 'DDT'}</span>
@@ -1559,7 +1621,7 @@
     if (!sel) return;
     const cur = sel.value;
     sel.innerHTML = `<option value="">${firstLabel}</option>` +
-      items.map(c => `<option value="${c}">${c}</option>`).join('');
+      items.map(c => `<option class="notranslate" translate="no" value="${escHtml(c)}">${escHtml(c)}</option>`).join('');
     if (items.includes(cur)) sel.value = cur;
   }
 
@@ -2077,6 +2139,11 @@
     }
   }
 
+  async function postJsonRaw(payload) {
+    const res = await fetch(API_URL, { method: 'POST', body: JSON.stringify(payload) });
+    return await res.json();
+  }
+
   function fileToBase64(file) {
     return new Promise((res, rej) => {
       if (!file) return res('');
@@ -2084,6 +2151,120 @@
       reader.onload = () => res(reader.result);
       reader.onerror = rej;
       reader.readAsDataURL(file);
+    });
+  }
+
+  // Comprime immagini prima dell'invio per caricamento rapido su 4G
+  function compressImageToDataUrl(file, maxWidth = 1600, quality = 0.78) {
+    return new Promise((resolve) => {
+      const img = new Image();
+      const objUrl = URL.createObjectURL(file);
+      img.onload = () => {
+        URL.revokeObjectURL(objUrl);
+        try {
+          let w = img.width;
+          let h = img.height;
+          if (w > maxWidth) {
+            h = Math.round((h * maxWidth) / w);
+            w = maxWidth;
+          }
+          const canvas = document.createElement('canvas');
+          canvas.width = w;
+          canvas.height = h;
+          canvas.getContext('2d').drawImage(img, 0, 0, w, h);
+          const dataUrl = canvas.toDataURL('image/jpeg', quality);
+          const jpgName = (file.name || 'foto.jpg').replace(/\.[^.]+$/, '') + '.jpg';
+          resolve({ base64: dataUrl, nome: jpgName });
+        } catch (err) {
+          fileToBase64(file).then(b64 => resolve({ base64: b64, nome: file.name || 'foto.jpg' }));
+        }
+      };
+      img.onerror = () => {
+        URL.revokeObjectURL(objUrl);
+        fileToBase64(file).then(b64 => resolve({ base64: b64, nome: file.name || 'foto.jpg' }));
+      };
+      img.src = objUrl;
+    });
+  }
+
+  async function prepareDdtFile(item) {
+    if (item.isImage) {
+      return await compressImageToDataUrl(item.file, 1600, 0.78);
+    }
+    const base64 = await fileToBase64(item.file);
+    return { base64, nome: item.file.name || 'allegato.pdf' };
+  }
+
+  function aggiungiAllegatiDdt(input) {
+    const nuovi = Array.from(input.files || []);
+    for (const file of nuovi) {
+      if (DDT_FILES.length >= MAX_DDT_FILES) {
+        toast(`Massimo ${MAX_DDT_FILES} file per invio.`);
+        break;
+      }
+      const isImage = Boolean(file.type && file.type.startsWith('image/'));
+      if (!isImage && file.size > MAX_DDT_PDF_MB * 1024 * 1024) {
+        toast(`File troppo grande (max ${MAX_DDT_PDF_MB} MB): ${file.name}`);
+        continue;
+      }
+      const previewUrl = isImage ? URL.createObjectURL(file) : null;
+      DDT_FILES.push({ file, previewUrl, isImage });
+    }
+    input.value = '';
+    renderDdtPreviews();
+  }
+
+  function rimuoviAllegatoDdt(index) {
+    const item = DDT_FILES[index];
+    if (item && item.previewUrl) URL.revokeObjectURL(item.previewUrl);
+    DDT_FILES.splice(index, 1);
+    renderDdtPreviews();
+  }
+
+  function svuotaAllegatiDdt() {
+    DDT_FILES.forEach(item => {
+      if (item.previewUrl) URL.revokeObjectURL(item.previewUrl);
+    });
+    DDT_FILES = [];
+    renderDdtPreviews();
+  }
+
+  function renderDdtPreviews() {
+    const countEl = document.getElementById('ddtCount');
+    const grid = document.getElementById('ddtPreviewGrid');
+    if (countEl) countEl.textContent = DDT_FILES.length;
+    if (!grid) return;
+    grid.innerHTML = '';
+
+    DDT_FILES.forEach((item, idx) => {
+      const card = document.createElement('div');
+      card.className = 'ddt-thumb';
+
+      if (item.isImage) {
+        const img = document.createElement('img');
+        img.src = item.previewUrl;
+        img.alt = item.file.name || 'Foto';
+        card.appendChild(img);
+      } else {
+        const pdfBox = document.createElement('div');
+        pdfBox.className = 'ddt-thumb-pdf';
+        pdfBox.innerHTML = '<span style="font-size:20px;">📄</span><span>PDF</span>';
+        card.appendChild(pdfBox);
+      }
+
+      const nameEl = document.createElement('div');
+      nameEl.className = 'ddt-thumb-name';
+      nameEl.textContent = item.file.name || `File ${idx + 1}`;
+      card.appendChild(nameEl);
+
+      const delBtn = document.createElement('button');
+      delBtn.type = 'button';
+      delBtn.className = 'ddt-thumb-del';
+      delBtn.textContent = '✕';
+      delBtn.onclick = () => rimuoviAllegatoDdt(idx);
+      card.appendChild(delBtn);
+
+      grid.appendChild(card);
     });
   }
 
@@ -2158,18 +2339,103 @@
     const cantiere = document.getElementById('dCant').value;
     const tipoDoc = document.getElementById('dTipo').value;
     const note = document.getElementById('dNote').value.trim();
-    const file = document.getElementById('dFoto').files[0];
-    if (!cantiere || !file) { toast('Seleziona Cantiere e allega la foto/file.'); return; }
+    const btn = document.getElementById('btnInviaDdt');
+    const statusEl = document.getElementById('ddtUploadStatus');
 
-    const fotoBase64 = await fileToBase64(file);
-    const ok = await sendPayload({
-      type: 'ddt', operaio: AUTH.nome, pin: AUTH.pin,
-      dataDoc, cantiere, tipoDoc, note, fotoBase64, fotoNome: file ? file.name : ''
-    }, false);
-    if (ok) {
+    if (!cantiere || DDT_FILES.length === 0) {
+      toast('Seleziona Cantiere e allega almeno una foto/file.');
+      return;
+    }
+    if (!navigator.onLine) {
+      toast('Serve connessione internet per inviare foto/DDT.');
+      return;
+    }
+
+    btn.disabled = true;
+    try {
+      // Caso 1: file singolo (invio diretto, 1 richiesta)
+      if (DDT_FILES.length === 1) {
+        statusEl.textContent = 'Preparazione e invio file...';
+        const prepared = await prepareDdtFile(DDT_FILES[0]);
+        const res = await postJsonRaw({
+          type: 'ddt',
+          operaio: AUTH.nome,
+          pin: AUTH.pin,
+          dataDoc,
+          cantiere,
+          tipoDoc,
+          note,
+          fotoBase64: prepared.base64,
+          fotoNome: prepared.nome
+        });
+        if (res.status !== 'success') {
+          throw new Error(res.message || res.status || 'Errore invio');
+        }
+      } else {
+        // Caso 2: più file (crea cartella Drive + caricamento sequenziale + riga/email unica)
+        statusEl.textContent = 'Creazione cartella allegati...';
+        const initRes = await postJsonRaw({
+          type: 'ddt_init_folder',
+          operaio: AUTH.nome,
+          pin: AUTH.pin,
+          dataDoc,
+          cantiere,
+          tipoDoc
+        });
+        if (initRes.status !== 'success') {
+          throw new Error(initRes.message || initRes.status || 'Errore creazione cartella');
+        }
+
+        const fileUrls = [];
+        for (let i = 0; i < DDT_FILES.length; i++) {
+          statusEl.textContent = `Caricamento allegato ${i + 1} di ${DDT_FILES.length}...`;
+          const prepared = await prepareDdtFile(DDT_FILES[i]);
+          const upRes = await postJsonRaw({
+            type: 'ddt_upload_file',
+            operaio: AUTH.nome,
+            pin: AUTH.pin,
+            folderId: initRes.folderId,
+            cantiere,
+            ordine: i + 1,
+            fotoBase64: prepared.base64,
+            fotoNome: prepared.nome
+          });
+          if (upRes.status !== 'success') {
+            throw new Error(upRes.message || upRes.status || `Errore caricando file ${i + 1}`);
+          }
+          fileUrls.push(upRes.url);
+        }
+
+        statusEl.textContent = 'Salvataggio e invio notifica...';
+        const finRes = await postJsonRaw({
+          type: 'ddt_finalize',
+          operaio: AUTH.nome,
+          pin: AUTH.pin,
+          id: initRes.id,
+          dataDoc,
+          cantiere,
+          tipoDoc,
+          note,
+          folderUrl: initRes.folderUrl,
+          fileUrls,
+          totaleFiles: fileUrls.length
+        });
+        if (finRes.status !== 'success') {
+          throw new Error(finRes.message || finRes.status || 'Errore salvataggio finale');
+        }
+      }
+
       document.getElementById('dNote').value = '';
-      document.getElementById('dFoto').value = '';
+      svuotaAllegatiDdt();
+      statusEl.textContent = '';
+      toast('Documento inviato con successo! ✓');
       await syncAll();
+      switchDdtSub('storico');
+    } catch (err) {
+      statusEl.textContent = '';
+      toast('Errore: ' + (err.message || 'connessione'));
+    } finally {
+      btn.disabled = false;
     }
   }
 
