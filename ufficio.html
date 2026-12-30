@@ -1121,6 +1121,7 @@
     document.querySelectorAll('[data-permesso]').forEach(el => {
       el.style.display = p[el.dataset.permesso] ? '' : 'none';
     });
+    document.querySelectorAll('[id^="dEuro"], [id^="rcEuro"]').forEach(el => { el.closest('.kpi').style.display = p.valori ? '' : 'none'; });
     document.getElementById('sideRole').textContent = isAdmin ? 'Direzione · Admin' : 'Ufficio · ' + (p.sottoSettore || 'sotto-settore da assegnare');
     const op = document.querySelector('#dipRuolo option[value="Admin"]');
     if (op) op.hidden = op.disabled = !isAdmin;
@@ -1759,7 +1760,9 @@
     const setActive = DB_DATA.settori.length ? DB_DATA.settori : [...new Set(DB_DATA.rapporti.map(r => r.settore).filter(Boolean))].sort();
 
     fillSelect('fDip', activeDips, 'Tutti');
-    fillSelect('rdDip', activeDips, null);
+    // Senza accesso ai valori ognuno vede solo il proprio riepilogo.
+    const io = (JSON.parse(localStorage.getItem('cristiniUfficioAuth') || '{}').nome || '');
+    fillSelect('rdDip', puo('valori') ? activeDips : activeDips.filter(n => n.toLowerCase() === io.toLowerCase()), null);
     fillSelect('corFiltroDip', [...new Set(DB_DATA.rapporti.map(r => r.dipendente))].sort(), 'Tutti');
     fillSelect('rppDip', activeDips, 'Seleziona dipendente...');
     fillSelect('faDip', [...new Set(DB_DATA.assenze.map(a => a.dipendente).filter(Boolean))].sort(), 'Tutti');
