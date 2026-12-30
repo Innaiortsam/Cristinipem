@@ -1708,6 +1708,11 @@
   }
 
   const calcOre = Regole.ore, calcTrasferta = Regole.viaggio;
+  // Ore di ogni rapporto dopo l'accordo andata + ritorno (8 h + 1 h di trasferta). Le ore registrate restano in Correggi Rapporti.
+  function oreConAccordo() {
+    const q = Regole.quote(DB_DATA.rapporti);
+    return r => q.has(r) ? q.get(r).ore : 0;
+  }
 
   function hasCantiereActivity(r) {
     return calcOre(r) > 0 || (r.inizio && r.inizio.trim() !== '') || (r.fine && r.fine.trim() !== '') || (r.descrizione && r.descrizione.trim() !== '');
@@ -1798,11 +1803,12 @@
     const mese = document.getElementById('dashMese').value;
     const rows = DB_DATA.rapporti.filter(r => !mese || r.data.startsWith(mese));
 
+    const oreAcc = oreConAccordo();
     let totOre = 0, presGg = 0;
     const cMap = {}, dMap = {}, byDip = {}, monthsSet = new Set();
     rows.forEach(r => {
       if (r.data) monthsSet.add(r.data.slice(0, 7));
-      const o = calcOre(r);
+      const o = oreAcc(r);
       totOre += o;
       if (r.presenza === 'Presente') presGg++;
       if (r.cantiere) cMap[r.cantiere] = (cMap[r.cantiere] || 0) + o;
@@ -1871,7 +1877,7 @@
       <tr>
         <td>${formatDateIT(r.data)}</td><td><strong>${r.dipendente}</strong></td><td>${r.cantiere}</td>
         <td>${r.settore}</td><td>${r.inizio || '-'} - ${r.fine || '-'}</td>
-        <td class="num"><strong>${calcOre(r).toFixed(1)}</strong></td><td>${r.descrizione}</td>
+        <td class="num"><strong>${oreAcc(r).toFixed(1)}</strong></td><td>${r.descrizione}</td>
       </tr>
     `).join('') || '<tr><td colspan="7" style="text-align:center;color:var(--muted);padding:20px;">Nessun rapporto trovato</td></tr>';
 
@@ -1932,9 +1938,10 @@
       return true;
     }).sort((a,b) => b.data.localeCompare(a.data) || a.dipendente.localeCompare(b.dipendente));
 
+    const oreAcc = oreConAccordo();
     let totalOre = 0; const dSet = new Set(), cSet = new Set();
     document.getElementById('tbRapporti').innerHTML = filtered.map(r => {
-      const ore = calcOre(r); totalOre += ore;
+      const ore = oreAcc(r); totalOre += ore;
       dSet.add(r.dipendente); if (r.cantiere) cSet.add(r.cantiere);
       const ruoloDip = ruoloMap[String(r.dipendente || '').trim().toLowerCase()] || 'Operaio';
       const rCls = ruoloDip === 'Admin' ? 'b-err' : (ruoloDip === 'Ufficio' ? 'b-cyan' : 'b-gray');
@@ -2071,7 +2078,7 @@
     document.getElementById('tbRiepilogoCantiere').innerHTML = rows.map(r => `
       <tr>
         <td>${formatDateIT(r.data)}</td><td><strong>${r.cantiere}</strong></td><td>${r.dipendente}</td><td>${r.settore}</td>
-        <td>${r.inizio || '-'} - ${r.fine || '-'}</td><td class="num"><strong>${calcOre(r).toFixed(2)}</strong></td>
+        <td>${r.inizio || '-'} - ${r.fine || '-'}</td><td class="num"><strong>${(quote.get(r) || { ore: 0 }).ore.toFixed(2)}</strong></td>
         <td>${r.descrizione}</td>
       </tr>
     `).join('') || '<tr><td colspan="7" style="text-align:center;color:var(--muted);padding:24px;">Nessuna lavorazione nel periodo</td></tr>';
@@ -2086,9 +2093,9 @@
       .sort((a,b) => a.data.localeCompare(b.data));
 
     const st = calcDipendenteMonthlyStats(dip, rows);
-    const cMap = {};
+    const cMap = {}, oreAcc = oreConAccordo();
     rows.forEach(r => {
-      const o = calcOre(r);
+      const o = oreAcc(r);
       if (r.cantiere && o > 0) cMap[r.cantiere] = (cMap[r.cantiere] || 0) + o;
     });
 
@@ -2122,7 +2129,7 @@
       <tr>
         <td>${formatDateIT(r.data)}</td><td>${r.presenza}</td><td><strong>${r.cantiere}</strong></td>
         <td>${r.settore}</td><td>${r.inizio || '-'} - ${r.fine || '-'}</td><td class="num">${r.pausa !== '' ? r.pausa : '-'}</td>
-        <td class="num"><strong>${calcOre(r).toFixed(2)}</strong></td><td>${r.descrizione}</td>
+        <td class="num"><strong>${oreAcc(r).toFixed(2)}</strong></td><td>${r.descrizione}</td>
       </tr>
     `).join('') || '<tr><td colspan="8" style="text-align:center;color:var(--muted);padding:24px;">Nessuna registrazione nel periodo</td></tr>';
 

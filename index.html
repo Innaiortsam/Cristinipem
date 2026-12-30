@@ -1565,7 +1565,14 @@
     if (items.includes(cur)) sel.value = cur;
   }
 
+  // Ore di ogni rapporto dopo l'accordo andata + ritorno (8 h + 1 h di trasferta).
+  function oreConAccordo() {
+    const q = Regole.quote(ADMIN_DATA.rapporti || []);
+    return r => q.has(r) ? q.get(r).ore : 0;
+  }
+
   function renderAdminDash() {
+    const oreAcc = oreConAccordo();
     const mese = document.getElementById('admDashMese').value;
     const rows = (ADMIN_DATA.rapporti || []).filter(r => !mese || r.data.startsWith(mese));
 
@@ -1573,7 +1580,7 @@
     const cSet = new Set(), byDip = {}, monthsSet = new Set();
     rows.forEach(r => {
       if (r.data) monthsSet.add(r.data.slice(0, 7));
-      const o = Regole.ore(r);
+      const o = oreAcc(r);
       ore += o;
       if (r.cantiere) cSet.add(r.cantiere);
       if (r.dipendente) {
@@ -1632,7 +1639,7 @@
       <div class="item-card">
         <div class="item-head">
           <span class="item-title">${r.dipendente}</span>
-          <span class="badge b-cyan">${formatITDate(r.data)} · ${Regole.ore(r).toFixed(1)}h</span>
+          <span class="badge b-cyan">${formatITDate(r.data)} · ${oreAcc(r).toFixed(1)}h</span>
         </div>
         <div class="item-meta">${r.cantiere} · ${r.inizio || '-'} - ${r.fine || '-'} ${r.pausa !== '' ? '(Pausa ' + r.pausa + 'h)' : ''}</div>
         <div class="item-body">${r.descrizione}</div>
@@ -1656,6 +1663,7 @@
   }
 
   function renderAdminRap() {
+    const oreAcc = oreConAccordo();
     const dal = document.getElementById('admRapDal').value;
     const al = document.getElementById('admRapAl').value;
     const gruppo = document.getElementById('admRapGruppo').value;
@@ -1688,7 +1696,7 @@
           <span class="item-title">${r.dipendente}</span>
           <span class="badge ${rCls}">${ruolo}</span>
         </div>
-        <div class="item-meta">📅 ${formatITDate(r.data)} · 🕒 <strong>${r.inizio || '-'} → ${r.fine || '-'}</strong> ${r.pausa !== '' ? '· Pausa ' + r.pausa + 'h' : ''} · <strong>${Regole.ore(r).toFixed(1)}h</strong></div>
+        <div class="item-meta">📅 ${formatITDate(r.data)} · 🕒 <strong>${r.inizio || '-'} → ${r.fine || '-'}</strong> ${r.pausa !== '' ? '· Pausa ' + r.pausa + 'h' : ''} · <strong>${oreAcc(r).toFixed(1)}h</strong></div>
         <div class="item-meta">🏗️ ${r.cantiere || '-'} ${r.settore ? '· ' + r.settore : ''}</div>
         <div class="item-body">${r.descrizione || '-'}</div>
       </div>`;
@@ -1696,6 +1704,7 @@
   }
 
   function renderAdminCant() {
+    const oreAcc = oreConAccordo();
     const mese = document.getElementById('admCantMese').value;
     const meseFiltered = (ADMIN_DATA.rapporti || []).filter(r =>
       r.cantiere && hasCantiereActivity(r) && (!mese || r.data.startsWith(mese))
@@ -1759,7 +1768,7 @@
       <div class="item-card">
         <div class="item-head">
           <span class="item-title">${r.cantiere}</span>
-          <span class="badge b-cyan">${formatITDate(r.data)} · ${Regole.ore(r).toFixed(1)}h</span>
+          <span class="badge b-cyan">${formatITDate(r.data)} · ${oreAcc(r).toFixed(1)}h</span>
         </div>
         <div class="item-meta">👷 <strong>${r.dipendente}</strong> ${r.settore ? '· ' + r.settore : ''} · 🕒 ${r.inizio || '-'} → ${r.fine || '-'}</div>
         <div class="item-body">${r.descrizione || '-'}</div>
