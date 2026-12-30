@@ -25,6 +25,15 @@
       --shadow: 0 1px 3px rgba(15, 23, 42, 0.06), 0 4px 12px rgba(15, 23, 42, 0.04);
     }
 
+    .cal-pop { position: absolute; top: 100%; left: 0; z-index: 40; margin-top: 6px; width: 290px; background: #fff; border: 1px solid #CBD5E1; border-radius: 12px; box-shadow: 0 12px 32px rgba(15,23,42,.18); padding: 12px; }
+    .cal-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px; font-weight: 700; text-transform: capitalize; }
+    .cal-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 3px; text-align: center; font-size: 12px; }
+    .cal-grid span { color: var(--muted); font-weight: 700; padding: 3px 0; }
+    .cal-grid button { border: 1px solid transparent; background: none; border-radius: 7px; padding: 7px 0; cursor: pointer; color: var(--muted); font-size: 13px; }
+    .cal-grid button:hover { border-color: var(--cyan); }
+    .cal-grid button.dati { background: #E0F2FE; color: #075985; font-weight: 700; }
+    .cal-grid button.sel { background: var(--cyan); color: #fff; }
+
     * { box-sizing: border-box; font-family: 'Segoe UI', Inter, system-ui, -apple-system, sans-serif; }
     body { margin: 0; background: var(--bg); color: var(--text); font-size: 14px; }
 
@@ -326,12 +335,14 @@
           <div class="nav-group">Consultazione &amp; Report</div>
           <button class="nav-btn" id="nav-rapporti" onclick="switchTab('rapporti', 'Rapporto Giornaliero', this)">📋 Rapporto Giornaliero</button>
           <button class="nav-btn" id="nav-cantiere" onclick="switchTab('cantiere', 'Riepilogo Cantiere', this)">🏗️ Riepilogo Cantiere</button>
-          <button class="nav-btn ufficio-only" id="nav-dipendente" onclick="switchTab('dipendente', 'Riepilogo Dipendente', this)">👷 Riepilogo Dipendente</button>
+          <button class="nav-btn" id="nav-dipendente" onclick="switchTab('dipendente', 'Riepilogo Dipendente', this)">👷 Riepilogo Dipendente</button>
           <button class="nav-btn" id="nav-presenze" onclick="switchTab('presenze', 'Presenze Mensile (Matrice)', this)">📅 Presenze Mensile</button>
 
+          <button class="nav-btn" id="nav-correzioni" data-permesso="correzioni" onclick="switchTab('correzioni', 'Correggi Rapporti', this)">🛠️ Correggi Rapporti</button>
+
           <div class="nav-group">HR &amp; Documenti</div>
-          <button class="nav-btn" id="nav-dipendenti" onclick="switchTab('dipendenti', 'Anagrafica & Gestione Dipendenti', this)">👥 Dipendenti</button>
-          <button class="nav-btn" id="nav-assenze" onclick="switchTab('assenze', 'Richieste Assenze & Ferie', this)">🏖️ Richieste Assenze <span id="pendingAssBadge" class="pill-cnt" style="display:none;">0</span></button>
+          <button class="nav-btn" id="nav-dipendenti" data-permesso="dipendenti" onclick="switchTab('dipendenti', 'Anagrafica & Gestione Dipendenti', this)">👥 Dipendenti</button>
+          <button class="nav-btn" id="nav-assenze" data-permesso="assenze" onclick="switchTab('assenze', 'Richieste Assenze & Ferie', this)">🏖️ Richieste Assenze <span id="pendingAssBadge" class="pill-cnt" style="display:none;">0</span></button>
           <button class="nav-btn" id="nav-materiali" onclick="switchTab('materiali', 'Richieste Materiale Cantiere', this)">🛒 Richieste Materiale <span id="pendingMatBadge" class="pill-cnt" style="display:none;">0</span></button>
           <button class="nav-btn ufficio-only" id="nav-ddt" onclick="switchTab('ddt', 'DDT & Foto Cantiere', this)">📦 DDT &amp; Foto Cantiere</button>
         </nav>
@@ -397,7 +408,8 @@
             <div class="toolbar no-print">
               <div class="f"><label>Mese di Analisi</label><input type="month" id="dashMese" onchange="renderDashboard()"></div>
               <button class="btn btn-outline" onclick="document.getElementById('dashMese').value=''; renderDashboard()">Tutto lo Storico</button>
-              <button class="btn btn-outline" style="margin-left:auto;" onclick="configuraCostiDirezione()">💼 Costi Direzione: <strong id="btnCostiAdminVal">€ 0,00</strong>/mese</button>
+              <button class="btn btn-outline" data-permesso="valori" style="margin-left:auto;" onclick="configuraFestivo()">🎄 Festivo: <strong id="btnFestivoVal">+50%</strong></button>
+              <button class="btn btn-outline" data-permesso="valori" onclick="configuraCostiDirezione()">💼 Costi Direzione: <strong id="btnCostiAdminVal">€ 0,00</strong>/mese</button>
             </div>
 
             <div class="kpi-grid">
@@ -412,6 +424,8 @@
               <div class="kpi"><div class="k-label">Valore Ore Ordinarie</div><div class="k-val" id="dEuroOrd">€ 0,00</div><div class="k-sub" id="dEuroOrdSub">0.0 h ordinarie</div></div>
               <div class="kpi warn"><div class="k-label">Valore Straordinari</div><div class="k-val" id="dEuroStr">€ 0,00</div><div class="k-sub" id="dEuroStrSub">0.0 h straordinari</div></div>
               <div class="kpi"><div class="k-label">Valore Trasferta / Trasporto</div><div class="k-val" id="dEuroTrasf">€ 0,00</div><div class="k-sub" id="dEuroTrasfSub">0.0 h trasferta</div></div>
+              <div class="kpi"><div class="k-label">Lavoro Festivo</div><div class="k-val" id="dEuroFest">€ 0,00</div><div class="k-sub" id="dEuroFestSub">-</div></div>
+              <div class="kpi"><div class="k-label">Assenze e Festività Pagate</div><div class="k-val" id="dEuroAss">€ 0,00</div><div class="k-sub" id="dEuroAssSub">-</div></div>
               <div class="kpi ok"><div class="k-label">Totale Compenso Stimato</div><div class="k-val" id="dEuroTot">€ 0,00</div><div class="k-sub" id="dEuroTotSub">Somma di tutti i dipendenti</div></div>
             </div>
 
@@ -442,7 +456,7 @@
             <div id="mioAlert" class="alert-box"></div>
 
             <div class="browser-tabs no-print">
-              <button type="button" class="btab active" id="btab-rpp" onclick="switchRapportoSubTab('rpp')">📋 RPP · Assenze &amp; Riposi</button>
+              <button type="button" class="btab active" id="btab-rpp" data-permesso="assenze" onclick="switchRapportoSubTab('rpp')">📋 RPP · Assenze &amp; Riposi</button>
               <button type="button" class="btab compact" id="btab-ilmio" onclick="switchRapportoSubTab('ilmio')">✍️ Il Mio</button>
             </div>
 
@@ -582,8 +596,13 @@
           <section id="tab-cantiere" style="display:none;">
             <div class="toolbar no-print">
               <div class="f" style="max-width:320px;"><label>Seleziona Cantiere</label><select id="rcCant" onchange="renderRiepilogoCantiere()"></select></div>
-              <div class="f"><label>Mese (Opzionale)</label><input type="month" id="rcMese" onchange="renderRiepilogoCantiere()"></div>
-              <button class="btn btn-outline" onclick="document.getElementById('rcMese').value=''; renderRiepilogoCantiere()">Tutto lo Storico</button>
+              <div class="f" style="position:relative;">
+                <label>Periodo (mese o giorno)</label>
+                <input type="hidden" id="rcMese"><input type="hidden" id="rcGiorno">
+                <button type="button" class="btn btn-outline" id="rcCalBtn" style="width:100%;" aria-expanded="false" onclick="apriCalCantiere(event)">📅</button>
+                <div id="rcCal" class="cal-pop" style="display:none;" onclick="event.stopPropagation()"></div>
+              </div>
+              <button class="btn btn-outline" onclick="scegliPeriodoCantiere('', '')">Tutto lo Storico</button>
             </div>
 
             <div class="kpi-grid">
@@ -636,7 +655,9 @@
               <div class="kpi"><div class="k-label">Valore Ore Ordinarie</div><div class="k-val" id="rdEuroOrd">€ 0,00</div><div class="k-sub" id="rdEuroOrdSub">-</div></div>
               <div class="kpi warn"><div class="k-label">Valore Straordinari</div><div class="k-val" id="rdEuroStr">€ 0,00</div><div class="k-sub" id="rdEuroStrSub">-</div></div>
               <div class="kpi"><div class="k-label">Valore Trasferta / Trasporto</div><div class="k-val" id="rdEuroTrasf">€ 0,00</div><div class="k-sub" id="rdEuroTrasfSub">-</div></div>
-              <div class="kpi ok"><div class="k-label">Totale Compenso Stimato</div><div class="k-val" id="rdEuroTot">€ 0,00</div><div class="k-sub">Ordinario + Straordinario + Trasferta</div></div>
+              <div class="kpi"><div class="k-label">Lavoro Festivo</div><div class="k-val" id="rdEuroFest">€ 0,00</div><div class="k-sub" id="rdEuroFestSub">-</div></div>
+              <div class="kpi"><div class="k-label">Assenze e Festività Pagate</div><div class="k-val" id="rdEuroAss">€ 0,00</div><div class="k-sub" id="rdEuroAssSub">-</div></div>
+              <div class="kpi ok"><div class="k-label">Totale Compenso Stimato</div><div class="k-val" id="rdEuroTot">€ 0,00</div><div class="k-sub">Tutte le voci, stima lorda interna</div></div>
             </div>
 
             <div class="card">
@@ -669,13 +690,48 @@
                 </select>
               </div>
               <div style="font-size:12px; color:var(--muted); margin-left:auto;">
-                Legenda: <strong>Numero</strong> = Ore · <span class="badge b-cyan">FS</span> Festività · <span class="badge b-warn">F</span> Ferie · <span class="badge b-err">M</span> Malattia · <span class="badge b-gray">R/A</span> Riposo/Assente
+                Legenda: <strong>8</strong> = ore ordinarie · <strong style="color:#B45309">+3 str</strong> = straordinario del giorno · <strong style="color:#0077B3">🚐4</strong> = ore di viaggio · <span class="badge b-cyan">FS</span> Festività · <span class="badge b-warn">F</span> Ferie · <span class="badge b-err">M</span> Malattia · <span class="badge b-gray">R/A</span> Riposo/Assente
               </div>
             </div>
 
             <div class="card table-wrap">
               <table class="matrix-table" id="tbPresenzeMensile"></table>
             </div>
+          </section>
+
+          <!-- CORREZIONE RAPPORTI -->
+          <section id="tab-correzioni" style="display:none;">
+            <div id="corAlert" class="alert-box"></div>
+            <div class="card" id="corForm" style="display:none;">
+              <div class="card-head"><h3 id="corTitolo">Correggi</h3><button class="btn btn-outline btn-xs" onclick="chiudiCorrezione()">Chiudi</button></div>
+              <div class="card-body"><div class="form-grid">
+                <div class="field"><label>Data *</label><input type="date" id="corData"></div>
+                <div class="field"><label>Dipendente *</label><select id="corDipSel"></select></div>
+                <div class="field"><label>Presenza *</label><select id="corPres"><option>Presente</option><option>Ferie</option><option>Malattia</option><option>Riposo</option><option>Permesso</option><option>Assente</option><option>Altro</option></select></div>
+                <div class="field"><label>Cantiere</label><select id="corCant"></select></div>
+                <div class="field"><label>Settore</label><select id="corSett"></select></div>
+                <div class="field"><label>Movimento Trasferta</label><select id="corTrasf"><option>Nessuno</option><option>Andata</option><option>Ritorno</option><option>Andata + Ritorno</option></select></div>
+                <div class="field"><label>Entrata</label><input type="time" id="corInizio"></div>
+                <div class="field"><label>Uscita</label><input type="time" id="corFine"></div>
+                <div class="field"><label>Pausa (ore)</label><input type="number" id="corPausa" min="0" max="5" step="0.25"></div>
+                <div class="field span-3"><label>Descrizione</label><input type="text" id="corDesc"></div>
+                <div class="field span-3"><label>Motivo della correzione *</label><input type="text" id="corMotivo" placeholder="Es. uscita segnata male"></div>
+                <div class="span-3" style="display:flex; justify-content:space-between; gap:10px;">
+                  <button class="btn btn-err" id="corElimina" onclick="salvaCorrezione(true)">🗑️ Elimina rapporto</button>
+                  <button class="btn btn-primary" id="corSalva" onclick="salvaCorrezione(false)">💾 Salva correzione</button>
+                </div>
+              </div></div>
+            </div>
+            <div class="toolbar no-print">
+              <div class="f"><label>Dal</label><input type="date" id="corDal" onchange="renderCorrezioni()"></div>
+              <div class="f"><label>Al</label><input type="date" id="corAl" onchange="renderCorrezioni()"></div>
+              <div class="f"><label>Dipendente</label><select id="corFiltroDip" onchange="renderCorrezioni()"></select></div>
+              <div class="f"><label>Cerca</label><input type="text" id="corCerca" placeholder="Cantiere, descrizione..." oninput="renderCorrezioni()"></div>
+            </div>
+            <div class="card table-wrap"><table>
+              <thead><tr><th>Data</th><th>Dipendente</th><th>Presenza</th><th>Cantiere</th><th>Orario</th><th class="num">Pausa</th><th class="num">Ore</th><th class="num">Viaggio</th><th>Descrizione</th><th>Azioni</th></tr></thead>
+              <tbody id="tbCorrezioni"></tbody>
+            </table></div>
           </section>
 
           <!-- 7. ANAGRAFICA & GESTIONE DIPENDENTI -->
@@ -722,7 +778,7 @@
 
                   <div class="field"><label>Data Assunzione</label><input type="date" id="dipAssunzione"></div>
                   <div class="field"><label>Scadenza Contratto</label><input type="date" id="dipScadenza"></div>
-                  <div class="field"><label>PIN *</label><input type="text" id="dipPin" inputmode="numeric" maxlength="6" placeholder="Es. 1234"></div>
+                  <div class="field"><label>PIN *</label><input type="text" id="dipPin" inputmode="numeric" maxlength="6" placeholder="Vuoto = non cambia"></div>
 
                   <div class="field">
                     <label>Ruolo *</label>
@@ -731,6 +787,17 @@
                       <option value="Capo Cantiere">Capo Cantiere</option>
                       <option value="Ufficio">Ufficio</option>
                       <option value="Admin">Admin</option>
+                    </select>
+                  </div>
+                  <div class="field">
+                    <label>Sotto-settore (solo Ufficio)</label>
+                    <select id="dipSotto">
+                      <option value="">Da assegnare (accesso minimo)</option>
+                      <option value="Produzione">Produzione</option>
+                      <option value="Amministrazione Finanziaria">Amministrazione Finanziaria</option>
+                      <option value="Sviluppo">Sviluppo (Segreteria)</option>
+                      <option value="Area Tecnica">Area Tecnica</option>
+                      <option value="Commerciale">Commerciale</option>
                     </select>
                   </div>
                   <div class="field"><label>Nome della Banca</label><input type="text" id="dipBanca" placeholder="Es. Intesa Sanpaolo, UniCredit..."></div>
@@ -876,6 +943,19 @@
     </div>
   </div>
 
+<dialog id="fornDialog" style="border:0; border-radius:12px; padding:20px; width:min(460px, 92vw); box-shadow:0 20px 60px rgba(15,23,42,.35);">
+  <h3 style="margin:0 0 10px;">📲 Invia al fornitore</h3>
+  <div id="fornDett" style="white-space:pre-line; max-height:200px; overflow:auto; background:#F8FAFC; border:1px solid #E2E8F0; border-radius:8px; padding:10px; font-size:13px;"></div>
+  <label for="fornSel" style="display:block; margin:12px 0 4px; font-size:13px;">Fornitore</label>
+  <select id="fornSel" style="width:100%; padding:9px;"></select>
+  <div id="fornMsg" role="status" style="white-space:pre-line; min-height:20px; margin:10px 0; font-size:13px;"></div>
+  <div style="display:flex; gap:8px; justify-content:flex-end;">
+    <button type="button" class="btn btn-outline" onclick="document.getElementById('fornDialog').close()">Chiudi</button>
+    <button type="button" class="btn btn-primary" id="fornInvia" onclick="inviaFornitore()">Invia richiesta</button>
+  </div>
+</dialog>
+
+<script src="regole.js"></script>
 <script>
   const API_URL = "https://script.google.com/macros/s/AKfycbwxr1ZivVYCFzTaOZ-6zuGYasel5dmjlh-4LSSC7d6o7ObQPnvZLcMoKjJlEJNnOIBd/exec";
 
@@ -901,50 +981,16 @@
     return '€ ' + Number(num || 0).toLocaleString('it-IT', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
   }
 
-  function getPasquettaISO(year) {
-    const a = year % 19, b = Math.floor(year / 100), c = year % 100;
-    const d = Math.floor(b / 4), e = b % 4, f = Math.floor((b + 8) / 25);
-    const g = Math.floor((b - f + 1) / 3);
-    const h = (19 * a + b - d - g + 15) % 30;
-    const i = Math.floor(c / 4), k = c % 4;
-    const l = (32 + 2 * e + 2 * i - h - k) % 7;
-    const m = Math.floor((a + 11 * h + 22 * l) / 451);
-    const month = Math.floor((h + l - 7 * m + 114) / 31);
-    const day = ((h + l - 7 * m + 114) % 31) + 1;
-    const pasquetta = new Date(year, month - 1, day + 1);
-    return `${pasquetta.getFullYear()}-${String(pasquetta.getMonth() + 1).padStart(2, '0')}-${String(pasquetta.getDate()).padStart(2, '0')}`;
-  }
-
-  function isItalianHoliday(isoDate) {
-    if (!isoDate || !/^\d{4}-\d{2}-\d{2}$/.test(isoDate)) return false;
-    const year = Number(isoDate.slice(0, 4));
-    const md = isoDate.slice(5);
-    const fixed = ['01-01','01-06','04-25','05-01','06-02','08-15','11-01','12-08','12-25','12-26'];
-    if (fixed.includes(md)) return true;
-    return isoDate === getPasquettaISO(year);
-  }
-
-  function getWorkingDaysInMonth(ym) {
-    if (!ym || !/^\d{4}-\d{2}$/.test(ym)) return 0;
-    const [year, month] = ym.split('-').map(Number);
-    const days = new Date(year, month, 0).getDate();
-    let count = 0;
-    for (let d = 1; d <= days; d++) {
-      const iso = `${year}-${String(month).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
-      const dow = new Date(year, month - 1, d).getDay();
-      if (dow !== 0 && dow !== 6 && !isItalianHoliday(iso)) count++;
-    }
-    return count;
-  }
+  const isItalianHoliday = Regole.festivo;
 
   function getDipendenteRates(dipName) {
     const dipInfo = (DB_DATA.dipendenti || []).find(
       d => String(d.nome || '').trim().toLowerCase() === String(dipName || '').trim().toLowerCase()
     );
-    const tarOrd = dipInfo && dipInfo.tariffaOrdinaria !== '' ? Number(dipInfo.tariffaOrdinaria) : 0;
-    const tarStr = dipInfo && dipInfo.tariffaStraordinario !== '' ? Number(dipInfo.tariffaStraordinario) : tarOrd;
-    const tarTrasf = dipInfo && dipInfo.tariffaTrasferta !== '' ? Number(dipInfo.tariffaTrasferta) : 0;
-    return { tarOrd, tarStr, tarTrasf };
+    const tarOrd = dipInfo && dipInfo.tariffaOrdinaria ? Number(dipInfo.tariffaOrdinaria) : 0;
+    const tarStr = dipInfo && dipInfo.tariffaStraordinario ? Number(dipInfo.tariffaStraordinario) : tarOrd;
+    const tarTrasf = dipInfo && dipInfo.tariffaTrasferta ? Number(dipInfo.tariffaTrasferta) : 0;
+    return { tarOrd, tarStr, tarTrasf, dal: (dipInfo && dipInfo.dataAssunzione) || '' };
   }
 
   function getCostiFissiAdminMensile() {
@@ -987,69 +1033,11 @@
   }
 
   function calcDipendenteMonthlyStats(dipName, records) {
-    const byMonth = {};
-    records.forEach(r => {
-      if (!r.data) return;
-      const ym = r.data.slice(0, 7);
-      if (!byMonth[ym]) byMonth[ym] = [];
-      byMonth[ym].push(r);
-    });
-
-    let gg = 0, ord = 0, str = 0, trasf = 0, tot = 0, totalTarget = 0, totalGiustDays = 0;
-
-    Object.entries(byMonth).forEach(([ym, mRows]) => {
-      const workDays = getWorkingDaysInMonth(ym);
-      const giustDates = new Set();
-      const presDates = new Set();
-      const byDay = {};
-      let mTot = 0, mTrasf = 0;
-
-      mRows.forEach(r => {
-        const p = String(r.presenza || '').trim();
-        if (p === 'Ferie' || p === 'Malattia') {
-          const [ry, rm, rd] = r.data.split('-').map(Number);
-          const dow = new Date(ry, rm - 1, rd).getDay();
-          if (dow !== 0 && dow !== 6 && !isItalianHoliday(r.data)) {
-            giustDates.add(r.data);
-          }
-        } else if (p === 'Presente' || calcOre(r) > 0) {
-          presDates.add(r.data);
-          if (!byDay[r.data]) byDay[r.data] = [];
-          byDay[r.data].push(r);
-        }
-      });
-
-      Object.values(byDay).forEach(dayRecs => {
-        const adj = calcDayAdjusted(dayRecs);
-        mTot += adj.ore;
-        mTrasf += adj.trasf;
-      });
-
-      const targetH = Math.max(0, (workDays - giustDates.size) * 8);
-      const mOrd = Math.min(mTot, targetH);
-      const mStr = Math.max(0, mTot - targetH);
-
-      gg += presDates.size;
-      ord += mOrd;
-      str += mStr;
-      trasf += mTrasf;
-      tot += mTot;
-      totalTarget += targetH;
-      totalGiustDays += giustDates.size;
-    });
-
-    const { tarOrd, tarStr, tarTrasf } = getDipendenteRates(dipName);
-    const euroOrd = ord * tarOrd;
-    const euroStr = str * tarStr;
-    const euroTrasf = trasf * tarTrasf;
-    const euroTot = euroOrd + euroStr + euroTrasf;
-
-    return {
-      gg, ord, str, trasf, tot, totalTarget, totalGiustDays,
-      tarOrd, tarStr, tarTrasf,
-      euroOrd, euroStr, euroTrasf, euroTot
-    };
+    return Regole.riepilogo(records, getDipendenteRates(dipName), DB_DATA.percFestivo ?? 50);
   }
+
+  const puo = cosa => Boolean((DB_DATA.permessi || {})[cosa]);
+  const attr = s => String(s ?? '').replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;');
 
   function openDB() {
     return new Promise((resolve, reject) => {
@@ -1078,42 +1066,63 @@
     });
   }
 
+  async function clearLocalDB() {
+    const db = await openDB();
+    return new Promise((res, rej) => {
+      const tx = db.transaction('store', 'readwrite');
+      tx.objectStore('store').delete('snapshot');
+      tx.oncomplete = () => res();
+      tx.onerror = e => rej(e);
+    });
+  }
+
+  async function postApi(payload) {
+    const res = await fetch(API_URL, { method: 'POST', body: JSON.stringify(payload) });
+    return res.json();
+  }
+
   async function doLogin() {
     const nome = document.getElementById('loginName').value.trim();
     const pin = document.getElementById('loginPin').value.trim();
     const msg = document.getElementById('loginMsg');
     if (!nome || !pin) { msg.textContent = 'Inserisci nome e PIN.'; return; }
 
-    localStorage.setItem('cristiniUfficioAuth', JSON.stringify({ nome, pin, ruolo: 'Ufficio' }));
     msg.style.color = '#0095D9';
     msg.textContent = 'Connessione al database Cristini P&M...';
-    const ok = await syncData();
-    if (ok) {
-      startApp();
-    } else {
-      const cached = await loadLocalDB();
-      if (cached) {
-        DB_DATA = cached;
-        startApp();
-      } else {
-        localStorage.removeItem('cristiniUfficioAuth');
-        msg.style.color = '#DC2626';
-        msg.textContent = 'Accesso negato (verifica Nome/PIN/Ruolo Ufficio o Admin) o assenza di rete.';
-      }
-    }
+    const nega = testo => { msg.style.color = '#DC2626'; msg.textContent = testo; };
+    let j;
+    try { j = await postApi({ type: 'login', operaio: nome, pin }); }
+    catch (e) { nega('Server non raggiungibile: controlla la connessione e riprova.'); return; }
+    if (j.status === 'locked') { nega('Troppi tentativi: riprova tra 15 minuti.'); return; }
+    if (j.status !== 'success' || !j.user) { nega('Nome o PIN non validi.'); return; }
+    if (j.user.ruolo !== 'Ufficio' && j.user.ruolo !== 'Admin') { nega('Accesso riservato a Ufficio e Direzione.'); return; }
+
+    localStorage.setItem('cristiniUfficioAuth', JSON.stringify({ nome: j.user.nome, pin, ruolo: j.user.ruolo }));
+    if (await syncData()) { startApp(); return; }
+    localStorage.removeItem('cristiniUfficioAuth');
+    nega('Dati non scaricati: riprova tra poco.');
   }
 
-  function logout() {
+  // Cancella anche i dati dei dipendenti salvati su questo PC. La coda offline resta.
+  async function logout() {
     localStorage.removeItem('cristiniUfficioAuth');
+    try { await clearLocalDB(); } catch (e) {}
     location.reload();
   }
 
   function applyRolePermissions(ruolo) {
-    const isAdmin = (ruolo === 'Admin');
-    document.querySelectorAll('.ufficio-only').forEach(el => {
-      el.style.display = isAdmin ? 'none' : 'flex';
+    const isAdmin = (ruolo === 'Admin'), p = DB_DATA.permessi || {};
+    document.querySelectorAll('.ufficio-only').forEach(el => { el.style.display = isAdmin ? 'none' : 'flex'; });
+    // Il server non invia comunque i dati riservati: qui si nascondono solo i menu.
+    document.querySelectorAll('[data-permesso]').forEach(el => {
+      el.style.display = p[el.dataset.permesso] ? '' : 'none';
     });
-    document.getElementById('sideRole').textContent = isAdmin ? 'Direzione · Admin' : 'Console Ufficio';
+    document.getElementById('sideRole').textContent = isAdmin ? 'Direzione · Admin' : 'Ufficio · ' + (p.sottoSettore || 'sotto-settore da assegnare');
+    const op = document.querySelector('#dipRuolo option[value="Admin"]');
+    if (op) op.hidden = op.disabled = !isAdmin;
+    if (!p.assenze) switchRapportoSubTab('ilmio');
+    const attivo = document.getElementById('nav-' + CURRENT_TAB);
+    if (attivo && attivo.dataset.permesso && !p[attivo.dataset.permesso]) document.getElementById('nav-dashboard').click();
   }
 
   function startApp() {
@@ -1140,6 +1149,8 @@
     });
     if (!document.getElementById('fDal').value) document.getElementById('fDal').value = firstDay;
     if (!document.getElementById('fAl').value) document.getElementById('fAl').value = lastDay;
+    if (!document.getElementById('corDal').value) document.getElementById('corDal').value = firstDay;
+    if (!document.getElementById('corAl').value) document.getElementById('corAl').value = lastDay;
 
     populateSelectors();
     renderAll();
@@ -1157,18 +1168,24 @@
     try {
       await flushOutbox();
 
-      const [resOffice, resInit] = await Promise.all([
-        fetch(`${API_URL}?action=office_sync&operaio=${encodeURIComponent(auth.nome)}&pin=${encodeURIComponent(auth.pin)}`),
+      const [office, resInit] = await Promise.all([
+        postApi({ type: 'office_sync', operaio: auth.nome, pin: auth.pin }),
         fetch(`${API_URL}?action=init`)
       ]);
-      const office = await resOffice.json();
       const init = await resInit.json();
 
+      if (office.status === 'unauthorized') {
+        // Mai continuare con i vecchi dati del PC se il PIN non è più valido.
+        alert('PIN cambiato o accesso non più valido. Accedi di nuovo.');
+        await logout();
+        return false;
+      }
       if (office.status !== 'ok') {
         if (syncEl) syncEl.textContent = 'Errore autorizzazione PIN/Ruolo';
         return false;
       }
 
+      DB_DATA.permessi = office.permessi || {};
       if (office.user) {
         auth.nome = office.user.nome;
         auth.ruolo = office.user.ruolo;
@@ -1195,6 +1212,9 @@
         settori: init.settori || [],
         veicoli: init.veicoli || [],
         costiFissiAdmin: serverCostiAdmin,
+        permessi: office.permessi || {},
+        sottoSettori: office.sottoSettori || [],
+        percFestivo: office.percFestivo ?? 50,
         syncedAt: office.syncedAt || new Date().toISOString()
       };
 
@@ -1241,7 +1261,9 @@
     const queue = getOutbox();
     if (!queue.length || !navigator.onLine) return;
     const remaining = [];
+    const attuale = JSON.parse(localStorage.getItem('cristiniUfficioAuth') || 'null');
     for (const item of queue) {
+      if (attuale && item.operaio === attuale.nome) item.pin = attuale.pin; // PIN cambiato nel frattempo
       try {
         const res = await fetch(API_URL, { method: 'POST', body: JSON.stringify(item) });
         const j = await res.json();
@@ -1429,6 +1451,62 @@
     }
   }
 
+  // --- Invio della richiesta al fornitore (Supabase) ---
+  let FORN_RICHIESTA = null;
+
+  async function apriFornitore(row) {
+    const auth = JSON.parse(localStorage.getItem('cristiniUfficioAuth') || 'null');
+    const m = (DB_DATA.materiali || []).find(x => x.row === row);
+    if (!auth || !m) return;
+    FORN_RICHIESTA = m;
+    const sel = document.getElementById('fornSel');
+    const btn = document.getElementById('fornInvia');
+    const msg = document.getElementById('fornMsg');
+    document.getElementById('fornDett').textContent = `${m.cantiere} · ${m.urgenza}\n\n${m.materiali}`;
+    sel.innerHTML = '';
+    btn.disabled = true;
+    msg.textContent = 'Caricamento fornitori...';
+    document.getElementById('fornDialog').showModal();
+    try {
+      const j = await postApi({ type: 'lista_fornitori', operaio: auth.nome, pin: auth.pin });
+      if (j.status !== 'success') { msg.textContent = 'Errore: ' + (j.message || j.status); return; }
+      sel.add(new Option('-- Scegli il fornitore --', ''));
+      j.fornitori.forEach(f => {
+        const canali = [f.email && 'email', f.whatsapp && 'WhatsApp'].filter(Boolean).join(' + ');
+        const o = new Option(`${f.nome} (${canali || 'nessun contatto'})`, f.id);
+        o.disabled = !canali;
+        sel.add(o);
+      });
+      msg.textContent = m.esitoFornitore ? 'Invio precedente: ' + m.esitoFornitore : '';
+      btn.disabled = false;
+    } catch (e) { msg.textContent = 'Errore di connessione.'; }
+  }
+
+  async function inviaFornitore() {
+    const auth = JSON.parse(localStorage.getItem('cristiniUfficioAuth') || 'null');
+    const sel = document.getElementById('fornSel');
+    const btn = document.getElementById('fornInvia');
+    const msg = document.getElementById('fornMsg');
+    if (!auth || !FORN_RICHIESTA) return;
+    if (!sel.value) { msg.textContent = 'Scegli un fornitore.'; return; }
+    btn.disabled = true;
+    msg.textContent = 'Invio in corso...';
+    try {
+      const j = await postApi({
+        type: 'invia_fornitore', operaio: auth.nome, pin: auth.pin,
+        row: FORN_RICHIESTA.row, id: FORN_RICHIESTA.id, fornitoreId: Number(sel.value)
+      });
+      if (j.status !== 'success') { msg.textContent = 'Errore: ' + (j.message || j.status); btn.disabled = false; return; }
+      const testi = { accettato: 'inviato ✓', errore: 'non inviato ✕', incerto: 'da verificare con il fornitore', in_corso: 'invio già in corso' };
+      msg.textContent = j.esiti.map(e => `${e.canale}: ${testi[e.stato] || e.stato}${e.errore ? ' (' + e.errore + ')' : ''}`).join('\n')
+        + (j.foto_errore ? '\nFoto non allegata: ' + j.foto_errore : '');
+      btn.disabled = !j.esiti.some(e => e.stato === 'errore');
+      await syncData();
+    } catch (e) {
+      msg.textContent = 'Connessione interrotta: aggiorna la pagina e controlla l\'esito prima di riprovare.';
+    }
+  }
+
   function resetDipForm() {
     document.getElementById('dipEditId').value = '';
     document.getElementById('dipFormTitle').textContent = '➕ Nuovo Dipendente (Anagrafica + Configurazione)';
@@ -1438,6 +1516,7 @@
     document.getElementById('dipContratto').value = 'Tempo Indeterminato';
     document.getElementById('dipStato').value = 'Attivo';
     document.getElementById('dipRuolo').value = 'Operaio';
+    document.getElementById('dipSotto').value = '';
   }
 
   function caricaDipendentePerModifica(id, nome) {
@@ -1480,6 +1559,7 @@
     document.getElementById('dipStato').value = rec.stato || 'Attivo';
     document.getElementById('dipPin').value = rec.pin || '';
     document.getElementById('dipRuolo').value = rec.ruolo || 'Operaio';
+    document.getElementById('dipSotto').value = rec.sottoSettore || '';
     document.getElementById('dipBanca').value = rec.banca || '';
     document.getElementById('dipIban').value = rec.iban || '';
     document.getElementById('dipTarOrd').value = rec.tariffaOrdinaria !== undefined ? rec.tariffaOrdinaria : '';
@@ -1507,8 +1587,8 @@
 
     const nome = document.getElementById('dipNome').value.trim();
     const pin = document.getElementById('dipPin').value.trim();
-    if (!nome || !pin) {
-      showAlert('dipAlert', 'Compila almeno Nome e Cognome e PIN.', 'alert-err');
+    if (!nome || (!pin && !document.getElementById('dipEditId').value)) {
+      showAlert('dipAlert', 'Compila Nome e Cognome; il PIN serve per i nuovi dipendenti.', 'alert-err');
       return;
     }
 
@@ -1533,6 +1613,7 @@
         stato: document.getElementById('dipStato').value,
         pin,
         ruolo: document.getElementById('dipRuolo').value,
+        sottoSettore: document.getElementById('dipSotto').value,
         banca: document.getElementById('dipBanca').value.trim(),
         iban: document.getElementById('dipIban').value.trim().toUpperCase(),
         tariffaOrdinaria: document.getElementById('dipTarOrd').value,
@@ -1621,14 +1702,7 @@
     return r === filtroGruppo;
   }
 
-  function calcOre(r) {
-    if (r.ore !== '' && r.ore !== undefined && !isNaN(Number(r.ore)) && Number(r.ore) > 0) return Number(r.ore);
-    if (!r.inizio || !r.fine) return 0;
-    const [h1, m1] = r.inizio.split(':').map(Number);
-    const [h2, m2] = r.fine.split(':').map(Number);
-    const diff = ((h2 * 60 + m2) - (h1 * 60 + m1)) / 60 - (Number(r.pausa) || 0);
-    return diff > 0 ? diff : 0;
-  }
+  const calcOre = Regole.ore, calcTrasferta = Regole.viaggio;
 
   function hasCantiereActivity(r) {
     return calcOre(r) > 0 || (r.inizio && r.inizio.trim() !== '') || (r.fine && r.fine.trim() !== '') || (r.descrizione && r.descrizione.trim() !== '');
@@ -1652,38 +1726,6 @@
       return (h || 0) + ((m || 0) / 60);
     }
     return Number(s) || 0;
-  }
-
-  function calcTrasferta(r) {
-    const mov = (r.trasferta || '').trim().toLowerCase();
-    if (!mov || mov === 'nessuno') return 0;
-    const cInfo = (DB_DATA.cantieriInfo || []).find(c => c.nome === r.cantiere);
-    if (!cInfo) return 0;
-    const andH = parseHoursVal(cInfo.andataH);
-    const ritH = parseHoursVal(cInfo.ritornoH);
-    if (mov.includes('andata') && mov.includes('ritorno')) return andH + ritH;
-    if (mov.includes('andata')) return andH;
-    if (mov.includes('ritorno')) return ritH;
-    return 0;
-  }
-
-  function calcDayAdjusted(dayRecs) {
-    let rawOre = 0, rawTrasf = 0, hasAndRit = false;
-    dayRecs.forEach(r => {
-      rawOre += calcOre(r);
-      rawTrasf += calcTrasferta(r);
-      const mov = (r.trasferta || '').trim().toLowerCase();
-      if (mov.includes('andata') && mov.includes('ritorno')) hasAndRit = true;
-    });
-
-    if (hasAndRit) {
-      const effTrasf = rawTrasf > 0 ? rawTrasf : 1;
-      if (rawOre + effTrasf > 9) {
-        return { ore: Math.min(8, rawOre), trasf: 1 };
-      }
-      return { ore: rawOre, trasf: effTrasf };
-    }
-    return { ore: rawOre, trasf: rawTrasf };
   }
 
   function fillSelect(id, items, firstLabel) {
@@ -1714,6 +1756,7 @@
 
     fillSelect('fDip', activeDips, 'Tutti');
     fillSelect('rdDip', activeDips, null);
+    fillSelect('corFiltroDip', [...new Set(DB_DATA.rapporti.map(r => r.dipendente))].sort(), 'Tutti');
     fillSelect('rppDip', activeDips, 'Seleziona dipendente...');
     fillSelect('faDip', [...new Set(DB_DATA.assenze.map(a => a.dipendente).filter(Boolean))].sort(), 'Tutti');
     fillSelect('fmatCant', [...new Set((DB_DATA.materiali || []).map(m => m.cantiere).filter(Boolean))].sort(), 'Tutti');
@@ -1764,7 +1807,7 @@
     });
 
     let sumOrd = 0, sumStr = 0, sumTrasf = 0;
-    let sumEuroOrd = 0, sumEuroStr = 0, sumEuroTrasf = 0, sumEuroTot = 0;
+    let sumEuroOrd = 0, sumEuroStr = 0, sumEuroTrasf = 0, sumEuroTot = 0, sumFest = 0, sumEuroFest = 0, sumAss = 0, sumEuroAss = 0;
 
     Object.entries(byDip).forEach(([dipName, dipRows]) => {
       const st = calcDipendenteMonthlyStats(dipName, dipRows);
@@ -1775,6 +1818,7 @@
       sumEuroStr += st.euroStr;
       sumEuroTrasf += st.euroTrasf;
       sumEuroTot += st.euroTot;
+      sumFest += st.festivo; sumEuroFest += st.euroFest; sumAss += st.assenze + st.festPag; sumEuroAss += st.euroAss;
     });
 
     const costiAdminMens = getCostiFissiAdminMensile();
@@ -1798,10 +1842,15 @@
     document.getElementById('dEuroStrSub').textContent = `${sumStr.toFixed(1)} h straordinari`;
     document.getElementById('dEuroTrasf').textContent = formatEuroIT(sumEuroTrasf);
     document.getElementById('dEuroTrasfSub').textContent = `${sumTrasf.toFixed(1)} h trasferta`;
+    document.getElementById('btnFestivoVal').textContent = '+' + (DB_DATA.percFestivo ?? 50) + '%';
+    document.getElementById('dEuroFest').textContent = formatEuroIT(sumEuroFest);
+    document.getElementById('dEuroFestSub').textContent = `${sumFest.toFixed(1)} h · maggiorazione ${DB_DATA.percFestivo ?? 50}%`;
+    document.getElementById('dEuroAss').textContent = formatEuroIT(sumEuroAss);
+    document.getElementById('dEuroAssSub').textContent = `${sumAss} h (8 h al giorno, esclusi sabato e domenica)`;
     document.getElementById('dEuroTot').textContent = formatEuroIT(grandTotal);
     document.getElementById('dEuroTotSub').textContent = adminCostPeriod > 0
       ? `Dipendenti + ${formatEuroIT(adminCostPeriod)} Direzione`
-      : 'Somma di tutti i dipendenti';
+      : (puo('valori') ? 'Somma di tutti i dipendenti' : 'Solo operai: esclusi ufficio e Direzione');
 
     const badge = document.getElementById('pendingAssBadge');
     badge.style.display = pendingAss ? 'inline-block' : 'none';
@@ -1907,14 +1956,58 @@
     }
   }
 
+  let RC_CAL = '';
+  const nomeMese = ym => new Date(ym + '-01T12:00:00').toLocaleDateString('it-IT', { month: 'long', year: 'numeric' });
+  function chiudiCalCantiere() {
+    document.getElementById('rcCal').style.display = 'none';
+    document.getElementById('rcCalBtn').setAttribute('aria-expanded', 'false');
+  }
+  function apriCalCantiere(ev) {
+    ev.stopPropagation();
+    if (document.getElementById('rcCal').style.display !== 'none') { chiudiCalCantiere(); return; }
+    const d = new Date();
+    RC_CAL = document.getElementById('rcMese').value || `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
+    document.getElementById('rcCal').style.display = 'block';
+    document.getElementById('rcCalBtn').setAttribute('aria-expanded', 'true');
+    disegnaCalCantiere();
+  }
+  function spostaCalCantiere(n) {
+    const [y, m] = RC_CAL.split('-').map(Number), d = new Date(y, m - 1 + n, 1);
+    RC_CAL = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
+    disegnaCalCantiere();
+  }
+  function disegnaCalCantiere() {
+    const [y, m] = RC_CAL.split('-').map(Number), cant = document.getElementById('rcCant').value, sel = document.getElementById('rcGiorno').value;
+    const conDati = new Set(DB_DATA.rapporti.filter(r => r.cantiere && (!cant || r.cantiere === cant) && r.data.startsWith(RC_CAL) && hasCantiereActivity(r)).map(r => r.data));
+    let g = ['L', 'M', 'M', 'G', 'V', 'S', 'D'].map(x => `<span>${x}</span>`).join('') + '<i></i>'.repeat((new Date(y, m - 1, 1).getDay() + 6) % 7);
+    for (let d = 1; d <= new Date(y, m, 0).getDate(); d++) {
+      const iso = `${RC_CAL}-${String(d).padStart(2, '0')}`;
+      g += `<button type="button" class="${conDati.has(iso) ? 'dati' : ''} ${iso === sel ? 'sel' : ''}" onclick="scegliPeriodoCantiere('${RC_CAL}', '${iso}')">${d}</button>`;
+    }
+    document.getElementById('rcCal').innerHTML = `<div class="cal-head"><button type="button" class="btn btn-outline btn-xs" aria-label="Mese precedente" onclick="spostaCalCantiere(-1)">◀</button><span>${nomeMese(RC_CAL)}</span><button type="button" class="btn btn-outline btn-xs" aria-label="Mese successivo" onclick="spostaCalCantiere(1)">▶</button></div>
+      <button type="button" class="btn btn-primary" style="width:100%;margin-bottom:8px;" onclick="scegliPeriodoCantiere('${RC_CAL}', '')">Tutto il mese</button><div class="cal-grid">${g}</div>`;
+  }
+  function scegliPeriodoCantiere(mese, giorno) {
+    document.getElementById('rcMese').value = mese;
+    document.getElementById('rcGiorno').value = giorno;
+    chiudiCalCantiere();
+    renderRiepilogoCantiere();
+  }
+  document.addEventListener('click', chiudiCalCantiere);
+  document.addEventListener('keydown', e => { if (e.key === 'Escape') chiudiCalCantiere(); });
+
   function renderRiepilogoCantiere() {
-    const mese = document.getElementById('rcMese').value;
+    const mese = document.getElementById('rcMese').value, giorno = document.getElementById('rcGiorno').value;
+    const periodo = giorno ? formatDateIT(giorno) : (mese ? nomeMese(mese) : 'Tutto lo storico');
+    document.getElementById('rcCalBtn').textContent = '📅 ' + periodo;
     const meseFiltered = DB_DATA.rapporti.filter(r => r.cantiere && hasCantiereActivity(r) && (!mese || r.data.startsWith(mese)));
+    const quote = Regole.quote(DB_DATA.rapporti);
+    const nelPeriodo = r => !giorno || r.data === giorno;
 
     fillSelect('rcCant', getCantieriForPeriod(meseFiltered, true), 'Tutti i Cantieri');
     const cant = document.getElementById('rcCant').value;
 
-    const rows = meseFiltered.filter(r => !cant || r.cantiere === cant)
+    const rows = meseFiltered.filter(r => nelPeriodo(r) && (!cant || r.cantiere === cant))
       .sort((a,b) => b.data.localeCompare(a.data));
 
     let oreTot = 0, ordTot = 0, strTot = 0, trasfTot = 0;
@@ -1923,10 +2016,11 @@
 
     rows.forEach(r => {
       if (r.data) monthsSet.add(r.data.slice(0, 7));
-      const o = calcOre(r);
-      const t = calcTrasferta(r);
-      const ord = Math.min(8, o);
-      const str = Math.max(0, o - 8);
+      const { ore: o, viaggio: t } = quote.get(r) || { ore: 0, viaggio: 0 };
+      const fest = Regole.festivo(r.data);
+      const ord = fest ? 0 : Math.min(8, o);
+      const str = o - ord; // comprende le ore festive
+      const maggior = fest ? 1 + (DB_DATA.percFestivo ?? 50) / 100 : 1;
       const { tarOrd, tarStr, tarTrasf } = getDipendenteRates(r.dipendente);
 
       oreTot += o;
@@ -1935,7 +2029,7 @@
       trasfTot += t;
 
       euroOrd += ord * tarOrd;
-      euroStr += str * tarStr;
+      euroStr += str * (fest ? tarOrd * maggior : tarStr);
       euroTrasf += t * tarTrasf;
 
       ops.add(r.dipendente);
@@ -1946,7 +2040,7 @@
     const isCristiniPM = !cant || cant.trim().toLowerCase() === 'cristini p&m';
     const costiAdminMens = getCostiFissiAdminMensile();
     const numMonths = mese ? 1 : Math.max(1, monthsSet.size);
-    const adminCost = isCristiniPM ? (costiAdminMens * numMonths) : 0;
+    const adminCost = isCristiniPM && !giorno ? (costiAdminMens * numMonths) : 0;
     const euroTot = euroOrd + euroStr + euroTrasf + adminCost;
 
     document.getElementById('rcOre').textContent = oreTot.toFixed(1) + ' h';
@@ -1957,13 +2051,13 @@
     document.getElementById('rcEuroOrd').textContent = formatEuroIT(euroOrd);
     document.getElementById('rcEuroOrdSub').textContent = `${ordTot.toFixed(1)} h ordinarie`;
     document.getElementById('rcEuroStr').textContent = formatEuroIT(euroStr);
-    document.getElementById('rcEuroStrSub').textContent = `${strTot.toFixed(1)} h straordinari`;
+    document.getElementById('rcEuroStrSub').textContent = `${strTot.toFixed(1)} h straordinari e festivi`;
     document.getElementById('rcEuroTrasf').textContent = formatEuroIT(euroTrasf);
     document.getElementById('rcEuroTrasfSub').textContent = `${trasfTot.toFixed(1)} h trasferta`;
     document.getElementById('rcEuroTot').textContent = formatEuroIT(euroTot);
     document.getElementById('rcEuroTotSub').textContent = adminCost > 0
       ? `Manodopera + ${formatEuroIT(adminCost)} Direzione`
-      : 'Ordinario + Straordinario + Trasferta';
+      : (puo('valori') ? 'Ore + Trasferta (assenze escluse)' : 'Solo operai: esclusi ufficio e Direzione');
 
     renderBars('rcSettoriChart', Object.entries(setMap).sort((a,b) => b[1] - a[1]));
 
@@ -1975,7 +2069,7 @@
       </tr>
     `).join('') || '<tr><td colspan="7" style="text-align:center;color:var(--muted);padding:24px;">Nessuna lavorazione nel periodo</td></tr>';
 
-    if (CURRENT_TAB === 'cantiere') updatePrintMeta(`Riepilogo Cantiere: ${cant || 'Tutti i Cantieri'} · ${formatMonthIT(mese)}`);
+    if (CURRENT_TAB === 'cantiere') updatePrintMeta(`Riepilogo Cantiere: ${cant || 'Tutti i Cantieri'} · ${giorno ? formatDateIT(giorno) : formatMonthIT(mese)}`);
   }
 
   function renderRiepilogoDipendente() {
@@ -1993,7 +2087,7 @@
 
     document.getElementById('rdGg').textContent = st.gg;
     document.getElementById('rdTargetSub').textContent = st.totalTarget > 0
-      ? `Soglia: ${st.totalTarget}h` + (st.totalGiustDays ? ` (-${st.totalGiustDays}gg F/M)` : '')
+      ? `Soglia: ${st.totalTarget}h` + (st.totalGiustDays ? ` (-${st.totalGiustDays}gg F/M/R)` : '')
       : '-';
     document.getElementById('rdOrd').textContent = st.ord.toFixed(1) + ' h';
     document.getElementById('rdStr').textContent = st.str.toFixed(1) + ' h';
@@ -2001,14 +2095,18 @@
     document.getElementById('rdTot').textContent = st.tot.toFixed(1) + ' h';
 
     document.getElementById('rdEuroOrd').textContent = formatEuroIT(st.euroOrd);
-    document.getElementById('rdEuroOrdSub').textContent = st.tarOrd > 0 ? `${st.ord.toFixed(1)}h × €${st.tarOrd.toFixed(2)}/h` : 'Tariffa non impostata';
+    document.getElementById('rdEuroOrdSub').textContent = st.tarOrd > 0 ? `${st.ord.toFixed(1)}h × €${st.tarOrd.toFixed(2)}/h` : 'Tariffa non visibile o non impostata';
 
     document.getElementById('rdEuroStr').textContent = formatEuroIT(st.euroStr);
-    document.getElementById('rdEuroStrSub').textContent = st.tarStr > 0 ? `${st.str.toFixed(1)}h × €${st.tarStr.toFixed(2)}/h` : 'Tariffa non impostata';
+    document.getElementById('rdEuroStrSub').textContent = st.tarStr > 0 ? `${st.str.toFixed(1)}h × €${st.tarStr.toFixed(2)}/h` : 'Tariffa non visibile o non impostata';
 
     document.getElementById('rdEuroTrasf').textContent = formatEuroIT(st.euroTrasf);
-    document.getElementById('rdEuroTrasfSub').textContent = st.tarTrasf > 0 ? `${st.trasf.toFixed(1)}h × €${st.tarTrasf.toFixed(2)}/h` : 'Tariffa non impostata';
+    document.getElementById('rdEuroTrasfSub').textContent = st.tarTrasf > 0 ? `${st.trasf.toFixed(1)}h × €${st.tarTrasf.toFixed(2)}/h` : 'Tariffa non visibile o non impostata';
 
+    document.getElementById('rdEuroFest').textContent = formatEuroIT(st.euroFest);
+    document.getElementById('rdEuroFestSub').textContent = `${st.festivo.toFixed(1)} h · maggiorazione ${DB_DATA.percFestivo ?? 50}%`;
+    document.getElementById('rdEuroAss').textContent = formatEuroIT(st.euroAss);
+    document.getElementById('rdEuroAssSub').textContent = `${st.assenze} h F/M/R + ${st.festPag} h festività`;
     document.getElementById('rdEuroTot').textContent = formatEuroIT(st.euroTot);
 
     renderBars('rdCantChart', Object.entries(cMap).sort((a,b) => b[1] - a[1]));
@@ -2051,12 +2149,14 @@
       const cls = isItalianHoliday(iso) ? 'fest' : ((dow === 0 || dow === 6) ? 'wknd' : '');
       thead += `<th class="${cls}">${d}</th>`;
     }
-    thead += '<th>GG</th><th>Ord</th><th>Str</th><th>Trasf</th><th>Tot</th></tr></thead>';
+    thead += '<th>GG</th><th>Ord</th><th>Str</th><th>Fest</th><th>Tot lav.</th><th>Viaggio</th><th>Ass./Fest. pag.</th></tr></thead>';
 
     let tbody = '<tbody>';
     dips.forEach(dip => {
       const dMap = map[dip] || {};
-      let gg = 0, ord = 0, str = 0, trasf = 0, tot = 0;
+      let gg = 0, ord = 0, str = 0, fest = 0, trasf = 0, tot = 0;
+      const sm = Regole.riepilogo(Object.values(dMap).flat(), getDipendenteRates(dip), 0), ass = sm.assenze + sm.festPag;
+      const n1 = x => String(Math.round(x * 10) / 10);
       tbody += `<tr><td class="sticky-col">${dip}</td>`;
       for (let d = 1; d <= daysInMonth; d++) {
         const iso = `${year}-${String(month).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
@@ -2070,26 +2170,15 @@
         } else {
           const presentes = recs.filter(x => x.presenza === 'Presente');
           if (presentes.length > 0) {
-            const adj = calcDayAdjusted(presentes);
-            const dayOre = adj.ore;
-            const dayTrasf = adj.trasf;
-            gg++;
-            ord += Math.min(8, dayOre);
-            str += Math.max(0, dayOre - 8);
-            trasf += dayTrasf;
-            tot += dayOre;
-
+            const g = Regole.giorno(iso, presentes);
+            gg++; ord += g.ord; str += g.str; fest += g.festivo; trasf += g.viaggio; tot += g.lavorate;
             const isMulti = presentes.length > 1;
-            const roundedOre = Math.round(dayOre * 10) / 10;
-            const hTxt = Number.isInteger(roundedOre) ? roundedOre : roundedOre.toFixed(1);
-            const roundedTrasf = Math.round(dayTrasf * 10) / 10;
-            const multiDot = isMulti ? '<span style="color:#0095D9;font-weight:900;">•</span>' : '';
-            const tTxt = roundedTrasf > 0
-              ? `<div style="font-size:8px;color:#0095D9;line-height:1;">+${Number.isInteger(roundedTrasf) ? roundedTrasf : roundedTrasf.toFixed(1)}t</div>`
-              : (isMulti ? `<div style="font-size:7.5px;color:#0077B3;line-height:1;">${presentes.length} cant.</div>` : '');
-            const tip = presentes.map(p => `${p.cantiere || 'Cantiere'} (${p.inizio || '-'}-${p.fine || '-'}: ${calcOre(p).toFixed(1)}h)`).join(' + ');
+            const riga = (x, colore) => `<div style="font-size:9px;line-height:1.15;color:${colore};white-space:nowrap;">${x}</div>`;
+            const cella = `<strong>${n1(g.festivo || g.ord)}</strong>${isMulti ? '<span style="color:#0095D9;font-weight:900;">•</span>' : ''}`
+              + (g.festivo ? riga('fest.', '#B91C1C') : '') + (g.str ? riga('+' + n1(g.str) + ' str', '#B45309') : '') + (g.viaggio ? riga('🚐' + n1(g.viaggio), '#0077B3') : '');
+            const tip = presentes.map(p => `${p.cantiere || 'Cantiere'} (${p.inizio || '-'}-${p.fine || '-'}: ${calcOre(p).toFixed(1)}h lavoro${calcTrasferta(p) ? ' + ' + calcTrasferta(p).toFixed(1) + 'h viaggio' : ''})`).join(' + ') + (g.accordo ? ` · Accordo andata+ritorno: ${n1(g.reali)}h registrate, conteggiate ${n1(g.lavorate)}+1` : '');
 
-            tbody += `<td class="cell-h" title="${tip.replace(/"/g, '&quot;')}">${hTxt}${multiDot}${tTxt}</td>`;
+            tbody += `<td class="cell-h" title="${attr(tip)}">${cella}</td>`;
           } else {
             const first = recs[0];
             if (first.presenza === 'Ferie') tbody += `<td class="cell-f">F</td>`;
@@ -2099,12 +2188,86 @@
           }
         }
       }
-      tbody += `<td><strong>${gg}</strong></td><td>${ord.toFixed(1)}</td><td>${str.toFixed(1)}</td><td style="color:#0077B3;font-weight:700;">${trasf.toFixed(1)}</td><td><strong>${tot.toFixed(1)}</strong></td></tr>`;
+      tbody += `<td><strong>${gg}</strong></td><td>${ord.toFixed(1)}</td><td>${str.toFixed(1)}</td><td>${fest.toFixed(1)}</td><td><strong>${tot.toFixed(1)}</strong></td><td style="color:#0077B3;font-weight:700;">${trasf.toFixed(1)}</td><td>${ass}</td></tr>`;
     });
     tbody += '</tbody>';
 
     document.getElementById('tbPresenzeMensile').innerHTML = thead + tbody;
     if (CURRENT_TAB === 'presenze') updatePrintMeta(`Foglio Presenze Mensile · ${formatMonthIT(mese)} ${gruppo ? '· Gruppo: ' + gruppo : ''}`);
+  }
+
+  let COR_REC = null;
+  function renderCorrezioni() {
+    if (!puo('correzioni')) return;
+    const v = id => document.getElementById(id).value, q = v('corCerca').trim().toLowerCase();
+    const rows = DB_DATA.rapporti.map((r, i) => [r, i]).filter(([r]) => (!v('corDal') || r.data >= v('corDal')) && (!v('corAl') || r.data <= v('corAl'))
+      && (!v('corFiltroDip') || r.dipendente === v('corFiltroDip')) && (!q || (r.cantiere + ' ' + r.descrizione).toLowerCase().includes(q)))
+      .sort((a, b) => b[0].data.localeCompare(a[0].data) || a[0].dipendente.localeCompare(b[0].dipendente));
+    document.getElementById('tbCorrezioni').innerHTML = rows.slice(0, 300).map(([r, i]) => `<tr>
+        <td>${formatDateIT(r.data)}</td><td><strong>${r.dipendente}</strong></td><td>${r.presenza}</td><td>${r.cantiere}</td>
+        <td>${r.inizio || '-'} - ${r.fine || '-'}</td><td class="num">${r.pausa !== '' ? r.pausa : '-'}</td><td class="num"><strong>${calcOre(r).toFixed(2)}</strong></td>
+        <td class="num">${calcTrasferta(r).toFixed(2)}</td><td>${r.descrizione}</td>
+        <td><button class="btn btn-outline btn-xs" onclick="apriCorrezione(${i})">✏️ Correggi</button></td></tr>`).join('')
+      + (rows.length > 300 ? `<tr><td colspan="10">Mostrati 300 di ${rows.length}: restringi le date.</td></tr>` : '')
+      || '<tr><td colspan="10" style="text-align:center;color:var(--muted);padding:24px;">Nessun rapporto nel periodo</td></tr>';
+  }
+
+  function apriCorrezione(i) {
+    const r = COR_REC = DB_DATA.rapporti[i];
+    const lista = (id, voci, attuale, vuoto) => {
+      const el = document.getElementById(id);
+      el.innerHTML = (vuoto ? '<option value="">-</option>' : '') + [...new Set([...voci, attuale].filter(Boolean))].map(x => `<option value="${attr(x)}">${attr(x)}</option>`).join('');
+      el.value = attuale || '';
+    };
+    lista('corDipSel', DB_DATA.operai.map(o => o.nome).sort(), r.dipendente);
+    lista('corCant', DB_DATA.cantieri, r.cantiere, true);
+    lista('corSett', DB_DATA.settori, r.settore, true);
+    const set = (id, x) => { document.getElementById(id).value = x ?? ''; };
+    set('corData', r.data); set('corPres', r.presenza); set('corInizio', r.inizio); set('corFine', r.fine); set('corPausa', r.pausa);
+    const mov = String(r.trasferta || '').toLowerCase();
+    set('corTrasf', mov.includes('andata') && mov.includes('ritorno') || mov === 'entrambi' ? 'Andata + Ritorno' : mov.includes('andata') ? 'Andata' : mov.includes('ritorno') ? 'Ritorno' : 'Nessuno');
+    set('corDesc', r.descrizione); set('corMotivo', '');
+    document.getElementById('corTitolo').textContent = `✏️ ${r.dipendente} · ${formatDateIT(r.data)}`;
+    document.getElementById('corForm').style.display = '';
+    document.getElementById('corForm').scrollIntoView({ block: 'start' });
+  }
+  function chiudiCorrezione() { COR_REC = null; document.getElementById('corForm').style.display = 'none'; }
+
+  async function salvaCorrezione(elimina) {
+    const r = COR_REC, auth = JSON.parse(localStorage.getItem('cristiniUfficioAuth') || 'null');
+    if (!r || !auth) return;
+    const v = id => document.getElementById(id).value.trim();
+    if (!v('corMotivo')) { showAlert('corAlert', 'Scrivi il motivo della correzione.', 'alert-err'); return; }
+    if (elimina && !confirm(`Eliminare il rapporto di ${r.dipendente} del ${formatDateIT(r.data)}?\nI valori restano nel foglio REGISTRO_MODIFICHE.`)) return;
+    const bottoni = ['corSalva', 'corElimina'].map(id => document.getElementById(id));
+    bottoni.forEach(b => { b.disabled = true; });
+    try {
+      const j = await postApi({
+        type: 'correggi_rapporto', operaio: auth.nome, pin: auth.pin, riga: r.riga, elimina, motivo: v('corMotivo'),
+        prima: { data: r.data, dipendente: r.dipendente, presenza: r.presenza, cantiere: r.cantiere, inizio: r.inizio, fine: r.fine },
+        campi: { data: v('corData'), dipendente: v('corDipSel'), presenza: v('corPres'), cantiere: v('corCant'), settore: v('corSett'), trasferta: v('corTrasf'), inizio: v('corInizio'), fine: v('corFine'), pausa: v('corPausa'), descrizione: v('corDesc') }
+      });
+      if (j.status === 'success') {
+        chiudiCorrezione();
+        const agg = await syncData();
+        showAlert('corAlert', (elimina ? 'Rapporto eliminato.' : 'Correzione salvata.') + (agg ? '' : ' Premi Sincronizza per aggiornare i dati.'), 'alert-ok');
+      } else showAlert('corAlert', j.status === 'unauthorized' ? 'Non hai il permesso per correggere i rapporti.' : 'Errore: ' + (j.message || j.status), 'alert-err');
+    } catch (e) { showAlert('corAlert', 'Connessione assente o interrotta: sincronizza e controlla prima di riprovare.', 'alert-err'); }
+    finally { bottoni.forEach(b => { b.disabled = false; }); }
+  }
+
+  async function configuraFestivo() {
+    const auth = JSON.parse(localStorage.getItem('cristiniUfficioAuth') || 'null');
+    const s = prompt('Maggiorazione per il lavoro nei giorni festivi (%).\nVerifica il valore del vostro CCNL con il consulente del lavoro.', String(DB_DATA.percFestivo ?? 50));
+    if (!auth || s === null) return;
+    const perc = s.replace(',', '.').trim();
+    try {
+      const j = await postApi({ type: 'save_perc_festivo', operaio: auth.nome, pin: auth.pin, perc });
+      if (j.status !== 'success') { showAlert('dashAlert', 'Errore: ' + (j.message || j.status), 'alert-err'); return; }
+      DB_DATA.percFestivo = j.perc;
+      await saveLocalDB(DB_DATA);
+      renderAll();
+    } catch (e) { showAlert('dashAlert', 'Errore di connessione: percentuale non salvata.', 'alert-err'); }
   }
 
   function renderAssenze() {
@@ -2182,10 +2345,11 @@
         <td>${formatDateIT(m.dataNecessaria)}</td>
         <td style="white-space:pre-line; max-width:280px;">${m.materiali}</td>
         <td><span class="badge ${stCls}">${m.stato}</span></td>
-        <td>${m.noteUfficio || '-'}</td>
+        <td>${m.noteUfficio || '-'}${m.esitoFornitore ? `<br><small>📲 ${m.esitoFornitore}</small>` : ''}</td>
         <td class="no-print">${link}</td>
         <td class="no-print">
           <div style="display:flex; gap:4px; flex-wrap:wrap;">
+            ${m.stato !== 'Rifiutato' && m.stato !== 'Consegnato' ? `<button class="btn btn-primary btn-xs" onclick="apriFornitore(${Number(m.row)})">📲 Fornitore</button>` : ''}
             <button class="btn btn-primary btn-xs" onclick="gestisciMateriale(${m.row}, 'Ordinato', '${safeNote}')">🛒 Ordinato</button>
             <button class="btn btn-ok btn-xs" onclick="gestisciMateriale(${m.row}, 'Consegnato', '${safeNote}')">✓ Consegnato</button>
             <button class="btn btn-err btn-xs" onclick="gestisciMateriale(${m.row}, 'Rifiutato', '${safeNote}')">✕</button>
@@ -2225,6 +2389,7 @@
     renderRiepilogoCantiere();
     renderRiepilogoDipendente();
     renderPresenzeMensile();
+    renderCorrezioni();
     renderDipendenti();
     renderAssenze();
     renderMateriali();
@@ -2234,7 +2399,7 @@
   function switchTab(name, title, btn) {
     CURRENT_TAB = name;
     document.getElementById('topTitle').textContent = title;
-    ['dashboard','mio','rapporti','cantiere','dipendente','presenze','dipendenti','assenze','materiali','ddt'].forEach(t => {
+    ['dashboard','mio','rapporti','cantiere','dipendente','presenze','correzioni','dipendenti','assenze','materiali','ddt'].forEach(t => {
       document.getElementById('tab-' + t).style.display = (t === name) ? 'block' : 'none';
     });
     document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));

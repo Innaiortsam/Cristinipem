@@ -619,6 +619,8 @@
           <div class="kpi"><div class="k-lbl">Valore Ore Ordinarie</div><div class="k-val" id="adEuroOrd">€ 0,00</div><div class="k-sub" id="adEuroOrdSub">0.0 h ordinarie</div></div>
           <div class="kpi warn"><div class="k-lbl">Valore Straordinari</div><div class="k-val" id="adEuroStr">€ 0,00</div><div class="k-sub" id="adEuroStrSub">0.0 h straordinari</div></div>
           <div class="kpi"><div class="k-lbl">Valore Trasferta</div><div class="k-val" id="adEuroTrasf">€ 0,00</div><div class="k-sub" id="adEuroTrasfSub">0.0 h trasferta</div></div>
+          <div class="kpi"><div class="k-lbl">Lavoro Festivo</div><div class="k-val" id="adEuroFest">€ 0,00</div><div class="k-sub" id="adEuroFestSub">-</div></div>
+          <div class="kpi"><div class="k-lbl">Assenze e Festività</div><div class="k-val" id="adEuroAss">€ 0,00</div><div class="k-sub" id="adEuroAssSub">-</div></div>
           <div class="kpi ok"><div class="k-lbl">Totale Compenso</div><div class="k-val" id="adEuroTot">€ 0,00</div><div class="k-sub" id="adEuroTotSub">Somma dipendenti</div></div>
         </div>
 
@@ -755,6 +757,7 @@
     </nav>
   </div>
 
+<script src="regole.js"></script>
 <script>
   const API_URL = "https://script.google.com/macros/s/AKfycbwxr1ZivVYCFzTaOZ-6zuGYasel5dmjlh-4LSSC7d6o7ObQPnvZLcMoKjJlEJNnOIBd/exec";
   const ONESIGNAL_APP_ID = "0cce1988-9c6d-49d0-92fa-89de27d103bc";
@@ -766,6 +769,7 @@
   let INIT_DATA = JSON.parse(localStorage.getItem('cristiniInit') || '{"operai":[],"cantieri":[],"settori":[],"veicoli":[]}');
   let SYNC_DATA = JSON.parse(localStorage.getItem('cristiniSync') || '{"dateInviate":[],"mieiRapporti":[],"mieiDdt":[],"mieiMateriali":[],"compiti":[],"assenze":[],"rapportiOggi":[],"assenzeGestione":[]}');
   let ADMIN_DATA = JSON.parse(localStorage.getItem('cristiniAdminMob') || '{"rapporti":[],"assenze":[],"ddt":[],"dipendenti":[],"costiFissiAdmin":0}');
+  if (SYNC_DATA.status && SYNC_DATA.status !== 'ok') SYNC_DATA = {};
   let AUTH = JSON.parse(localStorage.getItem('cristiniAuth') || 'null');
 
   let OP_CAL_YEAR = new Date().getFullYear();
@@ -808,28 +812,7 @@
     return '€ ' + Number(num || 0).toLocaleString('it-IT', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
   }
 
-  function getPasquettaISO(year) {
-    const a = year % 19, b = Math.floor(year / 100), c = year % 100;
-    const d = Math.floor(b / 4), e = b % 4, f = Math.floor((b + 8) / 25);
-    const g = Math.floor((b - f + 1) / 3);
-    const h = (19 * a + b - d - g + 15) % 30;
-    const i = Math.floor(c / 4), k = c % 4;
-    const l = (32 + 2 * e + 2 * i - h - k) % 7;
-    const m = Math.floor((a + 11 * h + 22 * l) / 451);
-    const month = Math.floor((h + l - 7 * m + 114) / 31);
-    const day = ((h + l - 7 * m + 114) % 31) + 1;
-    const pasquetta = new Date(year, month - 1, day + 1);
-    return `${pasquetta.getFullYear()}-${String(pasquetta.getMonth() + 1).padStart(2, '0')}-${String(pasquetta.getDate()).padStart(2, '0')}`;
-  }
-
-  function isItalianHoliday(isoDate) {
-    if (!isoDate || !/^\d{4}-\d{2}-\d{2}$/.test(isoDate)) return false;
-    const year = Number(isoDate.slice(0, 4));
-    const md = isoDate.slice(5);
-    const fixed = ['01-01','01-06','04-25','05-01','06-02','08-15','11-01','12-08','12-25','12-26'];
-    if (fixed.includes(md)) return true;
-    return isoDate === getPasquettaISO(year);
-  }
+  const isItalianHoliday = Regole.festivo;
 
   function isDateLockedForOperaio(isoDate) {
     if (!isOperaioRole() || !isoDate || !/^\d{4}-\d{2}-\d{2}$/.test(isoDate)) return false;
@@ -839,19 +822,6 @@
     const diffMs = new Date(ty, tm - 1, td) - new Date(ry, rm - 1, rd);
     const diffDays = Math.floor(diffMs / (1000 * 60 * 60 * 24));
     return diffDays > 5;
-  }
-
-  function getWorkingDaysInMonth(ym) {
-    if (!ym || !/^\d{4}-\d{2}$/.test(ym)) return 0;
-    const [year, month] = ym.split('-').map(Number);
-    const days = new Date(year, month, 0).getDate();
-    let count = 0;
-    for (let d = 1; d <= days; d++) {
-      const iso = `${year}-${String(month).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
-      const dow = new Date(year, month - 1, d).getDay();
-      if (dow !== 0 && dow !== 6 && !isItalianHoliday(iso)) count++;
-    }
-    return count;
   }
 
   function parseHoursVal(val) {
@@ -903,58 +873,12 @@
     const tarOrd = dipInfo && dipInfo.tariffaOrdinaria !== '' ? Number(dipInfo.tariffaOrdinaria) : 0;
     const tarStr = dipInfo && dipInfo.tariffaStraordinario !== '' ? Number(dipInfo.tariffaStraordinario) : tarOrd;
     const tarTrasf = dipInfo && dipInfo.tariffaTrasferta !== '' ? Number(dipInfo.tariffaTrasferta) : 0;
-    return { tarOrd, tarStr, tarTrasf };
+    return { tarOrd, tarStr, tarTrasf, dal: (dipInfo && dipInfo.dataAssunzione) || '' };
   }
 
+  const percFestivo = () => ADMIN_DATA.percFestivo ?? 50;
   function calcAdminDipMonthlyStats(dipName, records) {
-    const byMonth = {};
-    records.forEach(r => {
-      if (!r.data) return;
-      const ym = r.data.slice(0, 7);
-      if (!byMonth[ym]) byMonth[ym] = [];
-      byMonth[ym].push(r);
-    });
-
-    let ord = 0, str = 0, trasf = 0, tot = 0;
-
-    Object.entries(byMonth).forEach(([ym, mRows]) => {
-      const workDays = getWorkingDaysInMonth(ym);
-      const giustDates = new Set();
-      const byDay = {};
-      let mTot = 0, mTrasf = 0;
-
-      mRows.forEach(r => {
-        const p = String(r.presenza || '').trim();
-        if (p === 'Ferie' || p === 'Malattia') {
-          const [ry, rm, rd] = r.data.split('-').map(Number);
-          const dow = new Date(ry, rm - 1, rd).getDay();
-          if (dow !== 0 && dow !== 6 && !isItalianHoliday(r.data)) giustDates.add(r.data);
-        } else if (p === 'Presente' || calcOre(r) > 0) {
-          if (!byDay[r.data]) byDay[r.data] = [];
-          byDay[r.data].push(r);
-        }
-      });
-
-      Object.values(byDay).forEach(dayRecs => {
-        const adj = calcDayAdjusted(dayRecs);
-        mTot += adj.ore;
-        mTrasf += adj.trasf;
-      });
-
-      const targetH = Math.max(0, (workDays - giustDates.size) * 8);
-      ord += Math.min(mTot, targetH);
-      str += Math.max(0, mTot - targetH);
-      trasf += mTrasf;
-      tot += mTot;
-    });
-
-    const { tarOrd, tarStr, tarTrasf } = getAdminDipendenteRates(dipName);
-    const euroOrd = ord * tarOrd;
-    const euroStr = str * tarStr;
-    const euroTrasf = trasf * tarTrasf;
-    const euroTot = euroOrd + euroStr + euroTrasf;
-
-    return { ord, str, trasf, tot, euroOrd, euroStr, euroTrasf, euroTot };
+    return Regole.riepilogo(records, getAdminDipendenteRates(dipName), percFestivo());
   }
 
   function getPhoneRapportiStore() {
@@ -1208,20 +1132,35 @@
     }
   }
 
-  function doLogin() {
+  async function doLogin() {
     const nome = document.getElementById('loginUser').value;
     const pin = document.getElementById('loginPin').value.trim();
     const err = document.getElementById('loginErr');
-    const found = (INIT_DATA.operai || []).find(o => o.nome === nome && String(o.pin) === pin);
-    if (!found) { err.textContent = 'Nome o PIN non validi.'; return; }
-    AUTH = { nome: found.nome, pin: found.pin, ruolo: found.ruolo || 'Operaio' };
+    if (!nome || !pin) { err.textContent = 'Scegli il nome e inserisci il PIN.'; return; }
+    err.textContent = 'Verifica in corso...';
+    try {
+      const j = await postJsonRaw({ type: 'login', operaio: nome, pin });
+      if (j.status === 'locked') { err.textContent = 'Troppi tentativi: riprova tra 15 minuti.'; return; }
+      if (j.status !== 'success' || !j.user) { err.textContent = 'Nome o PIN non validi.'; return; }
+      AUTH = { nome: j.user.nome, pin, ruolo: j.user.ruolo || 'Operaio' };
+    } catch (e) {
+      err.textContent = 'Serve la connessione internet per accedere.';
+      return;
+    }
+    err.textContent = '';
     localStorage.setItem('cristiniAuth', JSON.stringify(AUTH));
     startApp();
   }
 
+  // I rapporti in coda (cristiniOutbox) restano sul telefono.
   function logout() {
-    localStorage.removeItem('cristiniAuth');
+    ['cristiniAuth', 'cristiniSync', 'cristiniAdminMob'].forEach(k => localStorage.removeItem(k));
     location.reload();
+  }
+
+  function sessioneScaduta() {
+    alert('PIN cambiato o accesso non più valido. Accedi di nuovo.');
+    logout();
   }
 
   function startApp() {
@@ -1565,15 +1504,16 @@
   async function syncAdmin() {
     if (!AUTH || !navigator.onLine) return;
     try {
-      const res = await fetch(`${API_URL}?action=office_sync&operaio=${encodeURIComponent(AUTH.nome)}&pin=${encodeURIComponent(AUTH.pin)}`);
-      const json = await res.json();
+      const json = await postJsonRaw({ type: 'office_sync', operaio: AUTH.nome, pin: AUTH.pin });
+      if (json.status === 'unauthorized') { sessioneScaduta(); return; }
       if (json.status === 'ok') {
         ADMIN_DATA = {
           rapporti: json.rapporti || [],
           assenze: json.assenze || [],
           ddt: json.ddt || [],
           dipendenti: json.dipendenti || [],
-          costiFissiAdmin: Number(json.costiFissiAdmin || 0)
+          costiFissiAdmin: Number(json.costiFissiAdmin || 0),
+          percFestivo: json.percFestivo ?? 50
         };
         localStorage.setItem('cristiniAdminMob', JSON.stringify(ADMIN_DATA));
         renderAdminAll();
@@ -1633,7 +1573,7 @@
     const cSet = new Set(), byDip = {}, monthsSet = new Set();
     rows.forEach(r => {
       if (r.data) monthsSet.add(r.data.slice(0, 7));
-      const o = calcOre(r);
+      const o = Regole.ore(r);
       ore += o;
       if (r.cantiere) cSet.add(r.cantiere);
       if (r.dipendente) {
@@ -1643,7 +1583,7 @@
     });
 
     let sumOrd = 0, sumStr = 0, sumTrasf = 0;
-    let sumEuroOrd = 0, sumEuroStr = 0, sumEuroTrasf = 0, sumEuroTot = 0;
+    let sumEuroOrd = 0, sumEuroStr = 0, sumEuroTrasf = 0, sumEuroTot = 0, sumFest = 0, sumEuroFest = 0, sumAss = 0, sumEuroAss = 0;
     Object.entries(byDip).forEach(([dipName, dipRows]) => {
       const st = calcAdminDipMonthlyStats(dipName, dipRows);
       sumOrd += st.ord;
@@ -1653,6 +1593,7 @@
       sumEuroStr += st.euroStr;
       sumEuroTrasf += st.euroTrasf;
       sumEuroTot += st.euroTot;
+      sumFest += st.festivo; sumEuroFest += st.euroFest; sumAss += st.assenze + st.festPag; sumEuroAss += st.euroAss;
     });
 
     const costiAdminMens = Number(ADMIN_DATA.costiFissiAdmin || 0);
@@ -1673,6 +1614,10 @@
     document.getElementById('adEuroStrSub').textContent = `${sumStr.toFixed(1)} h straordinari`;
     document.getElementById('adEuroTrasf').textContent = formatEuroIT(sumEuroTrasf);
     document.getElementById('adEuroTrasfSub').textContent = `${sumTrasf.toFixed(1)} h trasferta`;
+    document.getElementById('adEuroFest').textContent = formatEuroIT(sumEuroFest);
+    document.getElementById('adEuroFestSub').textContent = `${sumFest.toFixed(1)} h · +${percFestivo()}%`;
+    document.getElementById('adEuroAss').textContent = formatEuroIT(sumEuroAss);
+    document.getElementById('adEuroAssSub').textContent = `${sumAss} h pagate`;
     document.getElementById('adEuroTot').textContent = formatEuroIT(grandTotal);
     document.getElementById('adEuroTotSub').textContent = adminCostPeriod > 0
       ? `Dip. + ${formatEuroIT(adminCostPeriod)} Dir.`
@@ -1687,7 +1632,7 @@
       <div class="item-card">
         <div class="item-head">
           <span class="item-title">${r.dipendente}</span>
-          <span class="badge b-cyan">${formatITDate(r.data)} · ${calcOre(r).toFixed(1)}h</span>
+          <span class="badge b-cyan">${formatITDate(r.data)} · ${Regole.ore(r).toFixed(1)}h</span>
         </div>
         <div class="item-meta">${r.cantiere} · ${r.inizio || '-'} - ${r.fine || '-'} ${r.pausa !== '' ? '(Pausa ' + r.pausa + 'h)' : ''}</div>
         <div class="item-body">${r.descrizione}</div>
@@ -1743,7 +1688,7 @@
           <span class="item-title">${r.dipendente}</span>
           <span class="badge ${rCls}">${ruolo}</span>
         </div>
-        <div class="item-meta">📅 ${formatITDate(r.data)} · 🕒 <strong>${r.inizio || '-'} → ${r.fine || '-'}</strong> ${r.pausa !== '' ? '· Pausa ' + r.pausa + 'h' : ''} · <strong>${calcOre(r).toFixed(1)}h</strong></div>
+        <div class="item-meta">📅 ${formatITDate(r.data)} · 🕒 <strong>${r.inizio || '-'} → ${r.fine || '-'}</strong> ${r.pausa !== '' ? '· Pausa ' + r.pausa + 'h' : ''} · <strong>${Regole.ore(r).toFixed(1)}h</strong></div>
         <div class="item-meta">🏗️ ${r.cantiere || '-'} ${r.settore ? '· ' + r.settore : ''}</div>
         <div class="item-body">${r.descrizione || '-'}</div>
       </div>`;
@@ -1762,16 +1707,17 @@
     const rows = meseFiltered.filter(r => !cant || r.cantiere === cant)
       .sort((a,b) => b.data.localeCompare(a.data));
 
+    const quote = Regole.quote(ADMIN_DATA.rapporti || []);
     let ore = 0, ordTot = 0, strTot = 0, trasfTot = 0;
     let euroOrd = 0, euroStr = 0, euroTrasf = 0;
     const ops = new Set(), sets = new Set(), monthsSet = new Set();
 
     rows.forEach(r => {
       if (r.data) monthsSet.add(r.data.slice(0, 7));
-      const o = calcOre(r);
-      const t = calcTrasferta(r);
-      const ord = Math.min(8, o);
-      const str = Math.max(0, o - 8);
+      const { ore: o, viaggio: t } = quote.get(r) || { ore: 0, viaggio: 0 };
+      const fest = Regole.festivo(r.data);
+      const ord = fest ? 0 : Math.min(8, o);
+      const str = o - ord; // comprende le ore festive
       const { tarOrd, tarStr, tarTrasf } = getAdminDipendenteRates(r.dipendente);
 
       ore += o;
@@ -1780,7 +1726,7 @@
       trasfTot += t;
 
       euroOrd += ord * tarOrd;
-      euroStr += str * tarStr;
+      euroStr += str * (fest ? tarOrd * (1 + percFestivo() / 100) : tarStr);
       euroTrasf += t * tarTrasf;
 
       if (r.dipendente) ops.add(r.dipendente);
@@ -1801,7 +1747,7 @@
     document.getElementById('acEuroOrd').textContent = formatEuroIT(euroOrd);
     document.getElementById('acEuroOrdSub').textContent = `${ordTot.toFixed(1)} h ordinarie`;
     document.getElementById('acEuroStr').textContent = formatEuroIT(euroStr);
-    document.getElementById('acEuroStrSub').textContent = `${strTot.toFixed(1)} h straordinari`;
+    document.getElementById('acEuroStrSub').textContent = `${strTot.toFixed(1)} h straord. e festivi`;
     document.getElementById('acEuroTrasf').textContent = formatEuroIT(euroTrasf);
     document.getElementById('acEuroTrasfSub').textContent = `${trasfTot.toFixed(1)} h trasferta`;
     document.getElementById('acEuroTot').textContent = formatEuroIT(euroTot);
@@ -1813,7 +1759,7 @@
       <div class="item-card">
         <div class="item-head">
           <span class="item-title">${r.cantiere}</span>
-          <span class="badge b-cyan">${formatITDate(r.data)} · ${calcOre(r).toFixed(1)}h</span>
+          <span class="badge b-cyan">${formatITDate(r.data)} · ${Regole.ore(r).toFixed(1)}h</span>
         </div>
         <div class="item-meta">👷 <strong>${r.dipendente}</strong> ${r.settore ? '· ' + r.settore : ''} · 🕒 ${r.inizio || '-'} → ${r.fine || '-'}</div>
         <div class="item-body">${r.descrizione || '-'}</div>
@@ -1867,20 +1813,20 @@
         } else {
           const presentes = recs.filter(x => x.presenza === 'Presente');
           if (presentes.length > 0) {
-            const adj = calcDayAdjusted(presentes);
-            const dayOre = adj.ore;
+            const adj = Regole.giorno(iso, presentes);
+            const dayOre = adj.lavorate;
             gg++;
             tot += dayOre;
 
             const isMulti = presentes.length > 1;
             const roundedOre = Math.round(dayOre * 10) / 10;
             const hTxt = Number.isInteger(roundedOre) ? roundedOre : roundedOre.toFixed(1);
-            const roundedTrasf = Math.round(adj.trasf * 10) / 10;
+            const roundedTrasf = Math.round(adj.viaggio * 10) / 10;
             const multiDot = isMulti ? '<span style="color:#0095D9;font-weight:900;">•</span>' : '';
             const subTag = roundedTrasf > 0
               ? `<div style="font-size:7px;color:#0095D9;line-height:1;">+${Number.isInteger(roundedTrasf) ? roundedTrasf : roundedTrasf.toFixed(1)}t</div>`
               : (isMulti ? `<div style="font-size:7px;color:#0077B3;line-height:1;">${presentes.length}x</div>` : '');
-            const tip = presentes.map(p => `${p.cantiere || 'Cantiere'} (${p.inizio || '-'}-${p.fine || '-'}: ${calcOre(p).toFixed(1)}h)`).join(' + ');
+            const tip = presentes.map(p => `${p.cantiere || 'Cantiere'} (${p.inizio || '-'}-${p.fine || '-'}: ${Regole.ore(p).toFixed(1)}h)`).join(' + ');
 
             tbody += `<td class="cell-h" title="${tip.replace(/"/g, '&quot;')}">${hTxt}${multiDot}${subTag}</td>`;
           } else {
@@ -1933,8 +1879,9 @@
     if (!AUTH || !navigator.onLine) return;
     try {
       await flushOutbox();
-      const res = await fetch(`${API_URL}?action=sync&operaio=${encodeURIComponent(AUTH.nome)}&ruolo=${encodeURIComponent(AUTH.ruolo)}`);
-      const json = await res.json();
+      const json = await postJsonRaw({ type: 'sync', operaio: AUTH.nome, pin: AUTH.pin });
+      if (json.status === 'unauthorized') { sessioneScaduta(); return; }
+      if (json.status !== 'ok') return;
       SYNC_DATA = json;
       localStorage.setItem('cristiniSync', JSON.stringify(json));
 
@@ -2105,6 +2052,7 @@
     if (!q.length || !navigator.onLine) return;
     const rem = [];
     for (const item of q) {
+      if (AUTH && item.operaio === AUTH.nome) item.pin = AUTH.pin; // PIN cambiato nel frattempo
       try {
         const res = await fetch(API_URL, { method: 'POST', body: JSON.stringify(item) });
         const j = await res.json();
