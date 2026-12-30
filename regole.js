@@ -73,11 +73,8 @@
 
   // Andata + ritorno in giornata: orario concordato 08:00-17:00 con 1 h di pranzo, sempre modificabile da chi compila.
   function orarioAndataRitorno(sel, idInizio, idFine, idPausa) {
-    const si = sel.value === 'Andata + Ritorno', campo = id => document.getElementById(id);
-    let nota = sel.parentElement.querySelector('.nota-ar');
-    if (!nota) { nota = document.createElement('div'); nota.className = 'nota-ar'; nota.style.cssText = 'font-size:12px;color:#0077B3;margin-top:4px;'; sel.parentElement.appendChild(nota); }
-    nota.textContent = si ? 'Orario impostato: 08:00 - 17:00, pranzo 1 h. Se è stato diverso, correggilo.' : '';
-    if (si) { campo(idInizio).value = '08:00'; campo(idFine).value = '17:00'; campo(idPausa).value = '1'; setTimeout(() => { nota.textContent = ''; }, 10000); }
+    if (sel.value !== 'Andata + Ritorno') return;
+    [[idInizio, '08:00'], [idFine, '17:00'], [idPausa, '1']].forEach(([id, v]) => { document.getElementById(id).value = v; });
   }
 
   const isoOggi = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
