@@ -40,14 +40,13 @@
   const andataRitorno = r => { const m = String(r.trasferta || '').toLowerCase(); return m.includes('andata') && m.includes('ritorno'); };
 
   // Un giorno di una persona, anche con più cantieri. Accordo aziendale per chi va e torna in giornata:
-  // oltre 9 h complessive contano 8 h di lavoro + 1 h di viaggio. "reali" conserva le ore registrate.
+  // al massimo 8 h di lavoro, più sempre 1 h di trasferta riconosciuta dall'azienda. "reali" conserva le ore registrate.
   function giorno(iso, recs) {
     const pres = recs.filter(presente);
     const reali = pres.reduce((s, r) => s + ore(r), 0), fest = festivo(iso);
     let lav = reali, via = pres.reduce((s, r) => s + viaggio(r), 0), accordo = false;
     if (pres.some(andataRitorno)) {
-      via = via || 1;
-      if (reali + via > 9) { lav = Math.min(8, reali); via = 1; accordo = true; }
+      accordo = reali > 8; lav = Math.min(8, reali); via = 1;
     }
     return {
       presente: pres.length > 0, reali, accordo, lavorate: lav, festivo: fest ? lav : 0,
@@ -70,6 +69,15 @@
       }));
     });
     return out;
+  }
+
+  // Andata + ritorno in giornata: orario concordato 08:00-17:00 con 1 h di pranzo, sempre modificabile da chi compila.
+  function orarioAndataRitorno(sel, idInizio, idFine, idPausa) {
+    const si = sel.value === 'Andata + Ritorno', campo = id => document.getElementById(id);
+    let nota = sel.parentElement.querySelector('.nota-ar');
+    if (!nota) { nota = document.createElement('div'); nota.className = 'nota-ar'; nota.style.cssText = 'font-size:12px;color:#0077B3;margin-top:4px;'; sel.parentElement.appendChild(nota); }
+    nota.textContent = si ? 'Orario impostato: 08:00 - 17:00, pranzo 1 h. Se è stato diverso, correggilo.' : '';
+    if (si) { campo(idInizio).value = '08:00'; campo(idFine).value = '17:00'; campo(idPausa).value = '1'; setTimeout(() => { nota.textContent = ''; }, 10000); }
   }
 
   const isoOggi = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
@@ -109,5 +117,5 @@
     s.euroTot = s.euroOrd + s.euroStr + s.euroFest + s.euroTrasf + s.euroAss;
     return { ...s, ...t };
   }
-  g.Regole = { festivo, feriale, giorniLavorativi, ore, viaggio, giorno, quote, riepilogo, assenzaPagata };
+  g.Regole = { festivo, feriale, giorniLavorativi, ore, viaggio, giorno, quote, orarioAndataRitorno, riepilogo, assenzaPagata };
 })(typeof window === 'undefined' ? globalThis : window);

@@ -521,7 +521,7 @@
                     </div>
                     <div class="field">
                       <label>Movimento Trasferta</label>
-                      <select id="mTrasf">
+                      <select id="mTrasf" onchange="Regole.orarioAndataRitorno(this, 'mInizio', 'mFine', 'mPausa')">
                         <option value="Nessuno">Nessuno</option>
                         <option value="Andata">Andata</option>
                         <option value="Ritorno">Ritorno</option>
@@ -2153,13 +2153,12 @@
       const cls = isItalianHoliday(iso) ? 'fest' : ((dow === 0 || dow === 6) ? 'wknd' : '');
       thead += `<th class="${cls}">${d}</th>`;
     }
-    thead += '<th>GG</th><th>Ord</th><th>Str</th><th>Fest</th><th>Tot lav.</th><th>Viaggio</th><th>Ass./Fest. pag.</th></tr></thead>';
+    thead += '<th>GG</th><th>Ord</th><th>Str</th><th>Trasf</th><th>Tot. lavorato</th></tr></thead>';
 
     let tbody = '<tbody>';
     dips.forEach(dip => {
       const dMap = map[dip] || {};
-      let gg = 0, ord = 0, str = 0, fest = 0, trasf = 0, tot = 0;
-      const sm = Regole.riepilogo(Object.values(dMap).flat(), getDipendenteRates(dip), 0), ass = sm.assenze + sm.festPag;
+      let gg = 0, ord = 0, str = 0, trasf = 0, tot = 0;
       const n1 = x => String(Math.round(x * 10) / 10);
       tbody += `<tr><td class="sticky-col">${dip}</td>`;
       for (let d = 1; d <= daysInMonth; d++) {
@@ -2175,23 +2174,15 @@
           const presentes = recs.filter(x => x.presenza === 'Presente');
           if (presentes.length > 0) {
             const g = Regole.giorno(iso, presentes);
-            gg++; ord += g.ord; str += g.str; fest += g.festivo; trasf += g.viaggio; tot += g.lavorate;
+            gg++; ord += Math.min(8, g.lavorate); str += Math.max(0, g.lavorate - 8); trasf += g.viaggio; tot += g.lavorate;
             const isMulti = presentes.length > 1;
             const cella = n1(g.lavorate) + (isMulti ? '<span style="color:#0095D9;font-weight:900;">•</span>' : '')
               + (g.viaggio ? `<div style="font-size:8px;color:#0095D9;line-height:1;">+${n1(g.viaggio)}t</div>`
                 : (isMulti ? `<div style="font-size:7.5px;color:#0077B3;line-height:1;white-space:nowrap;">${presentes.length} cant.</div>` : ''));
-            const tip = [`${dip} · ${formatDateIT(iso)}${isFest ? ' · Festività' : ''}`];
-            presentes.forEach(p => {
-              const mov = String(p.trasferta || '').trim(), desc = String(p.descrizione || '').trim();
-              tip.push('', `🏗️ ${p.cantiere || 'Cantiere non indicato'}${p.settore ? ' · ' + p.settore : ''}`,
-                `🕒 ${p.inizio || '-'} → ${p.fine || '-'}${Number(p.pausa) ? ' · pausa ' + n1(Number(p.pausa)) + ' h' : ''} · lavoro ${n1(calcOre(p))} h`);
-              if (mov && mov !== 'Nessuno') tip.push(`🚐 ${mov}${!g.accordo && calcTrasferta(p) ? ': ' + n1(calcTrasferta(p)) + ' h di viaggio' : ''}`);
-              if (desc) tip.push('📝 ' + (desc.length > 140 ? desc.slice(0, 140) + '…' : desc));
-            });
-            tip.push('', `Ore registrate: ${n1(g.reali)} h`);
-            if (g.accordo) tip.push(`Accordo andata + ritorno: conteggiate ${n1(g.lavorate)} h + ${n1(g.viaggio)} h viaggio`);
-            tip.push(g.festivo ? `Lavoro festivo: ${n1(g.festivo)} h` : `Ordinarie: ${n1(g.ord)} h${g.str ? ' · Straordinario: ' + n1(g.str) + ' h' : ''}`);
-            if (g.viaggio) tip.push(`Viaggio: ${n1(g.viaggio)} h`);
+            const pranzo = presentes.reduce((s, p) => s + (Number(p.pausa) || 0), 0);
+            const mov = [...new Set(presentes.map(p => String(p.trasferta || '').trim()).filter(x => x && x !== 'Nessuno'))].join(', ');
+            const tip = [...new Set(presentes.map(p => p.cantiere || 'Cantiere non indicato'))].map(x => '🏗️ ' + x);
+            tip.push(`🚐 Trasferta: ${g.viaggio ? n1(g.viaggio) + ' h' : 'nessuna'}${mov ? ' (' + mov + ')' : ''}`, `🍽️ Pranzo: ${pranzo ? n1(pranzo) + ' h' : 'nessuno'}`);
 
             tbody += `<td class="cell-h" tabindex="0" data-tip="${attr(tip.join('\n'))}">${cella}</td>`;
           } else {
@@ -2203,7 +2194,7 @@
           }
         }
       }
-      tbody += `<td><strong>${gg}</strong></td><td>${ord.toFixed(1)}</td><td>${str.toFixed(1)}</td><td>${fest.toFixed(1)}</td><td><strong>${tot.toFixed(1)}</strong></td><td style="color:#0077B3;font-weight:700;">${trasf.toFixed(1)}</td><td>${ass}</td></tr>`;
+      tbody += `<td><strong>${gg}</strong></td><td>${ord.toFixed(1)}</td><td>${str.toFixed(1)}</td><td style="color:#0077B3;font-weight:700;">${trasf.toFixed(1)}</td><td><strong>${tot.toFixed(1)}</strong></td></tr>`;
     });
     tbody += '</tbody>';
 
