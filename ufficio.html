@@ -2181,7 +2181,8 @@
                 : (isMulti ? `<div style="font-size:7.5px;color:#0077B3;line-height:1;white-space:nowrap;">${presentes.length} cant.</div>` : ''));
             const pranzo = presentes.reduce((s, p) => s + (Number(p.pausa) || 0), 0);
             const mov = [...new Set(presentes.map(p => String(p.trasferta || '').trim()).filter(x => x && x !== 'Nessuno'))].join(', ');
-            const tip = [...new Set(presentes.map(p => p.cantiere || 'Cantiere non indicato'))].map(x => '🏗️ ' + x);
+            const tip = [...presentes].sort((x, y) => String(x.inizio || '').localeCompare(String(y.inizio || '')))
+              .flatMap(p => ['🏗️ ' + (p.cantiere || 'Cantiere non indicato'), `🕒 Entrata ${p.inizio || '-'} · Uscita ${p.fine || '-'}`]);
             tip.push(`🚐 Trasferta: ${g.viaggio ? n1(g.viaggio) + ' h' : 'nessuna'}${mov ? ' (' + mov + ')' : ''}`, `🍽️ Pranzo: ${pranzo ? n1(pranzo) + ' h' : 'nessuno'}`);
 
             tbody += `<td class="cell-h" tabindex="0" data-tip="${attr(tip.join('\n'))}">${cella}</td>`;
