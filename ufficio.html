@@ -227,6 +227,9 @@
     .matrix-table .wknd { background: #F1F5F9; color: #94A3B8; }
     .matrix-table .fest { background: #E6F5FC; color: #0077B3; font-weight: 700; }
     .cell-h { font-weight: 700; color: #0F172A; }
+    td[data-tip] { cursor: help; }
+    #pmTip { display: none; position: fixed; z-index: 60; max-width: min(360px, calc(100vw - 16px)); background: #0F172A; color: #fff; font-size: 12.5px; line-height: 1.5; padding: 10px 13px; border-radius: 10px; box-shadow: 0 10px 28px rgba(15,23,42,.35); white-space: pre-line; pointer-events: none; }
+    @media print { #pmTip { display: none !important; } }
     .cell-f { background: #FEF3C7 !important; color: #92400E; font-weight: 700; }
     .cell-m { background: #FEE2E2 !important; color: #991B1B; font-weight: 700; }
     .cell-a { background: #E2E8F0 !important; color: #475569; font-weight: 700; }
@@ -690,7 +693,7 @@
                 </select>
               </div>
               <div style="font-size:12px; color:var(--muted); margin-left:auto;">
-                Legenda: <strong>8</strong> = ore ordinarie · <strong style="color:#B45309">+3 str</strong> = straordinario del giorno · <strong style="color:#0077B3">🚐4</strong> = ore di viaggio · <span class="badge b-cyan">FS</span> Festività · <span class="badge b-warn">F</span> Ferie · <span class="badge b-err">M</span> Malattia · <span class="badge b-gray">R/A</span> Riposo/Assente
+                Legenda: <strong>Numero</strong> = ore di lavoro · <strong style="color:#0095D9">+4t</strong> = trasferta · <strong style="color:#0095D9">•</strong> = più cantieri · passa il mouse sul giorno per i dettagli · <span class="badge b-cyan">FS</span> Festività · <span class="badge b-warn">F</span> Ferie · <span class="badge b-err">M</span> Malattia · <span class="badge b-gray">R/A</span> Riposo/Assente
               </div>
             </div>
 
@@ -955,6 +958,7 @@
   </div>
 </dialog>
 
+<div id="pmTip" role="tooltip"></div>
 <script src="regole.js"></script>
 <script>
   const API_URL = "https://script.google.com/macros/s/AKfycbwxr1ZivVYCFzTaOZ-6zuGYasel5dmjlh-4LSSC7d6o7ObQPnvZLcMoKjJlEJNnOIBd/exec";
@@ -2173,12 +2177,23 @@
             const g = Regole.giorno(iso, presentes);
             gg++; ord += g.ord; str += g.str; fest += g.festivo; trasf += g.viaggio; tot += g.lavorate;
             const isMulti = presentes.length > 1;
-            const riga = (x, colore) => `<div style="font-size:9px;line-height:1.15;color:${colore};white-space:nowrap;">${x}</div>`;
-            const cella = `<strong>${n1(g.festivo || g.ord)}</strong>${isMulti ? '<span style="color:#0095D9;font-weight:900;">•</span>' : ''}`
-              + (g.festivo ? riga('fest.', '#B91C1C') : '') + (g.str ? riga('+' + n1(g.str) + ' str', '#B45309') : '') + (g.viaggio ? riga('🚐' + n1(g.viaggio), '#0077B3') : '');
-            const tip = presentes.map(p => `${p.cantiere || 'Cantiere'} (${p.inizio || '-'}-${p.fine || '-'}: ${calcOre(p).toFixed(1)}h lavoro${calcTrasferta(p) ? ' + ' + calcTrasferta(p).toFixed(1) + 'h viaggio' : ''})`).join(' + ') + (g.accordo ? ` · Accordo andata+ritorno: ${n1(g.reali)}h registrate, conteggiate ${n1(g.lavorate)}+1` : '');
+            const cella = n1(g.lavorate) + (isMulti ? '<span style="color:#0095D9;font-weight:900;">•</span>' : '')
+              + (g.viaggio ? `<div style="font-size:8px;color:#0095D9;line-height:1;">+${n1(g.viaggio)}t</div>`
+                : (isMulti ? `<div style="font-size:7.5px;color:#0077B3;line-height:1;white-space:nowrap;">${presentes.length} cant.</div>` : ''));
+            const tip = [`${dip} · ${formatDateIT(iso)}${isFest ? ' · Festività' : ''}`];
+            presentes.forEach(p => {
+              const mov = String(p.trasferta || '').trim(), desc = String(p.descrizione || '').trim();
+              tip.push('', `🏗️ ${p.cantiere || 'Cantiere non indicato'}${p.settore ? ' · ' + p.settore : ''}`,
+                `🕒 ${p.inizio || '-'} → ${p.fine || '-'}${Number(p.pausa) ? ' · pausa ' + n1(Number(p.pausa)) + ' h' : ''} · lavoro ${n1(calcOre(p))} h`);
+              if (mov && mov !== 'Nessuno') tip.push(`🚐 ${mov}${!g.accordo && calcTrasferta(p) ? ': ' + n1(calcTrasferta(p)) + ' h di viaggio' : ''}`);
+              if (desc) tip.push('📝 ' + (desc.length > 140 ? desc.slice(0, 140) + '…' : desc));
+            });
+            tip.push('', `Ore registrate: ${n1(g.reali)} h`);
+            if (g.accordo) tip.push(`Accordo andata + ritorno: conteggiate ${n1(g.lavorate)} h + ${n1(g.viaggio)} h viaggio`);
+            tip.push(g.festivo ? `Lavoro festivo: ${n1(g.festivo)} h` : `Ordinarie: ${n1(g.ord)} h${g.str ? ' · Straordinario: ' + n1(g.str) + ' h' : ''}`);
+            if (g.viaggio) tip.push(`Viaggio: ${n1(g.viaggio)} h`);
 
-            tbody += `<td class="cell-h" title="${attr(tip)}">${cella}</td>`;
+            tbody += `<td class="cell-h" tabindex="0" data-tip="${attr(tip.join('\n'))}">${cella}</td>`;
           } else {
             const first = recs[0];
             if (first.presenza === 'Ferie') tbody += `<td class="cell-f">F</td>`;
@@ -2195,6 +2210,19 @@
     document.getElementById('tbPresenzeMensile').innerHTML = thead + tbody;
     if (CURRENT_TAB === 'presenze') updatePrintMeta(`Foglio Presenze Mensile · ${formatMonthIT(mese)} ${gruppo ? '· Gruppo: ' + gruppo : ''}`);
   }
+
+  // Dettaglio del giorno: compare passando il mouse (o toccando) la casella.
+  function mostraTip(td) {
+    const box = document.getElementById('pmTip');
+    if (!td) { box.style.display = 'none'; return; }
+    box.textContent = td.dataset.tip;
+    box.style.display = 'block';
+    const c = td.getBoundingClientRect(), b = box.getBoundingClientRect();
+    box.style.left = Math.max(8, Math.min(c.left, window.innerWidth - b.width - 8)) + 'px';
+    box.style.top = Math.max(8, c.bottom + 6 + b.height > window.innerHeight ? c.top - b.height - 6 : c.bottom + 6) + 'px';
+  }
+  ['mouseover', 'focusin'].forEach(ev => document.addEventListener(ev, e => mostraTip(e.target.closest ? e.target.closest('[data-tip]') : null)));
+  document.addEventListener('scroll', () => mostraTip(null), true);
 
   let COR_REC = null;
   function renderCorrezioni() {
