@@ -2153,12 +2153,12 @@
       const cls = isItalianHoliday(iso) ? 'fest' : ((dow === 0 || dow === 6) ? 'wknd' : '');
       thead += `<th class="${cls}">${d}</th>`;
     }
-    thead += '<th>GG</th><th>Ord</th><th>Str</th><th>Trasf</th><th>Tot. lavorato</th></tr></thead>';
+    thead += '<th>GG</th><th>Ord</th><th>Str</th><th title="Ore lavorate nei giorni festivi">Fest</th><th>Trasf</th><th>Tot. lavorato</th></tr></thead>';
 
     let tbody = '<tbody>';
     dips.forEach(dip => {
       const dMap = map[dip] || {};
-      let gg = 0, ord = 0, str = 0, trasf = 0, tot = 0;
+      let gg = 0, ord = 0, str = 0, fest = 0, trasf = 0, tot = 0;
       const n1 = x => String(Math.round(x * 10) / 10);
       tbody += `<tr><td class="sticky-col">${dip}</td>`;
       for (let d = 1; d <= daysInMonth; d++) {
@@ -2174,7 +2174,7 @@
           const presentes = recs.filter(x => x.presenza === 'Presente');
           if (presentes.length > 0) {
             const g = Regole.giorno(iso, presentes);
-            gg++; ord += Math.min(8, g.lavorate); str += Math.max(0, g.lavorate - 8); trasf += g.viaggio; tot += g.lavorate;
+            gg++; ord += g.ord; str += g.str; fest += g.festivo; trasf += g.viaggio; tot += g.lavorate;
             const isMulti = presentes.length > 1;
             const cella = n1(g.lavorate) + (isMulti ? '<span style="color:#0095D9;font-weight:900;">•</span>' : '')
               + (g.viaggio ? `<div style="font-size:8px;color:#0095D9;line-height:1;">+${n1(g.viaggio)}t</div>`
@@ -2194,7 +2194,7 @@
           }
         }
       }
-      tbody += `<td><strong>${gg}</strong></td><td>${ord.toFixed(1)}</td><td>${str.toFixed(1)}</td><td style="color:#0077B3;font-weight:700;">${trasf.toFixed(1)}</td><td><strong>${tot.toFixed(1)}</strong></td></tr>`;
+      tbody += `<td><strong>${gg}</strong></td><td>${ord.toFixed(1)}</td><td>${str.toFixed(1)}</td><td>${fest.toFixed(1)}</td><td style="color:#0077B3;font-weight:700;">${trasf.toFixed(1)}</td><td><strong>${tot.toFixed(1)}</strong></td></tr>`;
     });
     tbody += '</tbody>';
 
