@@ -39,6 +39,8 @@ else window.SqUI = (() => {
   const ufficio = d => /^(admin|ufficio)$/i.test(d.ruolo || '');
   const gente = () => (DB_DATA.dipendenti || []).filter(d => /^attivo$/i.test(d.stato || '') && !/^admin$/i.test(d.ruolo || '')).sort((a, b) => ufficio(a) - ufficio(b) || a.nome.localeCompare(b.nome));
   const periodo = s => s.al === s.dal ? 'solo ' + formatDateIT(s.dal) : 'dal ' + formatDateIT(s.dal) + (s.al ? ' al ' + formatDateIT(s.al) : ' · senza data di fine');
+  // Operai ancora senza settore, tra quelli che devono lavorare da oggi in poi.
+  const senzaSettore = s => s.persone.filter(p => !p.settore && !(s.al && s.al < oggi()) && !(p.al && p.al < oggi()) && !(DB_DATA.dipendenti || []).some(d => Sq.nome(d.nome) === Sq.nome(p.nome) && ufficio(d))).map(p => p.nome);
   const bdg = (t, c) => `<span class="badge ${c}">${t}</span>`, giorno = () => $('sqGiorno').value || oggi();
 
   function render() {
@@ -50,10 +52,10 @@ else window.SqUI = (() => {
     $('sqTasti').innerHTML = Object.entries(V).map(([k, [et, f]]) => `<button class="btn btn-xs ${k === filtro ? 'btn-dark' : 'btn-outline'}" onclick="SqUI.filtro('${k}')">${et} (${ss.filter(f).length})</button>`).join('');
     const l = ss.filter(V[filtro][1]); $('sqTutti').style.display = l.length && filtro !== 'finite' ? '' : 'none'; $('sqTutti').textContent = `🖨️ Stampa questi fogli (${l.length})`;
     $('sqLista').innerHTML = l.map(s => {
-      const pp = filtro === 'giorno' ? Sq.presenti(s, g) : s.persone, av = s.al && s.al < o ? [] : Sq.avvisi(s, ss, assenze(), o);
+      const pp = filtro === 'giorno' ? Sq.presenti(s, g) : s.persone, av = s.al && s.al < o ? [] : Sq.avvisi(s, ss, assenze(), o), sett = senzaSettore(s); if (sett.length) av.push('Settore da scegliere: ' + sett.join(', '));
       return `<div class="card sq-card"><div class="sq-testa"><div><strong>${attr(s.cantiere)}</strong>${K.segno(s)}<div>${periodo(s)}${s.partenza ? ' · partenza ' + attr(s.partenza) : ''}</div></div>${s.al && s.al < o ? bdg('Conclusa', 'b-gray') : Sq.daStampare(s, o) ? bdg(s.stampata_versione ? 'Cambiata: ristampa' : 'Da stampare', 'b-warn') : bdg('Foglio stampato', 'b-ok')}</div>
         <div class="sq-dati"><span>🚐 ${attr(s.veicolo || 'nessun veicolo')}</span><span>💳 ${attr(s.carta || 'nessuna carta')}</span><span>🛣️ ${attr(s.telepass || 'nessun telepass')}</span></div>
-        <div class="sq-pers">${pp.map(p => `<span>${p.guida ? '🔑 ' : ''}${attr(p.nome)}${p.al ? ` <small>fino al ${formatDateIT(p.al)}</small>` : ''}</span>`).join('') || '<em>Nessuno in questo giorno</em>'}</div>
+        <div class="sq-pers">${pp.map(p => `<span>${p.guida ? '🔑 ' : ''}${attr(p.nome)}${p.settore ? ` <small>${attr(p.settore)}</small>` : ''}${p.al ? ` <small>fino al ${formatDateIT(p.al)}</small>` : ''}</span>`).join('') || '<em>Nessuno in questo giorno</em>'}</div>
         ${av.length ? `<div class="sq-avvisi">⚠️ ${av.map(attr).join('<br>⚠️ ')}</div>` : ''}${s.note ? `<div class="sq-note">${attr(s.note)}</div>` : ''}
         <div class="acq-az"><button class="btn btn-ok btn-xs" onclick="SqUI.stampa('${s.uid}')">🖨️ Stampa foglio</button><button class="btn btn-outline btn-xs" onclick="SqUI.squadra('${s.uid}')">Modifica</button><button class="btn btn-outline btn-xs" onclick="SqUI.copia('${s.uid}')">Copia</button></div></div>`;
     }).join('') || `<div class="card" style="padding:22px;color:var(--muted)">Nessuna squadra in questo elenco.</div>`;
@@ -80,7 +82,7 @@ else window.SqUI = (() => {
   function disegna() {
     const b = bozza(), ss = tutte(), dentro = new Set(F.persone.map(p => Sq.nome(p.nome)));
     $('qGente').innerHTML = gente().filter(d => !dentro.has(Sq.nome(d.nome))).map(d => { const t = Sq.altrove(d.nome, b, b.uid, ss), a = Sq.assenza(d.nome, b, assenze()); return `<button type="button" class="${t || a ? 'sq-occ' : ''}" data-nome="${attr(d.nome)}" onclick="SqUI.aggiungi(this.dataset.nome)">+ ${attr(d.nome)}${a ? `<small>${attr(a.tipo)}</small>` : t ? `<small>${attr(t.cantiere)}</small>` : ufficio(d) ? '<small>ufficio</small>' : ''}</button>`; }).join('');
-    $('qPers').innerHTML = F.persone.length ? `<div class="table-wrap"><table class="acq-righe"><thead><tr><th>Persona</th><th>Guida</th><th>Entra il</th><th>Esce il</th><th></th></tr></thead><tbody>${F.persone.map((p, i) => `<tr><td><strong>${attr(p.nome)}</strong></td><td><input type="radio" name="qGuida" style="width:auto" aria-label="Guida ${attr(p.nome)}" ${p.guida ? 'checked' : ''} onchange="SqUI.guida(${i})"></td><td><input type="date" aria-label="Entra il" value="${attr(p.dal || '')}" onchange="SqUI.data(${i},'dal',this.value)"></td><td><input type="date" aria-label="Esce il" value="${attr(p.al || '')}" onchange="SqUI.data(${i},'al',this.value)"></td><td><button type="button" class="btn btn-outline btn-xs" onclick="SqUI.togli(${i})">Togli</button></td></tr>`).join('')}</tbody></table></div><div class="acq-aiuto">Lascia vuote le date se la persona resta per tutto il periodo.</div>` : '';
+    $('qPers').innerHTML = F.persone.length ? `<div class="table-wrap"><table class="acq-righe"><thead><tr><th>Persona</th><th>Settore</th><th>Guida</th><th>Entra il</th><th>Esce il</th><th></th></tr></thead><tbody>${F.persone.map((p, i) => `<tr><td><strong>${attr(p.nome)}</strong></td><td><select aria-label="Settore di ${attr(p.nome)}" onchange="SqUI.data(${i},'settore',this.value)"><option value="">Scegli...</option>${[...new Set([p.settore, ...(DB_DATA.settori || [])])].filter(Boolean).map(t => `<option ${t === p.settore ? 'selected' : ''}>${attr(t)}</option>`).join('')}</select></td><td><input type="radio" name="qGuida" style="width:auto" aria-label="Guida ${attr(p.nome)}" ${p.guida ? 'checked' : ''} onchange="SqUI.guida(${i})"></td><td><input type="date" aria-label="Entra il" value="${attr(p.dal || '')}" onchange="SqUI.data(${i},'dal',this.value)"></td><td><input type="date" aria-label="Esce il" value="${attr(p.al || '')}" onchange="SqUI.data(${i},'al',this.value)"></td><td><button type="button" class="btn btn-outline btn-xs" onclick="SqUI.togli(${i})">Togli</button></td></tr>`).join('')}</tbody></table></div><div class="acq-aiuto">Lascia vuote le date se la persona resta per tutto il periodo. Quando salvi, chi ha un cantiere nuovo o cambiato riceve una notifica con cantiere e settore.</div>` : '';
   }
   const tocca = () => { F.sporco = true; disegna(); };
   function togli(i) {
@@ -94,20 +96,20 @@ else window.SqUI = (() => {
   function leggi() {
     const v = id => $(id).value.trim(), no = t => { errore(t); return null; }, s = F.x;
     const { _attesa, _errore, creato_da, aggiornato_da, stampata_versione, stampata_da, stampata_il, ...base } = s;
-    const d = { ...base, cantiere: v('qCant'), luogo: v('qLuogo'), dal: v('qDal'), al: v('qAl'), partenza: v('qOra'), veicolo: v('qVeic'), carta: v('qCarta'), telepass: v('qTele'), note: v('qNote'), persone: F.persone.map(p => ({ nome: p.nome, guida: Boolean(p.guida), dal: p.dal || '', al: p.al || '' })) };
+    const d = { ...base, cantiere: v('qCant'), luogo: v('qLuogo'), dal: v('qDal'), al: v('qAl'), partenza: v('qOra'), veicolo: v('qVeic'), carta: v('qCarta'), telepass: v('qTele'), note: v('qNote'), persone: F.persone.map(p => ({ nome: p.nome, settore: p.settore || '', guida: Boolean(p.guida), dal: p.dal || '', al: p.al || '' })) };
     if (!d.cantiere) return no('Scegli il cantiere.');
     if (!d.dal) return no('Scrivi da quando.');
     if (d.al && d.al < d.dal) return no('La data di fine è prima dell\'inizio.');
     if (!d.persone.length) return no('Scegli almeno una persona.');
     const male = d.persone.find(p => p.al && p.al < (p.dal || d.dal)); if (male) return no(`Controlla le date di ${male.nome}.`);
-    const av = Sq.avvisi(d, tutte(), assenze(), oggi());
+    const av = Sq.avvisi(d, tutte(), assenze(), oggi()), sett = senzaSettore(d); if (sett.length) av.push('Settore da scegliere: ' + sett.join(', '));
     if (av.length && !confirm('Attenzione:\n\n• ' + av.join('\n• ') + '\n\nSalvare lo stesso?')) return null;
     filtro = Sq.attiva(d, giorno()) ? 'giorno' : 'stampa'; return d;
   }
   function luogo() { const u = tutte().filter(s => s.cantiere === $('qCant').value && s.luogo).pop(); if (u && !$('qLuogo').value) $('qLuogo').value = u.luogo; }
   function copia(uid) {
     const { cantiere, luogo, veicolo, carta, telepass, partenza, note, persone, al } = trova(uid), dal = Acq.piuGiorni(al && al >= oggi() ? al : oggi(), 1);
-    squadra(null, { cantiere, luogo, veicolo, carta, telepass, partenza, note, dal, persone: persone.filter(p => !p.al).map(({ nome, guida }) => ({ nome, guida })) });
+    squadra(null, { cantiere, luogo, veicolo, carta, telepass, partenza, note, dal, persone: persone.filter(p => !p.al).map(({ nome, guida, settore }) => ({ nome, guida, settore })) });
   }
   function elimina(uid) {
     if (!confirm('Eliminare questa squadra? Se il lavoro è finito, scrivi invece la data di fine.')) return;
@@ -117,7 +119,7 @@ else window.SqUI = (() => {
     const lh = document.querySelector('.letterhead').cloneNode(true), g = s.dal > oggi() ? s.dal : oggi(); lh.querySelector('.lh-meta')?.remove(); lh.querySelectorAll('[id]').forEach(e => e.removeAttribute('id'));
     const pp = s.persone.filter(p => !p.al || p.al >= g).sort((a, b) => Boolean(b.guida) - Boolean(a.guida)), box = (a, b) => `<div><span>${a}</span><strong>${attr(b || '-')}</strong></div>`;
     return `<section class="sq-foglio">${lh.outerHTML}<div class="sq-cant"><span>Cantiere</span>${attr(s.cantiere)}${s.luogo ? `<small>${attr(s.luogo)}</small>` : ''}</div><div class="sq-box">${box('Veicolo', s.veicolo)}${box('Periodo', periodo(s))}${box('Partenza', s.partenza)}${box('Carta', s.carta)}${box('Telepass', s.telepass)}</div>
-      <ol>${pp.map(p => `<li>${attr(p.nome)}${p.guida ? ' <b>AUTISTA</b>' : ''}${p.dal && p.dal > g ? ` <small>dal ${formatDateIT(p.dal)}</small>` : ''}${p.al ? ` <small>fino al ${formatDateIT(p.al)}</small>` : ''}</li>`).join('')}</ol>${s.note ? `<p class="sq-nota"><strong>Note:</strong> ${attr(s.note)}</p>` : ''}</section>`;
+      <ol>${pp.map(p => `<li>${attr(p.nome)}${p.guida ? ' <b>AUTISTA</b>' : ''}${p.settore ? ` <small>${attr(p.settore)}</small>` : ''}${p.dal && p.dal > g ? ` <small>dal ${formatDateIT(p.dal)}</small>` : ''}${p.al ? ` <small>fino al ${formatDateIT(p.al)}</small>` : ''}</li>`).join('')}</ol>${s.note ? `<p class="sq-nota"><strong>Note:</strong> ${attr(s.note)}</p>` : ''}</section>`;
   }
   function stampaFogli(l) {
     if (!l.length) return;
