@@ -33,6 +33,11 @@
     .cal-grid button:hover { border-color: var(--cyan); }
     .cal-grid button.dati { background: #E0F2FE; color: #075985; font-weight: 700; }
     .cal-grid button.sel { background: var(--cyan); color: #fff; }
+    .cal-campo { position: fixed; inset: auto; margin: 0; z-index: 9999; color: var(--text); font-size: 14px; }
+    .cal-titolo { border: 0; background: none; font: inherit; font-weight: 700; text-transform: capitalize; cursor: pointer; color: inherit; padding: 4px 8px; border-radius: 7px; } .cal-titolo:hover { background: #F1F5F9; }
+    .cal-head select { width: auto; padding: 4px 8px; font-weight: 700; } .cal-mesi { grid-template-columns: repeat(3, 1fr); } .cal-mesi button { padding: 11px 0; text-transform: capitalize; }
+    input[type=date], input[type=month] { cursor: pointer; padding-left: 32px !important; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16'%3E%3Ctext y='13' font-size='13'%3E📅%3C/text%3E%3C/svg%3E") !important; background-repeat: no-repeat !important; background-position: 9px center !important; }
+    input[type=date]::-webkit-calendar-picker-indicator, input[type=month]::-webkit-calendar-picker-indicator { display: none; }
 
     * { box-sizing: border-box; font-family: 'Segoe UI', Inter, system-ui, -apple-system, sans-serif; }
     body { margin: 0; background: var(--bg); color: var(--text); font-size: 14px; }
@@ -2624,6 +2629,7 @@
     });
   }
 </script>
+<script src="calendario.js"></script>
 <script src="busta.js"></script>
 <script src="acquisti.js"></script>
 <script src="squadre.js"></script>
