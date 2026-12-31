@@ -78,13 +78,14 @@
   }
 
   const isoOggi = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
-  // Festività già passate del mese, non lavorate: 8 h pagate a chi risulta in forza, anche di sabato e domenica.
-  function festivitaPagate(ym, giorni, dal, oggi) {
+  // Festività già passate del mese: 8 h pagate a chi risulta in forza, anche di sabato e domenica.
+  // Chi ci lavora le riceve lo stesso: le ore lavorate, con la maggiorazione, si aggiungono.
+  function festivitaPagate(ym, dal, oggi) {
     const [y, m] = ym.split('-').map(Number);
     let n = 0;
     for (let d = 1; d <= new Date(y, m, 0).getDate(); d++) {
       const iso = `${ym}-${String(d).padStart(2, '0')}`;
-      if (festivo(iso) && iso <= oggi && (!dal || iso >= dal) && !(giorni[iso] || []).some(presente)) n += 8;
+      if (festivo(iso) && iso <= oggi && (!dal || iso >= dal)) n += 8;
     }
     return n;
   }
@@ -96,7 +97,7 @@
     const s = { gg: 0, ord: 0, str: 0, festivo: 0, trasf: 0, assenze: 0, festPag: 0, tot: 0, totalTarget: 0, totalGiustDays: 0 };
     Object.entries(mesi).forEach(([ym, giorni]) => {
       let normali = 0, giust = 0;
-      s.festPag += festivitaPagate(ym, giorni, (tariffe || {}).dal, oggi || isoOggi());
+      s.festPag += festivitaPagate(ym, (tariffe || {}).dal, oggi || isoOggi());
       Object.entries(giorni).forEach(([iso, rr]) => {
         const g = giorno(iso, rr);
         if (g.presente) s.gg++;

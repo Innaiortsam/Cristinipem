@@ -25,7 +25,7 @@
   function dettaglio(recs, mesi, dal, oggi) {
     const s = { festivita: 0, festLavorate: 0, weekend: 0, 'Senza rapporto': 0, senza: [] }; ORDINE.forEach(t => { s[t] = 0; });
     mesi.forEach(ym => giorni(recs, ym, dal, oggi).forEach(d => {
-      if (d.festDovuta) d.x.presente ? s.festLavorate++ : s.festivita++;
+      if (d.festDovuta) { s.festivita++; if (d.x.presente) s.festLavorate++; }
       if (!d.tipo || d.tipo === 'Presente') return;
       if (d.feriale) s[d.tipo]++; else if (d.tipo === 'Malattia') s.weekend++;
       if (d.tipo === 'Senza rapporto') s.senza.push(d.iso);
@@ -52,7 +52,7 @@ if (typeof document !== 'undefined') window.BustaUI = (() => {
     const rr = DB_DATA.rapporti.filter(r => r.dipendente === dip), t = getDipendenteRates(dip), mesi = mese ? [mese] : [...new Set(rr.map(r => (r.data || '').slice(0, 7)).filter(Boolean))], d = Busta.dettaglio(rr, mesi, t.dal, oggi());
     const box = (nome, gg, sub, cls, pagato) => `<div class="kpi ${cls}"><div class="k-label">${nome}</div><div class="k-val">${gg} gg</div><div class="k-sub">${pagato ? `${gg * 8} h · ${t.tarOrd ? euro(gg * 8 * t.tarOrd) : 'tariffa non visibile'}` : 'Non pagati'}${sub ? '<br>' + sub : ''}</div></div>`;
     const senza = d.senza.length ? `⚠️ ${d.senza.length} gg senza rapporto da verificare: ${d.senza.slice(0, 6).map(x => x.slice(8) + '/' + x.slice(5, 7)).join(', ')}${d.senza.length > 6 ? '…' : ''}` : '';
-    $('rdAssenze').innerHTML = box('🤒 Malattia', d.Malattia, d.weekend ? `+ ${d.weekend} gg di sabato, domenica o festivi` : '', '', true) + box('🎉 Festività', d.festivita, d.festLavorate ? `+ ${d.festLavorate} lavorate, in Lavoro Festivo` : '', '', true)
+    $('rdAssenze').innerHTML = box('🤒 Malattia', d.Malattia, d.weekend ? `+ ${d.weekend} gg di sabato, domenica o festivi` : '', '', true) + box('🎉 Festività', d.festivita, d.festLavorate ? `di cui ${d.festLavorate} ${d.festLavorate > 1 ? 'lavorate' : 'lavorata'}: le ore sono in Lavoro Festivo` : '', '', true)
       + box('🛌 Riposo', d.Riposo, '', '', true) + box('🏖️ Ferie', d.Ferie, '', '', true) + box('🕒 Permesso e altro', d.Permesso + d.Altro, '', '', false) + box('❌ Assente ingiustificato', d.Assente, senza, d.Assente || senza ? 'warn' : '', false);
 
     const righe = Busta.righe(st, d, Number(DB_DATA.percFestivo ?? 50));
