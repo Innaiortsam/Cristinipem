@@ -68,7 +68,7 @@ const All = ((A, Q) => ({
     strutture.filter(c => c.tipo === 'Casa' && Number(c.affitto_mensile) && c.affitto_dal).forEach(c => {
       const quote = {}, pesi = {}, qui = soggiorni.filter(s => !s.annullata && s.struttura_uid === c.uid);
       let da = c.affitto_dal; const fine = c.affitto_al && c.affitto_al < oggi ? A.piuGiorni(c.affitto_al, 1) : dopo;
-      if (mese && da < mese + '-01') da = mese + '-01';
+      if (mese && da < mese.slice(0, 7) + '-01') da = mese.slice(0, 7) + '-01'; // mese intero o un solo giorno
       All.giorni(da, fine).filter(nel).forEach(d => {
         const [a, m] = d.split('-').map(Number), g = Number(c.affitto_mensile) / new Date(Date.UTC(a, m, 0)).getUTCDate(), lun = A.piuGiorni(d, 1 - All.giorno(d)), pp = pesi[lun] ||= All.giorni(lun, A.piuGiorni(lun, 7)).flatMap(n => qui.flatMap(s => All.ospiti(s, n).map(() => s.cantiere)));
         (pp.length ? pp : ['Azienda (case vuote)']).forEach((k, _i, l) => { const x = quote[k] ||= { importo: 0, data: d }; x.importo += g / l.length; x.data = d; });
@@ -100,7 +100,7 @@ const All = ((A, Q) => ({
 if (typeof module !== 'undefined') module.exports = All;
 else window.AllUI = (() => {
   const K = AcqUI.kit, $ = id => document.getElementById(id), { campo, scelta, nIn, oggi, errore } = K;
-  const VISTE = { sistemare: '⚠️ Senza alloggio', corso: '🛏️ In corso', prossimi: '📅 Prossimi', finiti: '✔️ Conclusi', Hotel: '🏨 Hotel', Casa: '🏠 Case in affitto', Ristorante: '🍽️ Ristoranti' };
+  const VISTE = { sistemare: '⚠️ Senza alloggio', corso: '🛏️ In corso', prossimi: '📅 Prossimi', finiti: '✔️ Conclusi', Hotel: '🏨 Hotel', Casa: '🏠 Case in affitto', Ristorante: '🍽️ Ristoranti', noleggi: '🏗️ Noleggi' };
   const METODI = ['Bonifico', 'RIBA', 'Addebito automatico', 'Contanti'], ICO = { Hotel: '🏨', Casa: '🏠', Ristorante: '🍽️' };
   let vista = 'corso', F = null;
   const strutture = () => Acq.unisci(K.dati().strutture, K.coda(), 'struttura').sort((a, b) => a.nome.localeCompare(b.nome));
@@ -113,11 +113,12 @@ else window.AllUI = (() => {
 
   function render() {
     const b = $('allBadge');
-    if (!puo('squadre')) { ['allViste', 'allTasti', 'allLista'].forEach(x => { $(x).innerHTML = ''; }); b.style.display = 'none'; return; }
-    const o = oggi(), ss = soggiorni(), qq = squadre(), sc = All.scoperti(qq, ss, o), tt = strutture(), n = sc.reduce((t, x) => t + x.persone.length, 0);
-    b.textContent = n; b.style.display = n ? '' : 'none';
+    if (!puo('alloggi')) { ['allViste', 'allTasti', 'allLista'].forEach(x => { $(x).innerHTML = ''; }); b.style.display = 'none'; return; }
+    const o = oggi(), ss = soggiorni(), qq = squadre(), sc = All.scoperti(qq, ss, o), tt = strutture(), n = sc.reduce((t, x) => t + x.persone.length, 0), nn = n + NolUI.daSeguire();
+    b.textContent = nn; b.style.display = nn ? '' : 'none';
     const filtri = { corso: s => s.dal <= o && (!s.al || s.al > o), prossimi: s => s.dal > o, finiti: s => s.al && s.al <= o && s.dal <= o };
-    $('allViste').innerHTML = Object.entries(VISTE).map(([k, et]) => { const m = k === 'sistemare' ? n : filtri[k] ? ss.filter(filtri[k]).length : tt.filter(x => x.tipo === k && x.attiva !== false).length; return `<button class="btn ${k === vista ? 'btn-primary' : 'btn-outline'}" onclick="AllUI.vista('${k}')">${et} (${m})</button>`; }).join('');
+    $('allViste').innerHTML = Object.entries(VISTE).map(([k, et]) => { const m = k === 'noleggi' ? NolUI.noleggi().length : k === 'sistemare' ? n : filtri[k] ? ss.filter(filtri[k]).length : tt.filter(x => x.tipo === k && x.attiva !== false).length; return `<button class="btn ${k === vista ? 'btn-primary' : 'btn-outline'}" onclick="AllUI.vista('${k}')">${et} (${m})</button>`; }).join('');
+    if (vista === 'noleggi') { $('allTasti').innerHTML = NolUI.tasti(); $('allLista').innerHTML = NolUI.elenco(); return; }
     const tipo = ICO[vista];
     $('allTasti').innerHTML = tipo ? `<button class="btn btn-primary" onclick="AllUI.struttura(null,'${vista}')">+ ${{ Hotel: 'Nuovo hotel', Casa: 'Nuova casa', Ristorante: 'Nuovo ristorante' }[vista]}</button>` : '<button class="btn btn-primary" onclick="AllUI.soggiorno()">+ Assegna alloggio</button>';
     if (tipo) $('allLista').innerHTML = elencoStrutture(tt.filter(x => x.tipo === vista), ss, o);

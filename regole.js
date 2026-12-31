@@ -78,13 +78,13 @@
   }
 
   const isoOggi = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
-  // Festività infrasettimanali già passate del mese, non lavorate: 8 h pagate a chi risulta in forza.
+  // Festività già passate del mese, non lavorate: 8 h pagate a chi risulta in forza, anche di sabato e domenica.
   function festivitaPagate(ym, giorni, dal, oggi) {
     const [y, m] = ym.split('-').map(Number);
     let n = 0;
     for (let d = 1; d <= new Date(y, m, 0).getDate(); d++) {
       const iso = `${ym}-${String(d).padStart(2, '0')}`;
-      if (festivo(iso) && dow(iso) % 6 !== 0 && iso <= oggi && (!dal || iso >= dal) && !(giorni[iso] || []).some(presente)) n += 8;
+      if (festivo(iso) && iso <= oggi && (!dal || iso >= dal) && !(giorni[iso] || []).some(presente)) n += 8;
     }
     return n;
   }
