@@ -103,10 +103,8 @@
     }
     .nav-btn:hover { background: var(--sidebar-hover); color: #fff; }
     .nav-btn.active { background: var(--cyan); color: #fff; font-weight: 600; box-shadow: 0 4px 12px rgba(0,149,217,0.3); }
-    .nav-btn .pill-cnt {
-      margin-left: auto; background: rgba(255,255,255,0.16); color: #fff;
-      font-size: 11px; padding: 1px 7px; border-radius: 999px; font-weight: 700;
-    }
+    .pill-cnt { background: #DC2626; color: #fff; font-size: 11px; padding: 1px 7px; border-radius: 999px; font-weight: 700; }
+    .nav-btn .pill-cnt { margin-left: auto; }
     .side-footer {
       padding: 14px 16px; border-top: 1px solid rgba(255,255,255,0.08); background: #161A1E;
       display: flex; align-items: center; justify-content: space-between; gap: 8px;
@@ -220,6 +218,22 @@
     .acq-righe input, .acq-righe select { padding: 7px 8px; border: 1px solid #CBD5E1; border-radius: 7px; font-size: 13px; background: #fff; }
     .acq-aiuto { font-size: 11.5px; color: var(--muted); margin-top: 4px; }
     .acq-aiuto button { border: none; background: none; color: var(--cyan-dark); text-decoration: underline; cursor: pointer; font-size: 11.5px; padding: 0; }
+    .acq-in { padding: 6px 8px; border: 1px solid #CBD5E1; border-radius: 7px; font-size: 13px; }
+    #tab-ordini .badge { white-space: nowrap; } #tab-ordini td, #tab-ordini th { padding-left: 9px; padding-right: 9px; } #tab-ordini td:last-child { text-align: right; }
+    .acq-az { display: flex; gap: 6px; justify-content: flex-end; }
+    .acq-kpi { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 14px; margin-bottom: 16px; } .acq-kpi:empty { display: none; }
+    .acq-passi { display: flex; gap: 5px; margin-bottom: 16px; }
+    .acq-passi span { flex: 1; text-align: center; font-size: 11.5px; font-weight: 600; padding: 7px 4px; border-radius: 6px; background: #F1F5F9; color: #64748B; }
+    .acq-passi span.ok { background: #DCFCE7; color: #166534; }
+    .acq-info { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 10px 18px; margin-bottom: 16px; }
+    .acq-info span { display: block; font-size: 11px; font-weight: 700; color: var(--muted); text-transform: uppercase; }
+    .acq-arr { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 9px 12px; border: 1px solid var(--border); border-radius: 8px; margin-bottom: 7px; }
+    .acq-ddt { background: #F8FAFC; border: 1px solid var(--border); border-radius: 10px; padding: 12px 14px; margin-bottom: 14px; } .acq-ddt input[type=file] { width: 100%; font-size: 12px; }
+    #acqStampa { display: none; }
+    @media print {
+      body.stampa-ordine > *:not(#acqStampa) { display: none !important; }
+      body.stampa-ordine > #acqStampa { display: block !important; font-size: 12px; } #acqStampa .letterhead { display: block !important; } #acqStampa p.num { text-align: right; line-height: 1.6; }
+    }
     .acq-pie { position: sticky; bottom: 0; background: #FAFBFD; border-top: 1px solid var(--border); padding: 13px 20px; display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
 
     .bar-list { display: flex; flex-direction: column; gap: 12px; }
@@ -359,6 +373,7 @@
           <div class="nav-group" data-permesso="prezzi">Acquisti</div>
           <button class="nav-btn" id="nav-preventivi" data-permesso="acquisti" onclick="switchTab('preventivi', 'Preventivi', this)">📑 Preventivi</button>
           <button class="nav-btn" id="nav-fornitori" data-permesso="acquisti" onclick="switchTab('fornitori', 'Fornitori', this)">🏭 Fornitori</button>
+          <button class="nav-btn" id="nav-ordini" data-permesso="ordini" onclick="switchTab('ordini', 'Ordini', this)">🚚 Ordini <span id="ordBadge" class="pill-cnt" style="display:none;">0</span></button>
           <button class="nav-btn" id="nav-prezzi" data-permesso="prezzi" onclick="switchTab('prezzi', 'Prezzi Materiali', this)">💶 Prezzi Materiali</button>
 
           <div class="nav-group">HR &amp; Documenti</div>
@@ -946,6 +961,19 @@
               <thead><tr><th>Data</th><th>Fornitore</th><th>Oggetto</th><th>Cantiere</th><th>Stato</th><th>Valido fino</th><th>Consegna</th><th class="num">Senza IVA</th><th></th></tr></thead>
               <tbody id="tbPreventivi"></tbody></table></div>
           </section>
+          <section id="tab-ordini" style="display:none;">
+            <div id="ordAlert" class="alert-box"></div>
+            <div id="aoViste" class="no-print" style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px"></div>
+            <div id="aoKpi" class="acq-kpi"></div>
+            <div class="toolbar no-print">
+              <div class="f" style="max-width:320px"><label for="aoCerca">Cerca</label><input id="aoCerca" placeholder="Ordine, DDT, fattura, materiale..." oninput="AcqUI.render()"></div>
+              <div class="f"><label for="aoForn">Fornitore</label><select id="aoForn" onchange="AcqUI.render()"></select></div>
+              <div class="f"><label for="aoCant">Cantiere</label><select id="aoCant" onchange="AcqUI.render()"></select></div>
+              <button class="btn btn-primary" id="aoNuovo" onclick="AcqUI.ordine()">＋ Nuovo ordine</button>
+              <div id="aoFiltri" style="flex-basis:100%;display:flex;gap:7px;flex-wrap:wrap"></div>
+            </div>
+            <div class="card table-wrap"><table><thead id="aoTesta"></thead><tbody id="tbOrdini"></tbody></table></div>
+          </section>
           <section id="tab-fornitori" style="display:none;">
             <div id="fornAlert" class="alert-box"></div>
             <div class="toolbar no-print">
@@ -1011,8 +1039,9 @@
 <dialog id="acqDialog"><form id="acqForm" novalidate>
   <div class="card-head"><h3 id="acqTitolo"></h3><button type="button" class="btn btn-outline btn-xs" onclick="AcqUI.chiudi()">Chiudi</button></div>
   <div style="padding:20px"><div id="acqMsg" class="alert-box"></div><div id="acqCorpo"></div></div>
-  <div class="acq-pie"><div id="acqPie" style="flex:1"></div><button type="button" class="btn btn-outline" id="acqScarta">Elimina modifiche</button><button class="btn btn-primary">Salva</button></div>
+  <div class="acq-pie"><div id="acqPie" style="flex:1;display:flex;gap:10px;align-items:center;flex-wrap:wrap"></div><button type="button" class="btn btn-outline" id="acqScarta">Elimina modifiche</button><button class="btn btn-primary" id="acqSalva">Salva</button></div>
 </form></dialog>
+<div id="acqStampa"></div>
 <script src="regole.js"></script>
 <script>
   const API_URL = "https://script.google.com/macros/s/AKfycbwxr1ZivVYCFzTaOZ-6zuGYasel5dmjlh-4LSSC7d6o7ObQPnvZLcMoKjJlEJNnOIBd/exec";
@@ -2488,7 +2517,7 @@
   function switchTab(name, title, btn) {
     CURRENT_TAB = name;
     document.getElementById('topTitle').textContent = title;
-    ['dashboard','mio','rapporti','cantiere','dipendente','presenze','correzioni','dipendenti','assenze','materiali','ddt','preventivi','fornitori','prezzi'].forEach(t => {
+    ['dashboard','mio','rapporti','cantiere','dipendente','presenze','correzioni','dipendenti','assenze','materiali','ddt','preventivi','ordini','fornitori','prezzi'].forEach(t => {
       document.getElementById('tab-' + t).style.display = (t === name) ? 'block' : 'none';
     });
     document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
