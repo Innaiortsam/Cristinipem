@@ -111,7 +111,7 @@ const Acq = {
 };
 if (typeof module !== 'undefined') module.exports = Acq;
 else (() => {
-  const VUOTO = { fornitori: [], prodotti: [], prezzi: [], preventivi: [], ordini: [], spese: [] };
+  const VUOTO = { fornitori: [], prodotti: [], prezzi: [], preventivi: [], ordini: [], spese: [], squadre: [], carte: [] };
   let D = { ...VUOTO }, F = null, invio = null;
   const $ = id => document.getElementById(id), CODA = 'cristiniAcquistiOutbox';
   const io = () => JSON.parse(localStorage.getItem('cristiniUfficioAuth') || 'null');
@@ -159,11 +159,11 @@ else (() => {
     if (i < 0) c.push(op);
     else {
       c[i] = op;
-      let v = (tipo === 'fornitore' ? D.fornitori : tipo === 'preventivo' ? D.preventivi : tipo === 'spesa' ? D.spese : D.ordini).find(x => x.uid === dati.uid)?.versione || 0;
-      c.filter(x => mia(x) && x.tipo !== 'arrivo_visto').forEach(x => { x.dati.versione = v++; });
+      let v = (tipo === 'fornitore' ? D.fornitori : tipo === 'preventivo' ? D.preventivi : tipo === 'spesa' ? D.spese : tipo === 'squadra' ? D.squadre : tipo === 'carta' ? D.carte : D.ordini).find(x => x.uid === dati.uid)?.versione || 0;
+      c.filter(x => mia(x) && !['arrivo_visto', 'squadra_stampata'].includes(x.tipo)).forEach(x => { x.dati.versione = v++; });
     }
     salva(c); render();
-    const box = { fornitore: 'fornAlert', preventivo: 'prevAlert', spesa: 'speAlert' }[tipo] || 'ordAlert';
+    const box = { fornitore: 'fornAlert', preventivo: 'prevAlert', spesa: 'speAlert', carta: 'speAlert', squadra: 'sqAlert', squadra_stampata: 'sqAlert' }[tipo] || 'ordAlert';
     if (invio) await invio;
     await sync();
     const resta = coda().find(x => x.dati.uid === dati.uid);
@@ -178,7 +178,7 @@ else (() => {
   }
 
   /* ---------- elenchi ---------- */
-  function render() { elenchi(); window.SpeUI?.render(); }
+  function render() { elenchi(); window.SpeUI?.render(); window.SqUI?.render(); }
   function elenchi() {
     if (!puo('acquisti')) ['tbFornitori', 'tbPreventivi'].forEach(x => { $(x).innerHTML = ''; });
     if (!puo('prezzi')) { $('azLista').innerHTML = ''; renderOrdini(); return; }
@@ -536,7 +536,8 @@ else (() => {
   $('acqDialog').addEventListener('cancel', e => { e.preventDefault(); chiudi(); });
   $('acqForm').addEventListener('submit', e => { e.preventDefault(); conferma(); });
   const pronto = carica().catch(() => {});
-  const kit = { accoda, coda, ordini, nomeForn, segno, campo, scelta, nIn, oggi, io, foto, errore, dati: () => D, modulo(f, titolo, corpo, pie) { F = f; apri(titolo, corpo, f.x, pie); }, chiudi() { F.sporco = false; $('acqDialog').close(); } };
+  const carte = () => Acq.unisci(D.carte, coda(), 'carta').sort((a, b) => a.tipo.localeCompare(b.tipo) || a.nome.localeCompare(b.nome)).map(c => ({ ...c, etichetta: c.nome + (c.cifre ? ' · ' + c.cifre : '') }));
+  const kit = { accoda, carte, coda, ordini, nomeForn, segno, campo, scelta, nIn, oggi, io, foto, errore, dati: () => D, modulo(f, titolo, corpo, pie) { F = f; apri(titolo, corpo, f.x, pie); }, chiudi() { F.sporco = false; $('acqDialog').close(); } };
   window.AcqUI = { kit, sync, render, fornitore, preventivo, chiudi, calcola, ordine, daPreventivo, arrivo, pagamento, stampa, dividi, contaRate, cambiaAnt, sceltoDdt, cambiaMotivo, allega,
     soloData() { const d = $('xResto').value, o = F.x; if (!d) return errore('Scrivi la nuova data comunicata dal fornitore.'); F.sporco = false; $('acqDialog').close(); accoda('consegna_data', { uid: o.uid, versione: o.versione, consegna_prevista: d }); },
     vista(v) { vista = v; renderOrdini(); }, filtro(f) { filtro[vista] = f; renderOrdini(); }, passa: uid => cambiaStato(uid, 'passa'), visto(uid) { accoda('arrivo_visto', { uid, arrivi: Acq.nonVisti(cercaOrd(uid)).map(a => a.arrivo_uid) }); },

@@ -37,7 +37,7 @@ const Spe = (A => ({
 if (typeof module !== 'undefined') module.exports = Spe;
 else window.SpeUI = (() => {
   const K = AcqUI.kit, $ = id => document.getElementById(id), { campo, scelta, nIn, oggi, io, foto, errore } = K;
-  const VISTE = { scadenze: '📅 Scadenze', Ufficio: '🏢 Ufficio', Trasferta: '🚗 Trasferta', riepilogo: '🏗️ Costi per cantiere' };
+  const VISTE = { scadenze: '📅 Scadenze', Ufficio: '🏢 Ufficio', Trasferta: '🚗 Trasferta', riepilogo: '🏗️ Costi per cantiere', carte: '💳 Carte e Telepass' };
   const METODI = ['Bonifico', 'RIBA', 'Addebito automatico', 'Contanti', 'Carta aziendale', 'Carta carburante'];
   let vista = 'scadenze', filtro = 'aperte', cat = '';
   const spese = () => Acq.unisci(K.dati().spese, K.coda(), 'spesa').filter(s => !s.annullata).sort((a, b) => b.data.localeCompare(a.data));
@@ -56,7 +56,7 @@ else window.SpeUI = (() => {
     $('spViste').innerHTML = Object.entries(VISTE).map(([k, et]) => `<button class="btn ${k === vista ? 'btn-primary' : 'btn-outline'}" onclick="SpeUI.vista('${k}')">${et}${k === 'scadenze' && nn ? ` <span class="pill-cnt">${nn}</span>` : ''}</button>`).join('');
     const c = $('spCant'), cv = c.value, tutte = spese();
     c.innerHTML = '<option value="">Tutti</option>' + [...new Set([...tutte, ...ag].map(s => s.cantiere).filter(Boolean))].sort().map(x => `<option>${attr(x)}</option>`).join(''); c.value = cv; if (c.selectedIndex < 0) c.value = '';
-    $('spMeseF').style.display = vista === 'scadenze' ? 'none' : ''; $('spCercaF').style.display = $('spCantF').style.display = vista === 'riepilogo' ? 'none' : '';
+    $('spMeseF').style.display = ['scadenze', 'carte'].includes(vista) ? 'none' : ''; $('spCercaF').style.display = $('spCantF').style.display = ['riepilogo', 'carte'].includes(vista) ? 'none' : '';
     const q = Acq.chiave($('spCerca').value), va = x => (!c.value || x.cantiere === c.value) && (!q || Acq.chiave([x.categoria, x.cosa, x.descrizione, x.nota, x.beneficiario, x.chi, x.cantiere, x.veicolo, x.carta, x.fattura_numero].join(' ')).includes(q));
     $('spKpi').innerHTML = vista !== 'scadenze' ? '' : [['Scaduto', ag.filter(v => v.tra < 0), 'warn'], ['Scade entro 5 giorni', ag.filter(v => v.tra >= 0 && v.tra <= 5), 'warn'], ['Ancora da pagare in totale', ag, ''], ['Spese pagate questo mese', tutte.filter(s => (s.pagata_il || '').startsWith(mese)), 'ok']].map(([a, l, k]) => `<div class="kpi ${k}"><div class="k-label">${a}</div><div class="k-val" style="font-size:21px">${formatEuroIT(somma(l))}</div><div class="k-sub">${l.length} ${l.length === 1 ? 'voce' : 'voci'}</div></div>`).join('');
     $('spTasti').innerHTML = ''; const m = $('spMese').value;
@@ -65,6 +65,9 @@ else window.SpeUI = (() => {
       const pagate = tutte.filter(s => s.pagata_il && va(s)).sort((a, b) => b.pagata_il.localeCompare(a.pagata_il)), base = ag.filter(va);
       $('spTasti').innerHTML = [...F.map(([k, et, f]) => [k, et, base.filter(f).length]), ['pagate', 'Pagate', pagate.length]].map(([k, et, n]) => `<button class="btn btn-xs ${k === filtro ? 'btn-dark' : 'btn-outline'}" onclick="SpeUI.filtro('${k}')">${et} (${n})</button>`).join('');
       $('spLista').innerHTML = filtro === 'pagate' ? elenco(pagate) : tab(['Scadenza', 'Cosa', 'A chi si paga', 'Cantiere', '#Importo con IVA', 'Stato', ''], base.filter(F.find(x => x[0] === filtro)[2]).map(v => `<tr><td style="white-space:nowrap"><strong>${formatDateIT(v.scadenza)}</strong></td><td>${v.tipo === 'spesa' ? Spe.icona(v.cosa) : '🚚'} <strong>${attr(v.cosa)}</strong>${v.s ? K.segno(v.s) : ''}${picc(attr(v.nota || ''))}</td><td>${attr(v.chi || '-')}</td><td>${attr(v.cantiere || '-')}</td><td class="num">${euro(v.importo)}</td><td>${quando(v.tra)}</td><td>${v.tipo === 'spesa' ? azioni(v.uid, true) : `<button class="btn btn-outline btn-xs" onclick="AcqUI.pagamento('${v.uid}')">Apri ordine</button>`}</td></tr>`), 'Niente in questo elenco. 👍');
+    } else if (vista === 'carte') {
+      $('spTasti').innerHTML = `<div style="flex-basis:100%;font-size:12.5px;color:var(--muted)">Quelle attive si possono scegliere nelle squadre. Premi una voce per aggiungerne una:</div>` + TIPI.map(([ic, t]) => `<button class="spe-tasto" onclick="SpeUI.carta(null,'${t}')"><span>${ic}</span>${t}</button>`).join('');
+      $('spLista').innerHTML = tab(['Nome', 'Tipo', 'Ultime cifre', 'Gestore', 'Veicolo abituale', 'Scade', 'Stato', ''], K.carte().map(x => `<tr${x.attiva ? '' : ' style="opacity:.6"'}><td><strong>${attr(x.nome)}</strong>${K.segno(x)}${picc(attr(x.note || ''))}</td><td>${TIPI.find(t => t[1] === x.tipo)[0]} ${x.tipo}</td><td>${attr(x.cifre || '-')}</td><td>${attr(x.gestore || '-')}</td><td>${attr(x.veicolo || '-')}</td><td>${x.scadenza ? formatDateIT(x.scadenza) : '-'}</td><td>${!x.attiva ? bdg('Non attiva', 'b-gray') : x.scadenza && x.scadenza < g ? bdg('Scaduta', 'b-err') : x.scadenza && Spe.giorni(g, x.scadenza) <= 30 ? bdg('Scade presto', 'b-warn') : bdg('Attiva', 'b-ok')}</td><td><button class="btn btn-outline btn-xs" onclick="SpeUI.carta('${x.uid}')">Modifica</button></td></tr>`), 'Nessuna carta registrata.');
     } else if (vista === 'riepilogo') {
       const r = Spe.riepilogo(tutte, m), blocco = (tit, o, col) => { const kk = Object.keys(o).sort((a, b) => o[b].Totale - o[a].Totale), tot = col.map(x => kk.reduce((t, k) => t + (o[k][x] || 0), 0)); return `<h4 style="margin:18px 0 10px">${tit}</h4>` + tab([tit === 'Per veicolo' ? 'Veicolo' : 'Cantiere', ...col.map(x => '#' + x)], kk.length ? [...kk.map(k => `<tr><td><strong>${attr(k)}</strong></td>${col.map(x => `<td class="num">${x === 'Totale' ? '<strong>' : ''}${o[k][x] ? formatEuroIT(o[k][x]) : '-'}${x === 'Totale' ? '</strong>' : ''}</td>`).join('')}</tr>`), `<tr class="acq-tot"><td><strong>Totale</strong></td>${tot.map(x => `<td class="num"><strong>${formatEuroIT(x)}</strong></td>`).join('')}</tr>`] : [], 'Nessuna spesa in questo periodo.'); };
       $('spLista').innerHTML = `<div style="font-size:12.5px;color:var(--muted)">Conta la data della spesa. Gli estratti conto delle carte non si sommano, perché le singole spese ci sono già. Il materiale degli ordini non è compreso.</div>` + blocco('Per cantiere', r.cantieri, [...r.gruppi, 'Altro', 'Totale']) + blocco('Per veicolo', r.veicoli, ['Carburante', 'Telepass e pedaggi', 'Altro', 'Totale']);
@@ -80,7 +83,7 @@ else window.SpeUI = (() => {
   function spesa(uid, categoria) {
     const s = spese().find(x => x.uid === uid) || { uid: crypto.randomUUID(), versione: 0, categoria, data: oggi(), metodo: 'Bonifico', ripete: 0 }, sez = Spe.sezione(s.categoria), valori = k => [...new Set(spese().map(x => x[k]).filter(Boolean))].sort();
     const lista = (id, v) => `<datalist id="${id}">${v.map(x => `<option value="${attr(x)}">`).join('')}</datalist>`, con = (k, l) => [['', 'Nessuno'], ...new Set([s[k], ...(l || [])].filter(Boolean))];
-    K.modulo({ tipo: 'spesa', x: s, allegato: s.allegato, per: 'spesa', leggi }, (s.versione ? '' : 'Nuova spesa · ') + Spe.icona(s.categoria) + ' ' + s.categoria, `${lista('xBenL', [...new Set([...valori('beneficiario'), ...K.dati().fornitori.map(f => f.ragione_sociale)])])}${lista('xCartaL', valori('carta'))}
+    K.modulo({ tipo: 'spesa', x: s, allegato: s.allegato, per: 'spesa', leggi }, (s.versione ? '' : 'Nuova spesa · ') + Spe.icona(s.categoria) + ' ' + s.categoria, `${lista('xBenL', [...new Set([...valori('beneficiario'), ...K.dati().fornitori.map(f => f.ragione_sociale)])])}${lista('xCartaL', [...new Set([...K.carte().filter(c => c.attiva && c.tipo !== 'Telepass').map(c => c.etichetta), ...valori('carta')])])}
       <div class="form-grid">${scelta('xCat', 'Categoria *', Spe.CATEGORIE[sez].map(x => x[1]), s.categoria)}${campo('xImp', 'Importo con IVA €', nIn(s.importo), 'inputmode="decimal" placeholder="Anche dopo, se non lo sai ancora"')}${campo('xBen', 'A chi si paga', s.beneficiario, 'list="xBenL" placeholder="Es. Enel, TIM, Hotel Roma"')}
       ${campo('xData', 'Data della spesa o fattura *', s.data, 'type="date"')}${scelta('xMet', 'Come si paga', METODI, s.metodo, 'onchange="SpeUI.cambia()"')}<div id="xScadF">${campo('xScad', 'Scadenza *', s.scadenza, 'type="date"')}</div><div id="xCartaF">${campo('xCarta', 'Quale carta', s.carta, 'list="xCartaL" placeholder="Es. Q8 furgone 1"')}</div>
       ${scelta('xCant', 'Cantiere', con('cantiere', DB_DATA.cantieri), s.cantiere)}${sez === 'Trasferta' ? scelta('xVeic', 'Veicolo', con('veicolo', DB_DATA.veicoli), s.veicolo) : ''}${campo('xDesc', 'Descrizione', s.descrizione, 'placeholder="Facoltativa"')}</div>
@@ -105,6 +108,22 @@ else window.SpeUI = (() => {
     if (importo == null && (carta || d.pagata_il)) return no('Scrivi l\'importo.');
     if (Spe.estratto(d) && carta) return no('L\'estratto conto non si paga con una carta: scegli bonifico o addebito.');
     F.altre = prossima(d); return d;
+  }
+  const TIPI = [['⛽', 'Carta carburante'], ['💳', 'Carta di credito'], ['🛣️', 'Telepass']];
+  function carta(uid, tipo) {
+    const x = K.carte().find(c => c.uid === uid) || { uid: crypto.randomUUID(), versione: 0, tipo, attiva: true };
+    K.modulo({ tipo: 'carta', x, leggi: leggiCarta }, x.versione ? x.tipo + ' · ' + x.nome : 'Nuova voce · ' + x.tipo, `<div class="form-grid">${scelta('kTipo', 'Tipo', TIPI.map(t => t[1]), x.tipo)}${campo('kNome', 'Nome *', x.nome, 'placeholder="Es. Q8 furgone 1"')}${campo('kCifre', 'Ultime cifre', x.cifre, 'inputmode="numeric" maxlength="6" placeholder="Es. 4321"')}
+      ${campo('kGest', 'Gestore', x.gestore, 'placeholder="Es. Q8, Eni, banca"')}${scelta('kVeic', 'Veicolo abituale', [['', 'Nessuno'], ...new Set([x.veicolo, ...(DB_DATA.veicoli || [])].filter(Boolean))], x.veicolo)}${campo('kScad', 'Scade il', x.scadenza, 'type="date"')}${scelta('kAtt', 'Stato', [['1', 'Attiva'], ['0', 'Non attiva']], x.attiva ? '1' : '0')}</div>
+      <div class="acq-ddt">Non scrivere mai il numero completo, il PIN o il codice di sicurezza: bastano il nome e le ultime cifre. Se scegli il veicolo abituale, la carta si propone da sola nella squadra.</div>${campo('kNote', 'Note', x.note)}`);
+  }
+  function leggiCarta(F) {
+    const v = id => $(id).value.trim(), no = t => { errore(t); return null; }, { _attesa, _errore, creato_da, aggiornato_da, etichetta, ...base } = F.x;
+    const d = { ...base, tipo: v('kTipo'), nome: v('kNome'), cifre: v('kCifre'), gestore: v('kGest'), veicolo: v('kVeic'), scadenza: v('kScad'), attiva: v('kAtt') === '1', note: v('kNote') };
+    if (!d.nome) return no('Scrivi un nome, per riconoscerla nelle squadre.');
+    if (d.cifre && !/^\d{1,6}$/.test(d.cifre)) return no('Scrivi solo le ultime cifre (al massimo 6).');
+    if ([d.nome, d.note, d.gestore].some(t => t.replace(/\D/g, '').length > 8)) return no('Non scrivere il numero completo: bastano le ultime cifre.');
+    if (K.carte().some(c => c.uid !== d.uid && c.tipo === d.tipo && Acq.chiave(c.nome) === Acq.chiave(d.nome) && (c.cifre || '') === d.cifre)) return no('Esiste già con lo stesso nome.');
+    return d;
   }
   function prossima(d) {
     if (!d.pagata_il || !d.ripete || d.successiva_uid) return [];
@@ -132,5 +151,5 @@ else window.SpeUI = (() => {
   function visto(vai) { localStorage.setItem(VISTO(), oggi()); $('speAvviso').close(); if (vai) { vista = 'scadenze'; filtro = 'scadute'; $('nav-spese').click(); } }
   $('speAvviso').addEventListener('cancel', e => e.preventDefault());
   $('spMese').value = oggi().slice(0, 7);
-  return { render, spesa, nuova: c => spesa(null, c), cambia, pagata, elimina, visto, vista(v) { vista = v; render(); }, filtro(f) { filtro = f; render(); } };
+  return { render, carta, spesa, nuova: c => spesa(null, c), cambia, pagata, elimina, visto, vista(v) { vista = v; render(); }, filtro(f) { filtro = f; render(); } };
 })();
