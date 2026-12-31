@@ -229,6 +229,10 @@
     .acq-info span { display: block; font-size: 11px; font-weight: 700; color: var(--muted); text-transform: uppercase; }
     .acq-arr { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 9px 12px; border: 1px solid var(--border); border-radius: 8px; margin-bottom: 7px; }
     .acq-ddt { background: #F8FAFC; border: 1px solid var(--border); border-radius: 10px; padding: 12px 14px; margin-bottom: 14px; } .acq-ddt input[type=file] { width: 100%; font-size: 12px; }
+    .spe-tasto { display: flex; flex-direction: column; align-items: center; gap: 5px; width: 118px; padding: 11px 6px; border: 1px solid var(--border); border-radius: 10px; background: #fff; font-size: 12px; font-weight: 600; cursor: pointer; font-family: inherit; color: inherit; } .spe-tasto span { font-size: 22px; } .spe-tasto:hover { border-color: var(--cyan); background: #F0F9FF; }
+    #tab-spese .badge { white-space: nowrap; } #tab-spese td, #tab-spese th { padding-left: 9px; padding-right: 9px; } #tab-spese td:last-child:not(.num) { text-align: right; } .acq-tot td { background: #F8FAFC; }
+    #speAvviso { width: min(560px, calc(100vw - 24px)); border: none; border-radius: 14px; padding: 0; box-shadow: 0 24px 60px rgba(0,0,0,.35); } #speAvviso::backdrop { background: rgba(15,23,42,.6); } .spe-testa { background: #DC2626; color: #fff; font-weight: 700; font-size: 17px; padding: 15px 20px; }
+    .acq-novita { grid-column: 1 / -1; background: #ECFDF5; border: 1px solid #A7F3D0; border-radius: 12px; padding: 14px 16px; } .acq-novita .acq-arr { background: #fff; margin: 9px 0 0; }
     #acqStampa { display: none; }
     @media print {
       body.stampa-ordine > *:not(#acqStampa) { display: none !important; }
@@ -373,8 +377,11 @@
           <div class="nav-group" data-permesso="prezzi">Acquisti</div>
           <button class="nav-btn" id="nav-preventivi" data-permesso="acquisti" onclick="switchTab('preventivi', 'Preventivi', this)">📑 Preventivi</button>
           <button class="nav-btn" id="nav-fornitori" data-permesso="acquisti" onclick="switchTab('fornitori', 'Fornitori', this)">🏭 Fornitori</button>
-          <button class="nav-btn" id="nav-ordini" data-permesso="ordini" onclick="switchTab('ordini', 'Ordini', this)">🚚 Ordini <span id="ordBadge" class="pill-cnt" style="display:none;">0</span></button>
+          <button class="nav-btn" id="nav-ordini" data-permesso="ordini" onclick="switchTab('ordini', 'Ordini', this)"><span id="ordNome">🚚 Ordini</span> <span id="ordBadge" class="pill-cnt" style="display:none;">0</span></button>
           <button class="nav-btn" id="nav-prezzi" data-permesso="prezzi" onclick="switchTab('prezzi', 'Prezzi Materiali', this)">💶 Prezzi Materiali</button>
+
+          <div class="nav-group" data-permesso="pagamenti">Amministrazione</div>
+          <button class="nav-btn" id="nav-spese" data-permesso="pagamenti" onclick="switchTab('spese', 'Spese e Scadenze', this)">💳 Spese e Scadenze <span id="speBadge" class="pill-cnt" style="display:none;">0</span></button>
 
           <div class="nav-group">HR &amp; Documenti</div>
           <button class="nav-btn" id="nav-dipendenti" data-permesso="dipendenti" onclick="switchTab('dipendenti', 'Anagrafica & Gestione Dipendenti', this)">👥 Dipendenti</button>
@@ -974,6 +981,18 @@
             </div>
             <div class="card table-wrap"><table><thead id="aoTesta"></thead><tbody id="tbOrdini"></tbody></table></div>
           </section>
+          <section id="tab-spese" style="display:none;">
+            <div id="speAlert" class="alert-box"></div>
+            <div id="spViste" class="no-print" style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px"></div>
+            <div id="spKpi" class="acq-kpi"></div>
+            <div class="toolbar no-print">
+              <div class="f" id="spCercaF" style="max-width:320px"><label for="spCerca">Cerca</label><input id="spCerca" placeholder="Enel, hotel, targa, fattura..." oninput="SpeUI.render()"></div>
+              <div class="f" id="spMeseF"><label for="spMese">Mese (vuoto = tutti)</label><input type="month" id="spMese" onchange="SpeUI.render()"></div>
+              <div class="f" id="spCantF"><label for="spCant">Cantiere</label><select id="spCant" onchange="SpeUI.render()"></select></div>
+              <div id="spTasti" style="flex-basis:100%;display:flex;gap:8px;flex-wrap:wrap"></div>
+            </div>
+            <div id="spLista"></div>
+          </section>
           <section id="tab-fornitori" style="display:none;">
             <div id="fornAlert" class="alert-box"></div>
             <div class="toolbar no-print">
@@ -1042,6 +1061,8 @@
   <div class="acq-pie"><div id="acqPie" style="flex:1;display:flex;gap:10px;align-items:center;flex-wrap:wrap"></div><button type="button" class="btn btn-outline" id="acqScarta">Elimina modifiche</button><button class="btn btn-primary" id="acqSalva">Salva</button></div>
 </form></dialog>
 <div id="acqStampa"></div>
+<dialog id="speAvviso"><div class="spe-testa">⚠️ Pagamenti scaduti</div><div style="padding:18px 20px"><p style="margin:0 0 12px">Questi pagamenti risultano ancora da fare:</p><div id="speAvvisoLista"></div><p style="font-size:12.5px;color:var(--muted);margin:12px 0 0">L'avviso torna ogni giorno finché non li segni come pagati.</p></div>
+  <div class="acq-pie"><button type="button" class="btn btn-outline" onclick="SpeUI.visto(true)">Vai alle scadenze</button><button type="button" class="btn btn-primary" style="margin-left:auto" onclick="SpeUI.visto()">Ho preso visione</button></div></dialog>
 <script src="regole.js"></script>
 <script>
   const API_URL = "https://script.google.com/macros/s/AKfycbwxr1ZivVYCFzTaOZ-6zuGYasel5dmjlh-4LSSC7d6o7ObQPnvZLcMoKjJlEJNnOIBd/exec";
@@ -2517,7 +2538,7 @@
   function switchTab(name, title, btn) {
     CURRENT_TAB = name;
     document.getElementById('topTitle').textContent = title;
-    ['dashboard','mio','rapporti','cantiere','dipendente','presenze','correzioni','dipendenti','assenze','materiali','ddt','preventivi','ordini','fornitori','prezzi'].forEach(t => {
+    ['dashboard','mio','rapporti','cantiere','dipendente','presenze','correzioni','dipendenti','assenze','materiali','ddt','preventivi','ordini','fornitori','prezzi','spese'].forEach(t => {
       document.getElementById('tab-' + t).style.display = (t === name) ? 'block' : 'none';
     });
     document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
@@ -2547,5 +2568,6 @@
   }
 </script>
 <script src="acquisti.js"></script>
+<script src="spese.js"></script>
 </body>
 </html>

@@ -52,6 +52,15 @@ const Acq = {
     const stato = pagato > 0 && manca < 0.01 ? 'Pagato' : pagato > 0 ? 'Pagato in parte' : aperte > 0 ? 'Programmato' : totale > 0 || senzaPrezzo ? 'Da programmare' : 'Niente da pagare';
     return { totale, pagato, manca, daProgrammare, prossima, senzaPrezzo, inPiu: Math.max(0, Acq.cent(pagato - totale)), scaduta: !!prossima && prossima < oggi, stato };
   },
+  // DDT non ancora coperti da una rata, con la scadenza scritta da chi li ha ricevuti.
+  scoperti(o, oggi) {
+    let resto = Acq.pagamento(o, oggi).daProgrammare;
+    return Acq.daPagare(o).filter(x => x.a.scadenza_pagamento).map(({ a, importo }) => {
+      const n = Math.min(resto, Math.max(0, Acq.cent(importo - (o.rate || []).filter(r => r.arrivo_uid === a.arrivo_uid).reduce((t, r) => t + Number(r.importo), 0)))); resto = Acq.cent(resto - n);
+      return { a, importo: n, scadenza: a.scadenza_pagamento };
+    }).filter(x => x.importo > 0.009);
+  },
+  nonVisti: o => o.stato === 'Annullato' ? [] : (o.arrivi || []).filter(a => !a.visto_da && a.righe.some(r => Number(r.qta) > 0)),
   piuGiorni: (g, n) => new Date(Date.parse(g + 'T00:00:00Z') + n * 864e5).toISOString().slice(0, 10),
   // Quello che chiede di fare qualcosa: è il numero nel palloncino rosso.
   daVedere(o, vista, oggi) {
@@ -68,6 +77,7 @@ const Acq = {
   },
   // Stesse regole del server, per mostrare subito le modifiche non ancora inviate.
   applica(o, tipo, d) {
+    if (tipo === 'arrivo_visto') return { ...o, arrivi: o.arrivi.map(a => d.arrivi.includes(a.arrivo_uid) ? { ...a, visto_da: a.visto_da || 'io' } : a) };
     const n = { stato: 'Ordinato', arrivi: [], rate: [], ...o, versione: (o?.versione || 0) + 1 };
     if (tipo === 'ordine') { const { passa, versione, ...resto } = d; Object.assign(n, resto, { righe: d.righe.map((r, i) => ({ ...r, posizione: i + 1 })) }); if (passa) n.stato = 'In consegna'; }
     if (tipo === 'ordine_stato') n.stato = d.azione === 'annulla' ? 'Annullato' : 'In consegna';
@@ -83,12 +93,12 @@ const Acq = {
     if (tipo === 'pagamento') ['fattura_numero', 'fattura_data', 'fattura_importo', 'note_pagamento', 'rate'].forEach(k => { n[k] = d[k]; });
     return n;
   },
-  TIPI_ORDINE: ['ordine', 'ordine_stato', 'arrivo', 'consegna_data', 'pagamento'],
+  TIPI_ORDINE: ['ordine', 'ordine_stato', 'arrivo', 'consegna_data', 'pagamento', 'arrivo_visto'],
   unisciOrdini(lista, coda) {
     const m = new Map(lista.map(x => [x.uid, x]));
     coda.filter(c => Acq.TIPI_ORDINE.includes(c.tipo)).forEach(c => {
       const o = m.get(c.dati.uid); if (!o && c.tipo !== 'ordine') return;
-      m.set(c.dati.uid, { ...Acq.applica(o, c.tipo, c.dati), _attesa: true, _errore: c.errore || o?._errore });
+      m.set(c.dati.uid, { ...Acq.applica(o, c.tipo, c.dati), _attesa: c.tipo !== 'arrivo_visto' || o?._attesa, _errore: c.errore || o?._errore });
     });
     return [...m.values()];
   },
@@ -101,7 +111,7 @@ const Acq = {
 };
 if (typeof module !== 'undefined') module.exports = Acq;
 else (() => {
-  const VUOTO = { fornitori: [], prodotti: [], prezzi: [], preventivi: [], ordini: [] };
+  const VUOTO = { fornitori: [], prodotti: [], prezzi: [], preventivi: [], ordini: [], spese: [] };
   let D = { ...VUOTO }, F = null, invio = null;
   const $ = id => document.getElementById(id), CODA = 'cristiniAcquistiOutbox';
   const io = () => JSON.parse(localStorage.getItem('cristiniUfficioAuth') || 'null');
@@ -149,11 +159,11 @@ else (() => {
     if (i < 0) c.push(op);
     else {
       c[i] = op;
-      let v = (tipo === 'fornitore' ? D.fornitori : tipo === 'preventivo' ? D.preventivi : D.ordini).find(x => x.uid === dati.uid)?.versione || 0;
-      c.filter(mia).forEach(x => { x.dati.versione = v++; });
+      let v = (tipo === 'fornitore' ? D.fornitori : tipo === 'preventivo' ? D.preventivi : tipo === 'spesa' ? D.spese : D.ordini).find(x => x.uid === dati.uid)?.versione || 0;
+      c.filter(x => mia(x) && x.tipo !== 'arrivo_visto').forEach(x => { x.dati.versione = v++; });
     }
     salva(c); render();
-    const box = { fornitore: 'fornAlert', preventivo: 'prevAlert' }[tipo] || 'ordAlert';
+    const box = { fornitore: 'fornAlert', preventivo: 'prevAlert', spesa: 'speAlert' }[tipo] || 'ordAlert';
     if (invio) await invio;
     await sync();
     const resta = coda().find(x => x.dati.uid === dati.uid);
@@ -168,7 +178,8 @@ else (() => {
   }
 
   /* ---------- elenchi ---------- */
-  function render() {
+  function render() { elenchi(); window.SpeUI?.render(); }
+  function elenchi() {
     if (!puo('acquisti')) ['tbFornitori', 'tbPreventivi'].forEach(x => { $(x).innerHTML = ''; });
     if (!puo('prezzi')) { $('azLista').innerHTML = ''; renderOrdini(); return; }
     renderOrdini();
@@ -264,7 +275,8 @@ else (() => {
   function conferma() {
     const v = id => $(id).value.trim(), x = F.x;
     let dati;
-    if (F.tipo === 'arrivo' || F.tipo === 'pagamento') {
+    if (F.leggi) { dati = F.leggi(F); if (!dati) return; }
+    else if (F.tipo === 'arrivo' || F.tipo === 'pagamento') {
       dati = F.tipo === 'arrivo' ? datiArrivo(false) : datiPagamento();
       if (!dati) return;
     } else if (F.tipo === 'fornitore') {
@@ -298,7 +310,7 @@ else (() => {
         if (prev && ['Ricevuto', 'Accettato'].includes(dati.stato) && !(r.prezzo > 0)) return errore(n + 'manca il prezzo. Senza prezzi lascia lo stato «Richiesto».');
       }
     }
-    const tipo = F.tipo; F.sporco = false; $('acqDialog').close(); accoda(tipo, dati);
+    const tipo = F.tipo; F.sporco = false; $('acqDialog').close(); [dati, ...(F.altre || [])].forEach(d => accoda(tipo, d));
   }
   const togliUsa = e => { const b = e.target.closest('[data-usa]'); if (!b) return; const r = F.righe[b.dataset.usa]; r.descrizione = b.dataset.nome; r.unita = b.dataset.un; F.sporco = true; disegna(); };
   function cambia(e) {
@@ -321,13 +333,27 @@ else (() => {
   // Admin e accesso totale vedono tutto dal server: qui si applica la stessa regola di ogni reparto.
   const nellaVista = v => ordini().filter(o => v === 'ordini' || (o.stato !== 'Annullato' && (v === 'consegne' ? o.stato !== 'Ordinato' || o.consegna_prevista : o.arrivi.length || (o.anticipo_tipo || 'No') !== 'No' || o.rate.length)));
   let vista = '', filtro = {};
+  // Chi ha il controllo totale vede tutto insieme; gli altri hanno un menu proprio con la loro parte.
+  const completo = () => Boolean((DB_DATA.permessi || {}).totale || (DB_DATA.permessi || {}).admin);
+  const MENU = { tutto: ['🚚', 'Ordini'], ordini: ['🧾', 'Ordini ai fornitori'], consegne: ['🚚', 'Consegne materiali'], pagamenti: ['🧾', 'Fatture fornitori'] };
+  function menu(mie) {
+    const b = $('nav-ordini'), [ic, nome] = MENU[completo() ? 'tutto' : mie[0]] || MENU.tutto;
+    $('ordNome').textContent = ic + ' ' + nome; b.setAttribute('onclick', `switchTab('ordini', '${nome}', this)`);
+    if (CURRENT_TAB === 'ordini') $('topTitle').textContent = nome;
+    if (!completo() && mie[0] === 'pagamenti') $('nav-spese').after(b); else $('nav-fornitori').after(b);
+  }
+  const doveArrivato = o => o.luogo_consegna === 'Ufficio' ? 'in ufficio' : o.luogo_consegna === 'Ritiro' ? 'ritirato dal fornitore' : 'in cantiere' + (o.cantiere ? ' · ' + o.cantiere : '');
+  function avvisiArrivo(oo) {
+    const n = oo.filter(o => Acq.nonVisti(o).length);
+    return n.length ? `<div class="acq-novita"><strong>📦 Materiale arrivato</strong>${n.map(o => `<div class="acq-arr"><div><strong>${attr(o.oggetto)}</strong> · ${attr(nomeForn(o.fornitore_uid))}${picc(`${attr(o.numero || '')} · arrivato ${attr(doveArrivato(o))} il ${Acq.nonVisti(o).map(a => formatDateIT(a.data)).join(', ')}`)}</div><div class="acq-az" style="align-items:center">${o.stato === 'Consegnato' ? bdg('Completo', 'b-ok') : bdg('Solo una parte', 'b-warn')}<button class="btn btn-outline btn-xs" onclick="AcqUI.ordine('${o.uid}')">Apri</button><button class="btn btn-ok btn-xs" onclick="AcqUI.visto('${o.uid}')">Visto</button></div></div>`).join('')}</div>` : '';
+  }
   function renderOrdini() {
     const mie = Object.keys(VISTE).filter(v => puo(VISTE[v].p));
-    const conta = v => nellaVista(v).filter(o => Acq.daVedere(o, v, oggi())), tot = new Set(mie.flatMap(conta).map(o => o.uid)).size;
+    const conta = v => nellaVista(v).filter(o => Acq.daVedere(o, v, oggi()) || (v === 'ordini' && !completo() && Acq.nonVisti(o).length)), tot = new Set(mie.flatMap(conta).map(o => o.uid)).size;
     $('ordBadge').textContent = tot; $('ordBadge').style.display = tot ? '' : 'none';
     if (!mie.length) { ['aoViste', 'aoFiltri', 'aoKpi', 'aoTesta', 'tbOrdini'].forEach(x => { $(x).innerHTML = ''; }); return; }
     if (!mie.includes(vista)) vista = mie[0];
-    const V = VISTE[vista], g = oggi(), tutti = nellaVista(vista), f = filtro[vista] ?? (vista === 'consegne' ? 'aperti' : V.filtri[0][0]);
+    menu(mie); const arrivi = vista === 'ordini' && !completo(), V = arrivi ? { ...VISTE.ordini, filtri: [VISTE.ordini.filtri[0], ['arrivati', 'Arrivati da vedere', o => Acq.nonVisti(o).length > 0], ...VISTE.ordini.filtri.slice(1)] } : VISTE[vista], g = oggi(), tutti = nellaVista(vista), f = filtro[vista] ?? (vista === 'consegne' ? 'aperti' : V.filtri[0][0]);
     $('aoViste').innerHTML = mie.length > 1 ? mie.map(v => `<button class="btn ${v === vista ? 'btn-primary' : 'btn-outline'}" onclick="AcqUI.vista('${v}')">${VISTE[v].et}${conta(v).length ? ` <span class="pill-cnt">${conta(v).length}</span>` : ''}</button>`).join('') : '';
     $('aoFiltri').innerHTML = V.filtri.map(([k, et, q]) => `<button class="btn btn-xs ${k === f ? 'btn-dark' : 'btn-outline'}" onclick="AcqUI.filtro('${k}')">${et} (${tutti.filter(o => q(o, g)).length})</button>`).join('');
     $('aoNuovo').style.display = vista === 'ordini' ? '' : 'none';
@@ -341,21 +367,21 @@ else (() => {
       const p = base.map(o => Acq.pagamento(o, g)), s = k => p.reduce((t, x) => t + x[k], 0), scad = base.flatMap(o => o.rate).filter(r => !r.pagata_il && r.scadenza < g).reduce((t, r) => t + Number(r.importo), 0);
       $('aoKpi').innerHTML = [['Manca da pagare', s('manca'), ''], ['Di cui da programmare', s('daProgrammare'), 'warn'], ['Rate scadute', scad, 'warn'], ['Già pagato', s('pagato'), 'ok']].map(([a, b, c]) => `<div class="kpi ${c}"><div class="k-label">${a}</div><div class="k-val" style="font-size:21px">${formatEuroIT(b)}</div><div class="k-sub">con IVA</div></div>`).join('');
       oo.sort((a, b) => (Acq.pagamento(a, g).prossima || '9').localeCompare(Acq.pagamento(b, g).prossima || '9'));
-    } else { $('aoKpi').innerHTML = ''; if (vista === 'consegne' && f !== 'fatti') oo.sort((a, b) => (a.consegna_prevista || '9').localeCompare(b.consegna_prevista || '9')); }
+    } else { $('aoKpi').innerHTML = arrivi ? avvisiArrivo(tutti) : ''; if (vista === 'consegne' && f !== 'fatti') oo.sort((a, b) => (a.consegna_prevista || '9').localeCompare(b.consegna_prevista || '9')); }
     const primo = o => `<td style="white-space:nowrap"><strong>${attr(o.numero || 'Numero in arrivo')}</strong>${picc(formatDateIT(o.data))}</td><td><strong>${attr(nomeForn(o.fornitore_uid))}</strong>${segno(o)}<div>${attr(o.oggetto)}</div>${picc(o.righe.length + (o.righe.length === 1 ? ' materiale' : ' materiali'))}</td><td>${attr(o.cantiere || '-')}</td>`;
     const cons = o => `${formatDateIT(o.consegna_prevista)}${Acq.inRitardo(o, g) ? '<div>' + bdg('In ritardo', 'b-err') + '</div>' : ''}`;
     const st = o => bdg(o.stato) + (o.arrivi.some(a => a.problema) ? ' ' + bdg('Problema', 'b-err') : ''), ddt = o => o.arrivi.filter(a => a.righe.some(r => Number(r.qta) > 0)).map(a => attr(Acq.nomeDdt(a).replace(/^DDT /, ''))).join(', ') || '-';
     const fatt = o => [...new Set([o.fattura_numero, ...o.arrivi.map(a => a.fattura_numero)].filter(Boolean))].map(attr).join(', ');
     const euro = o => o.righe.some(r => r.prezzo == null) ? 'prezzi da completare' : formatEuroIT(Acq.totaleOrdine(o).imponibile);
     const ant = o => (o.anticipo_tipo || 'No') !== 'No' ? ' ' + bdg(o.anticipo_tipo === 'Totale' ? 'Anticipato' : 'Acconto', 'b-warn') : '';
-    const T = vista === 'ordini' ? [['Consegna', 'Stato', 'DDT', 'Pagamento', '#Senza IVA', ''], o => `<td>${cons(o)}</td><td>${st(o)}</td><td>${ddt(o)}</td><td>${o.stato === 'Annullato' ? '-' : bdg(Acq.pagamento(o, g).stato)}${ant(o)}</td><td class="num">${euro(o)}</td><td><div class="acq-az">${o.stato === 'Ordinato' ? `<button class="btn btn-ok btn-xs" onclick="AcqUI.passa('${o.uid}')">Passa allo Sviluppo →</button>` : ''}<button class="btn btn-outline btn-xs" onclick="AcqUI.ordine('${o.uid}')">Apri</button></div></td>`]
+    const T = vista === 'ordini' ? [['Consegna', 'Stato', 'DDT', ...(arrivi ? [] : ['Pagamento']), '#Senza IVA', ''], o => `<td>${cons(o)}</td><td>${st(o)}</td><td>${ddt(o)}</td>${arrivi ? '' : `<td>${o.stato === 'Annullato' ? '-' : bdg(Acq.pagamento(o, g).stato)}${ant(o)}</td>`}<td class="num">${euro(o)}</td><td><div class="acq-az">${o.stato === 'Ordinato' ? `<button class="btn btn-ok btn-xs" onclick="AcqUI.passa('${o.uid}')">Passa allo Sviluppo →</button>` : ''}<button class="btn btn-outline btn-xs" onclick="AcqUI.ordine('${o.uid}')">Apri</button></div></td>`]
       : vista === 'consegne' ? [['Consegna', 'Dove', 'Stato', 'DDT', ''], o => `<td>${o.consegna_prevista || o.stato === 'Consegnato' ? cons(o) : bdg('Chiedere la data', 'b-warn')}</td><td>${attr(o.luogo_consegna)}</td><td>${st(o)}</td><td>${ddt(o)}</td><td><button class="btn ${o.stato === 'Consegnato' ? 'btn-outline' : 'btn-ok'} btn-xs" onclick="AcqUI.arrivo('${o.uid}')">${o.stato === 'Consegnato' ? 'Apri' : 'Registra arrivo'}</button></td>`]
-      : [['DDT / Fattura', 'Stato', 'Scadenza', '#Con IVA', '#Pagato', '#Manca', ''], o => { const p = Acq.pagamento(o, g); return `<td>${ddt(o)}${picc(fatt(o) ? 'Fatt. ' + fatt(o) : 'fattura da inserire')}</td><td>${bdg(p.stato)}${ant(o)}${o.stato !== 'Consegnato' ? picc(o.arrivi.length ? 'deve arrivare il resto' : 'non ancora consegnato') : ''}</td><td>${formatDateIT(p.prossima)}${p.scaduta ? '<div>' + bdg('Scaduta', 'b-err') + '</div>' : ''}</td><td class="num">${formatEuroIT(p.totale)}${o.righe.some(r => r.prezzo == null) && o.arrivi.some(a => !a.fattura_importo) ? picc('prezzi da completare') : ''}</td><td class="num">${formatEuroIT(p.pagato)}</td><td class="num"><strong>${formatEuroIT(p.manca)}</strong></td><td><button class="btn btn-outline btn-xs" onclick="AcqUI.pagamento('${o.uid}')">${p.stato === 'Pagato' ? 'Apri' : 'Gestisci'}</button></td>`; }];
+      : [['DDT / Fattura', 'Stato', 'Scadenza', '#Con IVA', '#Pagato', '#Manca', ''], o => { const p = Acq.pagamento(o, g); return `<td>${ddt(o)}${picc(fatt(o) ? 'Fatt. ' + fatt(o) : 'fattura da inserire')}</td><td>${bdg(p.stato)}${ant(o)}${o.stato !== 'Consegnato' ? picc(o.arrivi.length ? 'deve arrivare il resto' : 'non ancora consegnato') : ''}</td><td>${formatDateIT(p.prossima || Acq.scoperti(o, g).map(x => x.scadenza).sort()[0])}${p.scaduta || Acq.scoperti(o, g).some(x => x.scadenza < g) ? '<div>' + bdg('Scaduta', 'b-err') + '</div>' : ''}</td><td class="num">${formatEuroIT(p.totale)}${o.righe.some(r => r.prezzo == null) && o.arrivi.some(a => !a.fattura_importo) ? picc('prezzi da completare') : ''}</td><td class="num">${formatEuroIT(p.pagato)}</td><td class="num"><strong>${formatEuroIT(p.manca)}</strong></td><td><button class="btn btn-outline btn-xs" onclick="AcqUI.pagamento('${o.uid}')">${p.stato === 'Pagato' ? 'Apri' : 'Gestisci'}</button></td>`; }];
     $('aoTesta').innerHTML = '<tr>' + ['Ordine', 'Fornitore e oggetto', 'Cantiere', ...T[0]].map(h => h[0] === '#' ? `<th class="num">${h.slice(1)}</th>` : `<th>${h}</th>`).join('') + '</tr>';
     $('tbOrdini').innerHTML = oo.map(o => `<tr>${primo(o)}${T[1](o)}</tr>`).join('') || `<tr><td colspan="10">Nessun ordine in questo elenco.</td></tr>`;
   }
-  const passo = o => { const i = o.stato === 'Annullato' ? -1 : o.stato === 'Ordinato' ? 0 : o.stato !== 'Consegnato' ? 1 : Acq.pagamento(o, oggi()).stato === 'Pagato' ? 4 : o.rate.length ? 3 : 2; return `<div class="acq-passi">${['Ordinato', o.stato === 'Consegna parziale' ? 'Consegna parziale' : 'In consegna', 'Consegnato', 'Pagamento programmato', 'Pagato'].map((t, j) => `<span class="${j <= i ? 'ok' : ''}">${t}</span>`).join('')}</div>`; };
-  const scheda = (o, prezzi = true) => `${passo(o)}<div class="acq-info">${[['Fornitore', nomeForn(o.fornitore_uid)], ['Oggetto', o.oggetto], ['Cantiere', o.cantiere || '-'], ['Consegna', formatDateIT(o.consegna_prevista) + ' · ' + o.luogo_consegna], ['Pagamento', o.pagamento || '-'], ['Anticipo', (o.anticipo_tipo || 'No') === 'Acconto' ? 'Acconto ' + formatEuroIT(o.anticipo_importo) : o.anticipo_tipo === 'Totale' ? 'Pagamento anticipato totale' : 'No'], ['Creato da', o.creato_da || io()?.nome], ['Note', o.note || '-']].map(([a, b]) => `<div><span>${a}</span>${attr(b)}</div>`).join('')}</div>`
+  const passo = o => { const i = o.stato === 'Annullato' ? -1 : o.stato === 'Ordinato' ? 0 : o.stato !== 'Consegnato' ? 1 : Acq.pagamento(o, oggi()).stato === 'Pagato' ? 4 : o.rate.length ? 3 : 2; return `<div class="acq-passi">${['Ordinato', o.stato === 'Consegna parziale' ? 'Consegna parziale' : 'In consegna', 'Consegnato', ...(puo('pagamenti') ? ['Pagamento programmato', 'Pagato'] : [])].map((t, j) => `<span class="${j <= i ? 'ok' : ''}">${t}</span>`).join('')}</div>`; };
+  const scheda = (o, prezzi = true) => `${passo(o)}<div class="acq-info">${[['Fornitore', nomeForn(o.fornitore_uid)], ['Oggetto', o.oggetto], ['Cantiere', o.cantiere || '-'], ['Consegna', formatDateIT(o.consegna_prevista) + ' · ' + o.luogo_consegna], ...(puo('pagamenti') || puo('acquisti') ? [['Pagamento', o.pagamento || '-'], ['Anticipo', (o.anticipo_tipo || 'No') === 'Acconto' ? 'Acconto ' + formatEuroIT(o.anticipo_importo) : o.anticipo_tipo === 'Totale' ? 'Pagamento anticipato totale' : 'No']] : []), ['Creato da', o.creato_da || io()?.nome], ['Note', o.note || '-']].map(([a, b]) => `<div><span>${a}</span>${attr(b)}</div>`).join('')}</div>`
     + (prezzi ? `<div class="table-wrap" style="margin-bottom:16px"><table><thead><tr><th>Materiale</th><th class="num">Ordinato</th><th class="num">Arrivato</th><th class="num">Prezzo unitario</th></tr></thead><tbody>${o.righe.map(r => `<tr><td>${attr(r.descrizione)}</td><td class="num">${it(r.qta, 0)} ${attr(r.unita)}</td><td class="num">${it(Acq.ricevuta(o, r.posizione), 0)}</td><td class="num">${r.prezzo == null ? 'da completare' : '€ ' + it(Acq.unitario(r))}</td></tr>`).join('')}</tbody></table></div>` : '');
   const foto = u => /^https:\/\//.test(u || '') ? ` · <a href="${attr(u)}" target="_blank" rel="noopener">Apri la foto</a>` : '';
   const listaArrivi = (o, mod) => o.arrivi.length ? `<h4 style="margin:0 0 8px">Consegne registrate</h4>${o.arrivi.map(a => `<div class="acq-arr"><div><strong>${attr(Acq.nomeDdt(a))}</strong> del ${formatDateIT(a.data)}${foto(a.allegato)}${a.chiude ? `<div>Consegna finita: ${attr(a.motivo || '-')}</div>` : ''}${a.problema ? `<div style="color:var(--err)">⚠️ ${attr(a.problema)}</div>` : ''}</div>${mod ? `<button type="button" class="btn btn-outline btn-xs" onclick="AcqUI.arrivo('${o.uid}','${a.arrivo_uid}')">Correggi</button>` : ''}</div>`).join('')}` : '';
@@ -405,11 +431,11 @@ else (() => {
   async function allega(el) {
     const f = el.files[0], mio = F, dico = h => { if (F === mio) $('xVediF').innerHTML = h; }; if (!f) return;
     F.sporco = true;
-    if (!navigator.onLine) { el.value = ''; return dico('Senza internet la foto non parte: scrivi il numero e allegala dopo con «Correggi».'); }
+    if (!navigator.onLine) { el.value = ''; return dico('Senza internet la foto non parte: salva senza e allegala dopo.'); }
     if (!/^image\/|pdf$/.test(f.type) || f.size > 10e6) { el.value = ''; return dico('Usa una foto o un PDF di massimo 10 MB.'); }
     mio.carica = true; dico('Caricamento…');
     try {
-      const a = io(), j = await postApi({ type: 'acquisti_allegato', operaio: a.nome, pin: a.pin, ordine: mio.x.numero, file: await preparaFile(f) });
+      const a = io(), j = await postApi({ type: 'acquisti_allegato', operaio: a.nome, pin: a.pin, ordine: mio.x.numero || mio.x.categoria, per: mio.per, file: await preparaFile(f) });
       if (j.status !== 'success') throw new Error(j.message); mio.allegato = j.url; dico('Allegata' + foto(j.url));
     } catch (e) { el.value = ''; dico('Foto non caricata: ' + attr(e.message || 'riprova') + '.'); }
     mio.carica = false;
@@ -426,11 +452,11 @@ else (() => {
       <div class="field"><label for="xDdtC">1. Inviato dal cantiere</label><select id="xDdtC" onchange="AcqUI.sceltoDdt()"><option value="">${inviati.length ? '-- Scegli dall\'elenco --' : 'Nessun DDT da ' + attr(o.cantiere || 'questo ordine')}</option>${inviati.map(d => `<option value="${attr(d.id)}" ${d.id === a?.ddt_cantiere ? 'selected' : ''}>${attr([formatDateIT(d.dataDoc), d.dipendente, d.note].filter(Boolean).join(' · '))}</option>`).join('')}</select><div id="xVediC" class="acq-aiuto"></div></div>
       ${campo('xDdt', '2. Numero del DDT', a?.ddt)}
       <div class="field"><label for="xFile">3. Foto o scansione</label><input id="xFile" type="file" accept="image/*,application/pdf" onchange="AcqUI.allega(this)"><div id="xVediF" class="acq-aiuto">${F.allegato ? 'Allegata' + foto(F.allegato) : ''}</div></div></div></div>
-      <div class="form-grid">${campo('xData', 'Data di arrivo *', a?.data || oggi(), 'type="date"')}${a ? '' : campo('xResto', 'Nuova data per quello che manca', o.consegna_prevista > oggi() ? o.consegna_prevista : '', 'type="date"')}${campo('xProb', 'Problema o mancanze', a?.problema, 'placeholder="Es. 2 pezzi rotti"')}</div>
+      <div class="form-grid">${campo('xData', 'Data di arrivo *', a?.data || oggi(), 'type="date"')}${a ? '' : campo('xResto', 'Nuova data per quello che manca', o.consegna_prevista > oggi() ? o.consegna_prevista : '', 'type="date"')}${campo('xScadP', 'Scadenza del pagamento', a?.scadenza_pagamento, 'type="date" title="Se è scritta sul DDT o sulla fattura"')}${campo('xProb', 'Problema o mancanze', a?.problema, 'placeholder="Es. 2 pezzi rotti"')}</div>
       <div class="table-wrap"><table class="acq-righe"><thead><tr><th>Materiale</th><th class="num">Ordinato</th><th class="num">Già arrivato</th><th class="num">Arrivato ora</th><th class="num">Prezzo € (DDT)</th><th>Prezzo per</th><th class="num">Sconto %</th></tr></thead><tbody>${o.righe.map(r => { const p = r.posizione, gia = Acq.ricevuta(o, p), ora = a ? Number(a.righe.find(x => x.posizione === p)?.qta || 0) : Math.max(0, Acq.cent(r.qta - gia)); return `<tr><td>${attr(r.descrizione)}</td><td class="num">${it(r.qta, 0)} ${attr(r.unita)}</td><td class="num">${it(Acq.cent(gia - (a ? ora : 0)), 0)}</td><td class="num"><input id="aq${p}" class="num" inputmode="decimal" style="width:85px" value="${nIn(ora)}" aria-label="Arrivato ora: ${attr(r.descrizione)}"></td><td class="num"><input id="ap${p}" class="num" inputmode="decimal" style="width:95px" value="${nIn(r.prezzo)}" aria-label="Prezzo: ${attr(r.descrizione)}"></td><td><select id="am${p}" aria-label="Prezzo per: ${attr(r.descrizione)}">${[1, 100, 1000].map(m => `<option value="${m}" ${m === Number(r.moltiplicatore) ? 'selected' : ''}>${m === 1 ? '1' : m + ' unità'}</option>`).join('')}</select></td><td class="num"><input id="as${p}" class="num" inputmode="decimal" style="width:60px" value="${Number(r.sconto) ? nIn(r.sconto) : ''}" aria-label="Sconto: ${attr(r.descrizione)}"></td></tr>`; }).join('')}</tbody></table></div>
       <label style="display:flex;gap:9px;align-items:center;cursor:pointer;margin:14px 0 10px"><input type="checkbox" id="xChiude" ${a?.chiude ? 'checked' : ''} onchange="AcqUI.cambiaMotivo()"> Consegna finita: non deve arrivare altro, anche se manca qualcosa</label>
       <div class="form-grid" id="xMot">${scelta('xMotivo', 'Motivo *', [['', '-- Scegli --'], ...MOTIVI, 'Altro'], mot, 'onchange="AcqUI.cambiaMotivo()"')}${campo('xMotNota', 'Dettagli', mot === 'Altro' ? a.motivo : (a?.motivo || '').slice(mot.length).replace(/^: /, ''), 'placeholder="Es. confermato al telefono dal fornitore"', 'span-2')}</div>`, o,
-      `<div style="flex:1;font-size:12.5px;color:var(--muted)">Ogni DDT passa subito all'Amministrazione Finanziaria. L'ordine resta qui finché manca qualcosa.</div>${a ? '' : '<button type="button" class="btn btn-outline" onclick="AcqUI.soloData()">Salva solo la nuova data</button>'}${a ? '<button type="button" class="btn btn-outline" onclick="AcqUI.togliArrivo()">Elimina consegna</button>' : ''}`);
+      `<div style="flex:1;font-size:12.5px;color:var(--muted)">Il DDT passa da solo a chi si occupa dei pagamenti. L'ordine resta qui finché manca qualcosa.</div>${a ? '' : '<button type="button" class="btn btn-outline" onclick="AcqUI.soloData()">Salva solo la nuova data</button>'}${a ? '<button type="button" class="btn btn-outline" onclick="AcqUI.togliArrivo()">Elimina consegna</button>' : ''}`);
     sceltoDdt(); cambiaMotivo();
   }
   function datiArrivo(annullato) {
@@ -441,7 +467,7 @@ else (() => {
       righe.push(x);
     }
     const chiude = $('xChiude').checked, ms = v('xMotivo'), nota = v('xMotNota'), dc = v('xDdtC');
-    const d = { uid: o.uid, versione: o.versione, arrivo_uid: a?.arrivo_uid || crypto.randomUUID(), ddt: v('xDdt'), ddt_cantiere: dc || null, allegato: F.allegato || F.inviati.find(x => x.id === dc)?.allegato || null, data: v('xData'), problema: v('xProb'), chiude, motivo: !chiude ? null : ms === 'Altro' ? nota : ms && nota ? ms + ': ' + nota : ms, annullato, righe };
+    const d = { uid: o.uid, versione: o.versione, arrivo_uid: a?.arrivo_uid || crypto.randomUUID(), ddt: v('xDdt'), ddt_cantiere: dc || null, allegato: F.allegato || F.inviati.find(x => x.id === dc)?.allegato || null, data: v('xData'), scadenza_pagamento: v('xScadP'), problema: v('xProb'), chiude, motivo: !chiude ? null : ms === 'Altro' ? nota : ms && nota ? ms + ': ' + nota : ms, annullato, righe };
     if (!a) d.consegna_prevista = v('xResto');
     if (F.carica) { errore('Aspetta: la foto si sta ancora caricando.'); return null; }
     if (!d.data) { errore('Scrivi la data.'); return null; }
@@ -459,7 +485,7 @@ else (() => {
     F = { tipo: 'pagamento', x: o, rate: o.rate.map(r => ({ scadenza: r.scadenza, importo: nIn(r.importo), pagata_il: r.pagata_il || '', arrivo_uid: r.arrivo_uid || '' })), ddt: Acq.daPagare(o) };
     const ant = (o.anticipo_tipo || 'No') !== 'No', inp = (id, val, x, w) => `<input id="${id}" value="${attr(val)}" style="width:${w}" ${x}>`;
     apri('Pagamento ' + (o.numero || o.oggetto), scheda(o) + listaArrivi(o) + (ant ? `<h4 style="margin:16px 0 10px">Fattura dell'anticipo</h4><div class="form-grid">${campo('xFat', 'Numero', o.fattura_numero)}${campo('xFatD', 'Data', o.fattura_data, 'type="date"')}${o.anticipo_tipo === 'Totale' ? campo('xFatI', 'Importo con IVA €', nIn(o.fattura_importo), 'inputmode="decimal" oninput="AcqUI.contaRate()"') : ''}</div>` : '')
-      + (F.ddt.length ? `<h4 style="margin:16px 0 10px">Fatture dei DDT arrivati</h4><div class="table-wrap" style="margin-bottom:16px"><table class="acq-righe"><thead><tr><th>DDT</th><th class="num">Valore calcolato con IVA</th><th>N. fattura</th><th>Data fattura</th><th class="num">Importo fattura con IVA €</th></tr></thead><tbody>${F.ddt.map(({ a, calcolato }, i) => `<tr><td><strong>${attr(Acq.nomeDdt(a))}</strong> del ${formatDateIT(a.data)}</td><td class="num">${formatEuroIT(calcolato)}</td><td>${inp('fn' + i, a.fattura_numero, `aria-label="Numero fattura ${i + 1}"`, '130px')}</td><td>${inp('fd' + i, a.fattura_data, `type="date" aria-label="Data fattura ${i + 1}"`, '140px')}</td><td class="num">${inp('fi' + i, nIn(a.fattura_importo), `class="num" inputmode="decimal" placeholder="${nIn(calcolato)}" oninput="AcqUI.contaRate()" aria-label="Importo fattura ${i + 1}"`, '110px')}<div id="fx${i}" class="acq-aiuto"></div></td></tr>`).join('')}</tbody></table></div>` : '')
+      + (F.ddt.length ? `<h4 style="margin:16px 0 10px">Fatture dei DDT arrivati</h4><div class="table-wrap" style="margin-bottom:16px"><table class="acq-righe"><thead><tr><th>DDT</th><th class="num">Valore calcolato con IVA</th><th>N. fattura</th><th>Data fattura</th><th class="num">Importo fattura con IVA €</th></tr></thead><tbody>${F.ddt.map(({ a, calcolato }, i) => `<tr><td><strong>${attr(Acq.nomeDdt(a))}</strong> del ${formatDateIT(a.data)}${a.scadenza_pagamento ? picc('da pagare entro il ' + formatDateIT(a.scadenza_pagamento)) : ''}</td><td class="num">${formatEuroIT(calcolato)}</td><td>${inp('fn' + i, a.fattura_numero, `aria-label="Numero fattura ${i + 1}"`, '130px')}</td><td>${inp('fd' + i, a.fattura_data, `type="date" aria-label="Data fattura ${i + 1}"`, '140px')}</td><td class="num">${inp('fi' + i, nIn(a.fattura_importo), `class="num" inputmode="decimal" placeholder="${nIn(calcolato)}" oninput="AcqUI.contaRate()" aria-label="Importo fattura ${i + 1}"`, '110px')}<div id="fx${i}" class="acq-aiuto"></div></td></tr>`).join('')}</tbody></table></div>` : '')
       + `<h4 style="margin:16px 0 10px">Pagamenti</h4>
       <div class="table-wrap"><table class="acq-righe"><thead><tr><th>Rata</th><th>Per</th><th>Scadenza *</th><th class="num">Importo € *</th><th>Pagata il</th><th></th></tr></thead><tbody id="xRate"></tbody></table></div>
       <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:12px 0 16px"><button type="button" class="btn btn-outline btn-xs" onclick="AcqUI.piuRata()">＋ Aggiungi rata</button><span style="color:var(--muted)">oppure dividi quello che manca in</span><input id="xN" class="acq-in" type="number" min="1" max="24" value="2" style="width:62px" aria-label="Numero di rate"><span style="color:var(--muted)">rate mensili dal</span><input id="xPrima" class="acq-in" type="date" value="${oggi()}" aria-label="Prima scadenza"><button type="button" class="btn btn-outline btn-xs" onclick="AcqUI.dividi()">Dividi</button></div>
@@ -510,12 +536,13 @@ else (() => {
   $('acqDialog').addEventListener('cancel', e => { e.preventDefault(); chiudi(); });
   $('acqForm').addEventListener('submit', e => { e.preventDefault(); conferma(); });
   const pronto = carica().catch(() => {});
-  window.AcqUI = { sync, render, fornitore, preventivo, chiudi, calcola, ordine, daPreventivo, arrivo, pagamento, stampa, dividi, contaRate, cambiaAnt, sceltoDdt, cambiaMotivo, allega,
+  const kit = { accoda, coda, ordini, nomeForn, segno, campo, scelta, nIn, oggi, io, foto, errore, dati: () => D, modulo(f, titolo, corpo, pie) { F = f; apri(titolo, corpo, f.x, pie); }, chiudi() { F.sporco = false; $('acqDialog').close(); } };
+  window.AcqUI = { kit, sync, render, fornitore, preventivo, chiudi, calcola, ordine, daPreventivo, arrivo, pagamento, stampa, dividi, contaRate, cambiaAnt, sceltoDdt, cambiaMotivo, allega,
     soloData() { const d = $('xResto').value, o = F.x; if (!d) return errore('Scrivi la nuova data comunicata dal fornitore.'); F.sporco = false; $('acqDialog').close(); accoda('consegna_data', { uid: o.uid, versione: o.versione, consegna_prevista: d }); },
-    vista(v) { vista = v; renderOrdini(); }, filtro(f) { filtro[vista] = f; renderOrdini(); }, passa: uid => cambiaStato(uid, 'passa'),
+    vista(v) { vista = v; renderOrdini(); }, filtro(f) { filtro[vista] = f; renderOrdini(); }, passa: uid => cambiaStato(uid, 'passa'), visto(uid) { accoda('arrivo_visto', { uid, arrivi: Acq.nonVisti(cercaOrd(uid)).map(a => a.arrivo_uid) }); },
     annulla(uid) { if (confirm('Annullare questo ordine? Resta nell\'elenco «Annullati».')) { F.sporco = false; $('acqDialog').close(); cambiaStato(uid, 'annulla'); } },
     salvaPassa() { F.passa = true; conferma(); }, togliArrivo() { if (!confirm('Eliminare questa consegna? L\'ordine torna in consegna.')) return; const d = datiArrivo(true); if (d) { F.sporco = false; $('acqDialog').close(); accoda('arrivo', d); } },
-    piuRata() { const m = conti().daProgrammare; F.rate.push({ scadenza: '', importo: m > 0 ? nIn(m) : '', pagata_il: '', arrivo_uid: scoperto() }); F.sporco = true; disegnaRate(); },
+    piuRata() { const m = conti().daProgrammare, per = scoperto(); F.rate.push({ scadenza: F.ddt.find(x => x.a.arrivo_uid === per)?.a.scadenza_pagamento || '', importo: m > 0 ? nIn(m) : '', pagata_il: '', arrivo_uid: per }); F.sporco = true; disegnaRate(); },
     togliRata(i) { if (F.rate[i].pagata_il && !confirm('Questa rata risulta pagata. Toglierla lo stesso?')) return; F.rate.splice(i, 1); F.sporco = true; disegnaRate(); }, pagata(i) { F.rate[i].pagata_il = oggi(); F.sporco = true; disegnaRate(); },
     aggiungi() { F.righe.push(nuova()); F.sporco = true; disegna(); $('xRighe').lastElementChild.querySelector('input').focus(); },
     togli(i) { F.righe.splice(i, 1); if (!F.righe.length) F.righe.push(nuova()); F.sporco = true; disegna(); },
