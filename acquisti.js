@@ -111,7 +111,7 @@ const Acq = {
 };
 if (typeof module !== 'undefined') module.exports = Acq;
 else (() => {
-  const VUOTO = { fornitori: [], prodotti: [], prezzi: [], preventivi: [], ordini: [], spese: [], squadre: [], carte: [] };
+  const VUOTO = { fornitori: [], prodotti: [], prezzi: [], preventivi: [], ordini: [], spese: [], squadre: [], carte: [], strutture: [], soggiorni: [], sal: [], contratti: [], piani: [] };
   let D = { ...VUOTO }, F = null, invio = null;
   const $ = id => document.getElementById(id), CODA = 'cristiniAcquistiOutbox';
   const io = () => JSON.parse(localStorage.getItem('cristiniUfficioAuth') || 'null');
@@ -141,10 +141,10 @@ else (() => {
     await pronto;
     const a = io();
     if (!a || !navigator.onLine) return;
-    if (!puo('prezzi')) { D = { ...VUOTO }; await scriviLocale(); return; }
+    if (!puo('prezzi') && !puo('ore')) { D = { ...VUOTO }; await scriviLocale(); return; }
     const fermi = new Set(), auth = { operaio: a.nome, pin: a.pin };
     for (const c of coda()) {
-      if (c.errore || fermi.has(c.dati.uid) || fermi.has(c.dati.fornitore_uid)) { fermi.add(c.dati.uid); continue; }
+      if (c.errore || ['uid', 'fornitore_uid', 'struttura_uid', 'ristorante_uid', 'soggiorno_uid'].some(k => fermi.has(c.dati[k]))) { fermi.add(c.dati.uid); continue; }
       const j = await postApi({ type: 'acquisti_scrivi', ...auth, op: c.op, tipo: c.tipo, dati: c.dati });
       if (j.status === 'success') salva(tutta().filter(x => x.op !== c.op));
       else if (j.status === 'rifiutato') { salva(tutta().map(x => x.op === c.op ? { ...x, errore: j.message } : x)); fermi.add(c.dati.uid); }
@@ -159,11 +159,11 @@ else (() => {
     if (i < 0) c.push(op);
     else {
       c[i] = op;
-      let v = (tipo === 'fornitore' ? D.fornitori : tipo === 'preventivo' ? D.preventivi : tipo === 'spesa' ? D.spese : tipo === 'squadra' ? D.squadre : tipo === 'carta' ? D.carte : D.ordini).find(x => x.uid === dati.uid)?.versione || 0;
+      let v = (tipo === 'fornitore' ? D.fornitori : tipo === 'preventivo' ? D.preventivi : tipo === 'spesa' ? D.spese : tipo === 'squadra' ? D.squadre : tipo === 'carta' ? D.carte : tipo === 'struttura' ? D.strutture : tipo === 'soggiorno' ? D.soggiorni : /^sal/.test(tipo) ? D.sal : tipo === 'contratto' ? D.contratti : tipo === 'piano_ore' ? D.piani : D.ordini).find(x => x.uid === dati.uid)?.versione || 0;
       c.filter(x => mia(x) && !['arrivo_visto', 'squadra_stampata'].includes(x.tipo)).forEach(x => { x.dati.versione = v++; });
     }
     salva(c); render();
-    const box = { fornitore: 'fornAlert', preventivo: 'prevAlert', spesa: 'speAlert', carta: 'speAlert', squadra: 'sqAlert', squadra_stampata: 'sqAlert' }[tipo] || 'ordAlert';
+    const box = { fornitore: 'fornAlert', preventivo: 'prevAlert', spesa: 'speAlert', carta: 'speAlert', squadra: 'sqAlert', squadra_stampata: 'sqAlert', struttura: 'allAlert', soggiorno: 'allAlert', sal: 'salAlert', sal_incasso: 'salAlert', contratto: 'salAlert', piano_ore: 'oreAlert' }[tipo] || 'ordAlert';
     if (invio) await invio;
     await sync();
     const resta = coda().find(x => x.dati.uid === dati.uid);
@@ -178,7 +178,7 @@ else (() => {
   }
 
   /* ---------- elenchi ---------- */
-  function render() { elenchi(); window.SpeUI?.render(); window.SqUI?.render(); }
+  function render() { elenchi(); window.SpeUI?.render(); window.SqUI?.render(); window.AllUI?.render(); window.BilUI?.render(); window.OreUI?.render(); }
   function elenchi() {
     if (!puo('acquisti')) ['tbFornitori', 'tbPreventivi'].forEach(x => { $(x).innerHTML = ''; });
     if (!puo('prezzi')) { $('azLista').innerHTML = ''; renderOrdini(); return; }
