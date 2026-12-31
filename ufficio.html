@@ -801,7 +801,7 @@
                       <option value="Sviluppo">Sviluppo (Segreteria)</option>
                       <option value="Area Tecnica">Area Tecnica</option>
                       <option value="Commerciale">Commerciale</option>
-                    </select>
+                    <option value="Accesso Totale">Accesso Totale</option></select>
                   </div>
                   <div class="field"><label>Nome della Banca</label><input type="text" id="dipBanca" placeholder="Es. Intesa Sanpaolo, UniCredit..."></div>
                   <div class="field"><label>IBAN</label><input type="text" id="dipIban" placeholder="IT00 ..." style="text-transform:uppercase;"></div>
@@ -1125,6 +1125,8 @@
     document.getElementById('sideRole').textContent = isAdmin ? 'Direzione · Admin' : 'Ufficio · ' + (p.sottoSettore || 'sotto-settore da assegnare');
     const op = document.querySelector('#dipRuolo option[value="Admin"]');
     if (op) op.hidden = op.disabled = !isAdmin;
+    const ot = document.querySelector('#dipSotto option[value="Accesso Totale"]');
+    if (ot) ot.hidden = ot.disabled = !(isAdmin || p.totale);
     if (!p.assenze) switchRapportoSubTab('ilmio');
     const attivo = document.getElementById('nav-' + CURRENT_TAB);
     if (attivo && attivo.dataset.permesso && !p[attivo.dataset.permesso]) document.getElementById('nav-dashboard').click();
