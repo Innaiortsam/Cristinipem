@@ -1,5 +1,6 @@
 // SAL, incassi e bilancio: quello che entra dai cantieri contro tutto quello che si spende.
 const Bil = ((A, S, R) => ({
+  euro: n => '€ ' + Number(n || 0).toLocaleString('it-IT', { minimumFractionDigits: 2, maximumFractionDigits: 2, useGrouping: 'always' }),
   QUOTA_UFFICIO: 20,
   UFFICIO: 'Ufficio', ASSENZE: 'Assenze e festività pagate', DA_ASSEGNARE: 'Da assegnare', VUOTE: 'Azienda (case vuote)',
   SENZA_SETTORE: 'Senza settore', SENZA_ORE: 'Spese senza ore registrate',
@@ -7,8 +8,8 @@ const Bil = ((A, S, R) => ({
   /* ---------- SAL ---------- */
   conti(s) {
     const n = Number(s.importo), iva = A.cent(n * Number(s.iva || 0) / 100), ritenuta = A.cent(n * Number(s.ritenuta || 0) / 100), totale = A.cent(n + iva), incassato = A.cent((s.incassi || []).reduce((t, x) => t + Number(x.importo), 0));
-    const manca = Math.max(0, A.cent(totale - incassato)), trattenuta = Math.min(ritenuta, manca);
-    // La ritenuta di garanzia si incassa alla fine: resta fuori da quello che si aspetta adesso.
+    const manca = Math.max(0, A.cent(totale - incassato)), trattenuta = s.finiti ? 0 : Math.min(ritenuta, manca);
+    // La ritenuta di garanzia si incassa a lavori finiti: fino ad allora resta fuori da quello che si aspetta adesso.
     return { totale, ritenuta, incassato, daIncassare: A.cent(manca - trattenuta), trattenuta, incassatoNetto: totale ? A.cent(incassato * n / totale) : 0 };
   },
   stato(s, oggi) {
@@ -16,9 +17,8 @@ const Bil = ((A, S, R) => ({
     const c = Bil.conti(s);
     if (c.daIncassare < 0.01) return 'Incassato';
     if (s.scadenza && s.scadenza < oggi) return 'Scaduto';
-    return c.incassato > 0 ? 'Incassato in parte' : s.fattura_numero ? 'Da incassare' : 'Da fatturare';
+    return c.incassato > 0 ? 'Incassato in parte' : s.fattura_numero || s.fattura_importo ? 'Da incassare' : 'Da fatturare';
   },
-  daVedere: (s, oggi, admin) => ['Da fatturare', 'Scaduto', ...(admin ? ['Da approvare'] : [])].includes(Bil.stato(s, oggi)),
   // Contratti di ogni cantiere con quello che è già stato ricevuto. Valori senza IVA.
   contratti(contratti, sal) {
     const r = {}, riga = k => r[k] ||= { cantiere: k, contratti: [], valore: 0, sal: 0, ricevuto: 0 };
@@ -73,11 +73,10 @@ const Bil = ((A, S, R) => ({
 if (typeof module !== 'undefined') module.exports = Bil;
 else window.BilUI = (() => {
   const K = AcqUI.kit, $ = id => document.getElementById(id), { campo, scelta, nIn, oggi, errore } = K, SEGRETI = [Bil.UFFICIO, Bil.ASSENZE, Bil.VUOTE, Bil.DA_ASSEGNARE];
-  const COL = { 'Da approvare': 'b-gray', 'Da fatturare': 'b-warn', 'Da incassare': 'b-cyan', 'Incassato in parte': 'b-cyan', Scaduto: 'b-err', Incassato: 'b-ok' };
-  let filtro = 'aperti', vista = 'contratti', cantSett = '';
+  let cantSett = '';
   const contratti = () => Acq.unisci(K.dati().contratti, K.coda(), 'contratto').filter(c => !c.annullata), perCantiere = () => costi('').reduce((o, c) => { o[c.dove] = (o[c.dove] || 0) + c.importo; return o; }, {});
-  const puoSal = () => puo('sal'), sal = () => Acq.unisci(Acq.unisci(K.dati().sal, K.coda(), 'sal'), K.coda(), 'sal_incasso').filter(s => !s.annullata).sort((a, b) => b.mese.localeCompare(a.mese) || a.cantiere.localeCompare(b.cantiere));
-  const bdg = t => `<span class="badge ${COL[t]}">${t}</span>`, picc = t => t ? `<div style="font-size:11.5px;color:var(--muted)">${t}</div>` : '', nomeMese = m => new Date(m + '-01T12:00:00').toLocaleDateString('it-IT', { month: 'long', year: 'numeric' });
+  const puoSal = () => puo('sal'), sal = () => SalUI.tutti();
+  const picc = t => t ? `<div style="font-size:11.5px;color:var(--muted)">${t}</div>` : '', nomeMese = m => new Date(m + '-01T12:00:00').toLocaleDateString('it-IT', { month: 'long', year: 'numeric' });
   const kpi = (et, v, sotto, c = '') => `<div class="kpi ${c}"><div class="k-label">${et}</div><div class="k-val" style="font-size:22px">${v}</div><div class="k-sub">${sotto}</div></div>`;
 
   // Periodo: un mese, un giorno preciso o niente (tutto lo storico).
@@ -87,6 +86,7 @@ else window.BilUI = (() => {
   }
   // Quello che si è speso in ogni cantiere oltre al personale, da sempre.
   const altreSpese = () => costi('').filter(c => c.voce !== 'Personale').reduce((o, c) => { o[c.dove] = (o[c.dove] || 0) + c.importo; return o; }, {});
+  const altreSpeseVoci = cant => costi('').filter(c => c.voce !== 'Personale' && c.dove === Bil.dove(cant)).reduce((o, c) => { o[c.voce] = Acq.cent((o[c.voce] || 0) + c.importo); return o; }, {});
   // Riepilogo Cantiere: tutte le spese legate al cantiere scelto.
   function cantiere(cant, per) {
     const box = $('rcSpese'); if (!puo('pagamenti')) { box.innerHTML = ''; return; }
@@ -99,13 +99,10 @@ else window.BilUI = (() => {
   // Anche i cantieri con spese ma senza ore si possono scegliere.
   const conSpese = per => puo('pagamenti') ? [...new Set(costi(per).map(c => c.dove))].filter(c => !SEGRETI.includes(c)) : [];
   function render() {
-    const box = $('dashBilancio'), b = $('salBadge');
-    if (!puo('pagamenti')) { box.innerHTML = ''; $('salViste').innerHTML = $('salTasti').innerHTML = $('salLista').innerHTML = ''; b.style.display = 'none'; return; }
-    const g = oggi(), ss = sal(), righe = Bil.contratti(contratti(), ss), n = ss.filter(s => Bil.daVedere(s, g, puoSal())).length + righe.filter(x => x.senza || x.oltre).length; b.textContent = n; b.style.display = n ? '' : 'none';
+    const box = $('dashBilancio'); if (!puo('pagamenti')) { box.innerHTML = ''; return; }
+    const g = oggi(), ss = sal();
     if (CURRENT_TAB === 'cantiere') renderRiepilogoCantiere();
-    if (CURRENT_TAB === 'dashboard') dashboard(box, ss, g); if (CURRENT_TAB !== 'sal') return;
-    $('salViste').innerHTML = [['contratti', '📄 Contratti', righe.filter(x => !x.senza).length], ['sal', '💶 SAL e incassi', ss.length]].map(([k, et, q]) => `<button class="btn ${k === vista ? 'btn-primary' : 'btn-outline'}" onclick="BilUI.vista('${k}')">${et} (${q})</button>`).join('');
-    if (vista === 'sal') elenco(ss, g); else elencoContratti(righe);
+    if (CURRENT_TAB === 'dashboard') dashboard(box, ss, g);
   }
   function dashboard(box, ss, g) {
     const mese = $('dashMese').value, cc = costi(mese), x = Bil.bilancio({ sal: ss, costi: cc, mese, oggi: g }), periodo = mese ? nomeMese(mese) : 'tutto lo storico', E = formatEuroIT;
@@ -132,55 +129,18 @@ else window.BilUI = (() => {
     $('salTasti').innerHTML = '<button class="btn btn-primary" onclick="BilUI.contratto()">+ Nuovo contratto</button><span style="font-size:12.5px;color:var(--muted)">Valori senza IVA. Quello che si riceve si scala dal contratto da solo, quando registri un incasso.</span>';
     $('salLista').innerHTML = `<div class="card table-wrap"><table><thead><tr><th>Cantiere</th><th class="num">Contratto</th><th class="num">SAL approvati</th><th class="num">Ricevuto</th><th class="num">Manca da ricevere</th><th style="min-width:130px">Ricevuto su contratto</th>${admin ? '<th class="num">Spese fino a oggi</th>' : ''}<th></th></tr></thead><tbody>${righe.map(x => { const p = x.valore ? Math.round(x.ricevuto / x.valore * 100) : 0, a = av.find(y => y.cantiere === x.cantiere); return `<tr><td><strong>${attr(x.cantiere)}</strong>${x.contratti.map(c => K.segno(c)).join('')}${x.contratti.map(c => picc([attr(c.cliente || ''), attr(c.descrizione || ''), x.contratti.length > 1 ? formatEuroIT(c.valore) : ''].filter(Boolean).join(' · '))).join('')}${x.oltre ? '<span class="badge b-err">I SAL superano il contratto</span>' : ''}</td><td class="num">${x.senza ? '<span class="badge b-warn">Da inserire</span>' : `<strong>${formatEuroIT(x.valore)}</strong>`}</td>${n(x.sal)}${n(x.ricevuto)}<td class="num"><strong>${x.senza ? '-' : formatEuroIT(x.manca)}</strong></td><td>${x.senza ? '-' : `<div class="bil-barra" role="img" aria-label="${p}%"><div style="width:${Math.min(100, p)}%;background:var(--ok)"></div></div>${picc(p + '%')}`}</td>${admin ? `<td class="num">${cc[x.cantiere] ? formatEuroIT(cc[x.cantiere]) : '-'}${a ? `<div><span class="badge ${a.col}" style="white-space:normal">${a.testo}</span></div>` : ''}</td>` : ''}<td><div class="acq-az">${x.contratti.map((c, i) => `<button class="btn btn-outline btn-xs" onclick="BilUI.contratto('${c.uid}')">Apri${x.contratti.length > 1 ? ' ' + (i + 1) : ''}</button>`).join('') || `<button class="btn btn-ok btn-xs" data-c="${attr(x.cantiere)}" onclick="BilUI.contratto('', this.dataset.c)">Inserisci</button>`}</div></td></tr>`; }).join('') || '<tr><td colspan="8">Ancora nessun contratto. Premi «Nuovo contratto» per iniziare.</td></tr>'}${righe.length ? `<tr class="acq-tot"><td><strong>Totale</strong></td>${n(som('valore'))}${n(som('sal'))}${n(som('ricevuto'))}${n(som('manca'))}<td></td>${admin ? '<td></td>' : ''}<td></td></tr>` : ''}</tbody></table></div>`;
   }
+  // Il prezzo accettato dalla Direzione si propone già scritto.
+  const daOfferta = c => { const o = OffUI.offerte().find(x => c && x.cantiere === c && x.stato === 'Accettata'); return o ? { valore: o.netto, cliente: o.cliente, descrizione: o.titolo } : {}; };
   function contratto(uid, cantiere) {
-    const c = contratti().find(x => x.uid === uid) || { uid: crypto.randomUUID(), versione: 0, cantiere, data: oggi() }, clienti = [...new Set([...contratti(), ...sal()].map(x => x.cliente).filter(Boolean))].sort();
-    K.modulo({ tipo: 'contratto', x: c, leggi: leggiContratto }, c.versione ? 'Contratto · ' + c.cantiere : 'Nuovo contratto', `<datalist id="cCliL">${clienti.map(x => `<option value="${attr(x)}">`).join('')}</datalist><div class="form-grid">${scelta('cCant', 'Cantiere *', [['', 'Scegli...'], ...new Set([c.cantiere, ...(DB_DATA.cantieri || [])].filter(Boolean))], c.cantiere)}${campo('cCli', 'Cliente', c.cliente, 'list="cCliL"')}${campo('cVal', 'Valore senza IVA € *', nIn(c.valore), 'inputmode="decimal"')}${campo('cData', 'Data del contratto', c.data, 'type="date"')}${campo('cDesc', 'Descrizione', c.descrizione, 'placeholder="Es. Impianto idrico, variante 1"', 'span-2')}</div><div class="acq-ddt">Se arriva una variante o un lavoro in più, aggiungi un altro contratto per lo stesso cantiere: i valori si sommano.</div>${campo('cNote', 'Note', c.note)}`,
+    const c = contratti().find(x => x.uid === uid) || { uid: crypto.randomUUID(), versione: 0, cantiere, data: oggi(), ...daOfferta(cantiere) }, clienti = [...new Set([...contratti(), ...sal()].map(x => x.cliente).filter(Boolean))].sort();
+    K.modulo({ tipo: 'contratto', x: c, leggi: leggiContratto }, c.versione ? 'Contratto · ' + c.cantiere : 'Nuovo contratto', `<datalist id="cCliL">${clienti.map(x => `<option value="${attr(x)}">`).join('')}</datalist><div class="form-grid">${scelta('cCant', 'Cantiere *', [['', 'Scegli...'], ...new Set([c.cantiere, ...(DB_DATA.cantieri || [])].filter(Boolean))], c.cantiere)}${campo('cCli', 'Cliente', c.cliente, 'list="cCliL"')}${campo('cVal', 'Valore senza IVA € *', nIn(c.valore), 'inputmode="decimal"')}${campo('cData', 'Data del contratto', c.data, 'type="date"')}${campo('cRit', 'Ritenuta di garanzia %', nIn(c.ritenuta ?? 0), 'inputmode="decimal" placeholder="Es. 5"')}${campo('cFin', 'Lavori finiti il', c.lavori_finiti_il, 'type="date"')}${campo('cDesc', 'Descrizione', c.descrizione, 'placeholder="Es. Impianto idrico, variante 1"', 'span-2')}</div><div class="acq-ddt">Se arriva una variante o un lavoro in più, aggiungi un altro contratto per lo stesso cantiere: i valori si sommano. La ritenuta si propone da sola in ogni SAL e si può chiedere quando scrivi la data di fine lavori.</div>${campo('cNote', 'Note', c.note)}`,
       c.versione && !c._attesa ? `<button type="button" class="btn btn-outline" onclick="BilUI.eliminaContratto('${c.uid}')">Elimina</button>` : '');
   }
-  const soloContratto = c => Object.fromEntries(['uid', 'versione', 'cantiere', 'cliente', 'descrizione', 'valore', 'data', 'note'].map(k => [k, c[k] ?? '']));
+  const soloContratto = c => Object.fromEntries(['uid', 'versione', 'cantiere', 'cliente', 'descrizione', 'valore', 'data', 'ritenuta', 'lavori_finiti_il', 'note'].map(k => [k, c[k] ?? '']));
   function leggiContratto(M) {
-    const v = id => $(id).value.trim(), d = { uid: M.x.uid, versione: M.x.versione, cantiere: v('cCant'), cliente: v('cCli'), descrizione: v('cDesc'), valore: Acq.num(v('cVal')), data: v('cData'), note: v('cNote') };
-    if (!d.cantiere) { errore('Scegli il cantiere.'); return null; } if (!(d.valore > 0)) { errore('Scrivi il valore del contratto.'); return null; }
+    const v = id => $(id).value.trim(), d = { uid: M.x.uid, versione: M.x.versione, cantiere: v('cCant'), cliente: v('cCli'), descrizione: v('cDesc'), valore: Acq.num(v('cVal')), data: v('cData'), ritenuta: Acq.num(v('cRit')) ?? 0, lavori_finiti_il: v('cFin'), note: v('cNote') };
+    if (!d.cantiere) { errore('Scegli il cantiere.'); return null; } if (!(d.valore > 0)) { errore('Scrivi il valore del contratto.'); return null; } if (!(d.ritenuta >= 0 && d.ritenuta < 100)) { errore('Ritenuta non valida.'); return null; }
     return d;
   }
-  function elenco(ss, g) {
-    const F = [['aperti', 'Aperti', s => Bil.stato(s, g) !== 'Incassato'], ...(puoSal() ? [['attesa', 'Da approvare', s => s.stato !== 'Approvato']] : []), ['fatturare', 'Da fatturare', s => Bil.stato(s, g) === 'Da fatturare'], ['scaduti', 'Scaduti', s => Bil.stato(s, g) === 'Scaduto'], ['incassati', 'Incassati', s => Bil.stato(s, g) === 'Incassato'], ['tutti', 'Tutti', () => true]];
-    $('salTasti').innerHTML = (puoSal() ? '<button class="btn btn-primary" onclick="BilUI.modifica()">+ Nuovo SAL</button>' : '') + F.map(([k, et, f]) => `<button class="btn btn-xs ${k === filtro ? 'btn-dark' : 'btn-outline'}" onclick="BilUI.filtro('${k}')">${et} (${ss.filter(f).length})</button>`).join('');
-    $('salLista').innerHTML = `<div class="card table-wrap"><table><thead><tr><th>Mese del lavoro</th><th>Cantiere</th><th class="num">SAL</th><th class="num">Incassato</th><th class="num">Da incassare</th><th>Scadenza</th><th>Stato</th><th></th></tr></thead><tbody>${ss.filter(F.find(x => x[0] === filtro)[2]).map(s => { const c = Bil.conti(s), si = s.stato === 'Approvato'; return `<tr><td style="white-space:nowrap">${nomeMese(s.mese)}</td><td><strong>${attr(s.cantiere)}</strong>${K.segno(s)}${picc([attr(s.cliente || ''), s.numero ? 'SAL n. ' + attr(s.numero) : '', s.fattura_numero ? 'Fatt. ' + attr(s.fattura_numero) : ''].filter(Boolean).join(' · '))}</td><td class="num"><strong>${formatEuroIT(s.importo)}</strong></td><td class="num">${c.incassato ? formatEuroIT(c.incassato) : '-'}</td><td class="num"><strong>${si ? formatEuroIT(c.daIncassare) : '-'}</strong>${si && c.trattenuta ? picc('+ ' + formatEuroIT(c.trattenuta) + ' ritenuta') : ''}</td><td>${formatDateIT(s.scadenza)}</td><td>${bdg(Bil.stato(s, g))}</td><td><div class="acq-az">${!si ? `<button class="btn btn-ok btn-xs" onclick="BilUI.approva('${s.uid}')">Approva</button>` : `<button class="btn btn-ok btn-xs" onclick="BilUI.incasso('${s.uid}')">Fattura e incassi</button>`}${puoSal() ? `<button class="btn btn-outline btn-xs" onclick="BilUI.modifica('${s.uid}')">Modifica</button>` : ''}</div></td></tr>`; }).join('') || '<tr><td colspan="8">Nessun SAL in questo elenco.</td></tr>'}</tbody></table></div>`;
-  }
-  const trova = uid => sal().find(s => s.uid === uid), CAMPI = ['uid', 'versione', 'cantiere', 'cliente', 'numero', 'mese', 'importo', 'iva', 'ritenuta', 'stato', 'approvato_il', 'note'];
-  function modifica(uid, base) {
-    const s = trova(uid) || { uid: crypto.randomUUID(), versione: 0, mese: Acq.piuGiorni(oggi().slice(0, 8) + '01', -1).slice(0, 7), iva: 0, ritenuta: 0, stato: 'Da approvare', ...base }, tutti = sal(), lista = k => [...new Set(tutti.map(x => x[k]).filter(Boolean))].sort();
-    K.modulo({ tipo: 'sal', x: s, leggi: leggiSal }, s.versione ? 'SAL · ' + s.cantiere : 'Nuovo SAL', `<datalist id="bCliL">${lista('cliente').map(x => `<option value="${attr(x)}">`).join('')}</datalist><div class="form-grid">${scelta('bCant', 'Cantiere *', [['', 'Scegli...'], ...new Set([s.cantiere, ...(DB_DATA.cantieri || [])].filter(Boolean))], s.cantiere)}${campo('bCli', 'Cliente', s.cliente, 'list="bCliL" placeholder="Chi paga"')}${campo('bNum', 'Numero del SAL', s.numero, 'placeholder="Es. 3"')}
-      ${campo('bMese', 'Mese del lavoro *', s.mese, 'type="month"')}${campo('bImp', 'Importo del SAL € *', nIn(s.importo), 'inputmode="decimal"')}${campo('bRit', 'Ritenuta di garanzia %', nIn(s.ritenuta), 'inputmode="decimal"')}${scelta('bSt', 'Stato', ['Da approvare', 'Approvato'], s.stato)}${campo('bAppr', 'Approvato il', s.approvato_il, 'type="date"')}</div><div class="acq-ddt">Scrivi l'importo senza IVA: l'IVA la versa direttamente il cliente. L'Amministrazione vede il SAL solo dopo l'approvazione. La ritenuta di garanzia è la parte che il cliente trattiene fino alla fine dei lavori: se non c'è, lascia 0.</div>${campo('bNote', 'Note', s.note)}`,
-      s.versione && !s._attesa && !(s.incassi || []).length ? `<button type="button" class="btn btn-outline" onclick="BilUI.elimina('${s.uid}')">Elimina</button>` : '');
-  }
-  function leggiSal(M) {
-    const v = id => $(id).value.trim(), no = t => { errore(t); return null; }, d = { uid: M.x.uid, versione: M.x.versione, cantiere: v('bCant'), cliente: v('bCli'), numero: v('bNum'), mese: v('bMese'), importo: Acq.num(v('bImp')), iva: 0, ritenuta: Acq.num(v('bRit')) ?? 0, stato: v('bSt'), approvato_il: v('bSt') === 'Approvato' ? v('bAppr') || oggi() : '', note: v('bNote') };
-    if (!d.cantiere) return no('Scegli il cantiere.'); if (!d.mese) return no('Scegli il mese del lavoro.'); if (!(d.importo > 0)) return no('Scrivi l\'importo del SAL.');
-    if (!(d.ritenuta >= 0 && d.ritenuta < 100)) return no('Ritenuta non valida.'); if (d.stato !== 'Approvato' && (M.x.incassi || []).length) return no('Ci sono già degli incassi: il SAL resta approvato.');
-    if (d.numero && sal().some(s => s.uid !== d.uid && s.cantiere === d.cantiere && Acq.chiave(s.numero) === Acq.chiave(d.numero))) return no('Questo numero di SAL esiste già per il cantiere.');
-    filtro = d.stato === 'Approvato' ? 'aperti' : filtro === 'attesa' ? 'attesa' : 'aperti'; return d;
-  }
-  function approva(uid) {
-    const s = trova(uid); if (!confirm(`Approvare il SAL?\n${s.cantiere} · ${nomeMese(s.mese)} · ${formatEuroIT(s.importo)}\n\nDopo l'approvazione lo vede anche l'Amministrazione.`)) return;
-    K.accoda('sal', { ...Object.fromEntries(CAMPI.map(k => [k, s[k] ?? ''])), stato: 'Approvato', approvato_il: oggi() });
-  }
-  let I = null;
-  function incasso(uid) {
-    const s = trova(uid), c = Bil.conti(s); I = { tipo: 'sal_incasso', x: s, leggi: leggiIncasso, righe: (s.incassi || []).map(r => ({ data: r.data, importo: nIn(r.importo) })) };
-    K.modulo(I, 'Fattura e incassi · ' + s.cantiere, `<div class="acq-info"><div><span>Mese del lavoro</span>${nomeMese(s.mese)}</div><div><span>Cliente</span>${attr(s.cliente || '-')}</div><div><span>SAL da ricevere</span><strong>${formatEuroIT(c.totale)}</strong></div>${c.ritenuta ? `<div><span>Ritenuta di garanzia</span>${formatEuroIT(c.ritenuta)}</div>` : ''}</div>
-      <div class="form-grid">${campo('iFat', 'Numero della fattura', s.fattura_numero)}${campo('iFatD', 'Data della fattura', s.fattura_data, 'type="date"')}${campo('iScad', 'Il cliente deve pagare entro', s.scadenza, 'type="date"')}</div><div class="acq-ddt"><strong>Soldi ricevuti</strong><div id="iRighe" style="margin-top:10px"></div><button type="button" class="btn btn-outline btn-xs" onclick="BilUI.piu()">+ Aggiungi incasso</button><div id="iTot" style="margin-top:12px"></div></div>`);
-    disegna();
-  }
-  function disegna() { $('iRighe').innerHTML = I.righe.map((r, i) => `<div style="display:flex;gap:10px;margin-bottom:8px"><input type="date" aria-label="Data dell'incasso" value="${attr(r.data)}" onchange="BilUI.riga(${i},'data',this.value)"><input inputmode="decimal" aria-label="Importo ricevuto" placeholder="Importo ricevuto €" value="${attr(r.importo)}" oninput="BilUI.riga(${i},'importo',this.value)"><button type="button" class="btn btn-outline btn-xs" onclick="BilUI.meno(${i})">Togli</button></div>`).join('') || '<div class="acq-aiuto" style="margin-bottom:8px">Ancora niente.</div>'; totale(); }
-  function totale() { const c = Bil.conti({ ...I.x, incassi: I.righe.map(r => ({ importo: Acq.num(r.importo) || 0 })) }); $('iTot').innerHTML = `Ricevuto <strong>${formatEuroIT(c.incassato)}</strong> · Da incassare <strong>${formatEuroIT(c.daIncassare)}</strong>${c.trattenuta ? ` · Ritenuta <strong>${formatEuroIT(c.trattenuta)}</strong>` : ''}`; }
-  function leggiIncasso() {
-    const v = id => $(id).value.trim(), no = t => { errore(t); return null; }, incassi = [];
-    for (const r of I.righe) { const n = Acq.num(r.importo); if (!r.data || !(n > 0)) return no('Per ogni incasso scrivi la data e l\'importo.'); if (r.data > oggi()) return no('La data dell\'incasso è nel futuro.'); incassi.push({ data: r.data, importo: n }); }
-    if (incassi.reduce((t, x) => t + x.importo, 0) > Bil.conti(I.x).totale + 0.01) return no('Il ricevuto supera l\'importo del SAL: controlla gli importi.');
-    return { uid: I.x.uid, versione: I.x.versione, fattura_numero: v('iFat'), fattura_data: v('iFatD'), scadenza: v('iScad'), incassi };
-  }
-  return { render, cantiere, conSpese, altreSpese, settori(c, vai) { cantSett = c; render(); if (vai) $('bilSettori').scrollIntoView({ behavior: 'smooth', block: 'center' }); }, contratto, vista(v) { vista = v; render(); }, eliminaContratto(uid) { if (!confirm('Eliminare questo contratto?')) return; const c = contratti().find(x => x.uid === uid); K.chiudi(); K.accoda('contratto', { ...soloContratto(c), annullata: true }); }, modifica, approva, incasso, filtro(f) { filtro = f; render(); }, piu() { const c = Bil.conti({ ...I.x, incassi: I.righe.map(r => ({ importo: Acq.num(r.importo) || 0 })) }); I.righe.push({ data: oggi(), importo: c.daIncassare ? nIn(c.daIncassare) : '' }); I.sporco = true; disegna(); }, meno(i) { I.righe.splice(i, 1); I.sporco = true; disegna(); }, riga(i, k, v) { I.righe[i][k] = v; I.sporco = true; totale(); },
-    elimina(uid) { if (!confirm('Eliminare questo SAL?')) return; const s = trova(uid); K.chiudi(); K.accoda('sal', { ...Object.fromEntries(CAMPI.map(k => [k, s[k] ?? ''])), annullata: true }); } };
+  return { render, cantiere, conSpese, altreSpese, altreSpeseVoci, elencoContratti, settori(c, vai) { cantSett = c; render(); if (vai) $('bilSettori').scrollIntoView({ behavior: 'smooth', block: 'center' }); }, contratto, eliminaContratto(uid) { if (!confirm('Eliminare questo contratto?')) return; const c = contratti().find(x => x.uid === uid); K.chiudi(); K.accoda('contratto', { ...soloContratto(c), annullata: true }); } };
 })();

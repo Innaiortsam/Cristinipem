@@ -111,7 +111,7 @@ const Acq = {
 };
 if (typeof module !== 'undefined') module.exports = Acq;
 else (() => {
-  const VUOTO = { fornitori: [], prodotti: [], prezzi: [], preventivi: [], ordini: [], spese: [], squadre: [], carte: [], strutture: [], soggiorni: [], sal: [], contratti: [], piani: [], noleggi: [], computi: [] };
+  const VUOTO = { fornitori: [], prodotti: [], prezzi: [], preventivi: [], ordini: [], spese: [], squadre: [], carte: [], strutture: [], soggiorni: [], sal: [], contratti: [], piani: [], noleggi: [], computi: [], offerte: [], impostazioni: {} };
   let D = { ...VUOTO }, F = null, invio = null;
   const $ = id => document.getElementById(id), CODA = 'cristiniAcquistiOutbox';
   const io = () => JSON.parse(localStorage.getItem('cristiniUfficioAuth') || 'null');
@@ -159,11 +159,11 @@ else (() => {
     if (i < 0) c.push(op);
     else {
       c[i] = op;
-      let v = (tipo === 'fornitore' ? D.fornitori : tipo === 'preventivo' ? D.preventivi : tipo === 'spesa' ? D.spese : /^(squadra|visita)$/.test(tipo) ? D.squadre : tipo === 'carta' ? D.carte : tipo === 'struttura' ? D.strutture : tipo === 'soggiorno' ? D.soggiorni : /^sal/.test(tipo) ? D.sal : tipo === 'contratto' ? D.contratti : tipo === 'piano_ore' ? D.piani : tipo === 'noleggio' ? D.noleggi : tipo === 'computo' ? D.computi : D.ordini).find(x => x.uid === dati.uid)?.versione || 0;
+      let v = (tipo === 'fornitore' ? D.fornitori : tipo === 'preventivo' ? D.preventivi : tipo === 'spesa' ? D.spese : /^(squadra|visita)$/.test(tipo) ? D.squadre : tipo === 'carta' ? D.carte : tipo === 'struttura' ? D.strutture : tipo === 'soggiorno' ? D.soggiorni : /^sal/.test(tipo) ? D.sal : tipo === 'contratto' ? D.contratti : tipo === 'piano_ore' ? D.piani : tipo === 'noleggio' ? D.noleggi : tipo === 'computo' ? D.computi : /^offerta/.test(tipo) ? D.offerte : D.ordini).find(x => x.uid === dati.uid)?.versione || 0;
       c.filter(x => mia(x) && !['arrivo_visto', 'squadra_stampata'].includes(x.tipo)).forEach(x => { x.dati.versione = v++; });
     }
     salva(c); render();
-    const box = { fornitore: 'fornAlert', preventivo: 'prevAlert', spesa: 'speAlert', carta: 'speAlert', squadra: 'sqAlert', visita: CURRENT_TAB === 'ore' ? 'oreAlert' : 'sqAlert', squadra_stampata: 'sqAlert', struttura: 'allAlert', soggiorno: 'allAlert', sal: 'salAlert', sal_incasso: 'salAlert', contratto: 'salAlert', piano_ore: 'oreAlert', noleggio: 'allAlert', computo: CURRENT_TAB === 'relazione' ? 'relAlert' : 'oreAlert' }[tipo] || 'ordAlert';
+    const box = { fornitore: 'fornAlert', preventivo: 'prevAlert', spesa: 'speAlert', carta: 'speAlert', squadra: 'sqAlert', visita: CURRENT_TAB === 'ore' ? 'oreAlert' : 'sqAlert', squadra_stampata: 'sqAlert', struttura: 'allAlert', soggiorno: 'allAlert', sal: 'salAlert', sal_esito: 'salAlert', sal_rinvio: 'salAlert', sal_incasso: 'salAlert', sal_vecchio: 'salAlert', sal_periodi: 'salAlert', offerta: 'offAlert', offerta_decisione: 'offAlert', contratto: 'salAlert', piano_ore: 'oreAlert', noleggio: 'allAlert', computo: CURRENT_TAB === 'relazione' ? 'relAlert' : 'oreAlert' }[tipo] || 'ordAlert';
     if (invio) await invio;
     await sync();
     const resta = coda().find(x => x.dati.uid === dati.uid);
@@ -178,7 +178,7 @@ else (() => {
   }
 
   /* ---------- elenchi ---------- */
-  function render() { elenchi(); window.SpeUI?.render(); window.SqUI?.render(); window.AllUI?.render(); window.BilUI?.render(); window.OreUI?.render(); window.ExtUI?.render(); }
+  function render() { elenchi(); window.SpeUI?.render(); window.SqUI?.render(); window.AllUI?.render(); window.SalUI?.render(); window.OffUI?.render(); window.BilUI?.render(); window.OreUI?.render(); window.ExtUI?.render(); }
   function elenchi() {
     if (!puo('acquisti')) ['tbFornitori', 'tbPreventivi'].forEach(x => { $(x).innerHTML = ''; });
     if (!puo('prezzi')) { $('azLista').innerHTML = ''; renderOrdini(); return; }
@@ -537,7 +537,7 @@ else (() => {
   $('acqForm').addEventListener('submit', e => { e.preventDefault(); conferma(); });
   const pronto = carica().catch(() => {});
   const carte = () => Acq.unisci(D.carte, coda(), 'carta').sort((a, b) => a.tipo.localeCompare(b.tipo) || a.nome.localeCompare(b.nome)).map(c => ({ ...c, etichetta: c.nome + (c.cifre ? ' · ' + c.cifre : '') }));
-  const kit = { accoda, carte, coda, ordini, nomeForn, segno, campo, scelta, nIn, oggi, io, foto, errore, dati: () => D, modulo(f, titolo, corpo, pie) { F = f; apri(titolo, corpo, f.x, pie); }, sporca() { if (F) F.sporco = true; }, chiudi() { F.sporco = false; $('acqDialog').close(); } };
+  const kit = { accoda, carte, coda, ordini, nomeForn, segno, campo, scelta, nIn, oggi, io, foto, errore, dati: () => D, modulo(f, titolo, corpo, pie, salva) { F = f; apri(titolo, corpo, f.x, pie, salva); }, sporca() { if (F) F.sporco = true; }, chiudi() { F.sporco = false; $('acqDialog').close(); } };
   window.AcqUI = { kit, sync, render, fornitore, preventivo, chiudi, calcola, ordine, daPreventivo, arrivo, pagamento, stampa, dividi, contaRate, cambiaAnt, sceltoDdt, cambiaMotivo, allega,
     soloData() { const d = $('xResto').value, o = F.x; if (!d) return errore('Scrivi la nuova data comunicata dal fornitore.'); F.sporco = false; $('acqDialog').close(); accoda('consegna_data', { uid: o.uid, versione: o.versione, consegna_prevista: d }); },
     vista(v) { vista = v; renderOrdini(); }, filtro(f) { filtro[vista] = f; renderOrdini(); }, passa: uid => cambiaStato(uid, 'passa'), visto(uid) { accoda('arrivo_visto', { uid, arrivi: Acq.nonVisti(cercaOrd(uid)).map(a => a.arrivo_uid) }); },

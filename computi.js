@@ -11,7 +11,7 @@ const Cmp = ((A, B) => ({
   },
   // Ogni pezzo di lavoro: chi, quando, in quale computo e quante ore. «stimato» quando le ore sono divise tra più computi.
   lavoro({ cantiere, computi, rapporti, quote, costi, oggi }) {
-    const cc = computi.filter(c => !c.annullata && c.cantiere === cantiere), l = [];
+    const cc = computi.filter(c => !c.annullata && !c.offerta_uid && c.cantiere === cantiere), l = []; // le voci importate dal cliente non hanno ore
     rapporti.filter(r => r.cantiere === cantiere && r.data <= oggi).forEach(r => {
       const ore = (quote.get(r) || {}).ore || 0, costo = costi?.get(r) || 0; if (!ore) return;
       const aa = Cmp.scelti(cc, r), pesi = aa.every(c => Number(c.ore_previste) > 0) ? aa.map(c => Number(c.ore_previste)) : aa.map(() => 1), tot = pesi.reduce((t, n) => t + n, 0), uno = { r, data: r.data, chi: r.dipendente, settore: r.settore };
@@ -30,7 +30,7 @@ const Cmp = ((A, B) => ({
   // Controllo di fine lavoro: prima la Cristini, poi la commessa.
   vistoria: c => !c.finito_il ? '' : c.vistoria === 'Approvata' ? c.commessa_ok_il ? 'Accettata dalla commessa' : c.commessa_il ? 'Commessa avvisata' : 'Pronta per la commessa' : c.vistoria || 'Da controllare',
   situazione({ cantiere, computi, rapporti, quote, costi, altre = null, oggi }) {
-    const ee = computi.filter(c => !c.annullata && c.cantiere === cantiere && c.extra), cc = computi.filter(c => !c.annullata && c.cantiere === cantiere && !c.extra), per = new Map([...cc, ...ee].map(c => [c.uid, { ore: 0, costo: 0, alGiorno: 0 }])), somma = f => A.cent(cc2.reduce((t, x) => t + (f(x) || 0), 0));
+    const ee = computi.filter(c => !c.annullata && c.cantiere === cantiere && c.extra), cc = computi.filter(c => !c.annullata && c.cantiere === cantiere && !c.extra && !c.offerta_uid), per = new Map([...cc, ...ee].map(c => [c.uid, { ore: 0, costo: 0, alGiorno: 0 }])), somma = f => A.cent(cc2.reduce((t, x) => t + (f(x) || 0), 0));
     let fuori = 0, oreTot = 0, costoTot = 0; const lavoro = Cmp.lavoro({ cantiere, computi, rapporti, quote, costi, oggi });
     lavoro.forEach(l => {
       oreTot += l.ore; costoTot += l.costo; if (!l.uid) { if (A.chiave(l.settore || '') !== 'extra') fuori += l.ore; return; } // le ore EXTRA hanno il loro avviso
@@ -49,7 +49,7 @@ const Cmp = ((A, B) => ({
   },
   // Se nessuno ha scritto le ore del cantiere, valgono quelle dei computi.
   piano(computi) {
-    const cc = computi.filter(c => !c.annullata && !c.extra); if (!cc.length) return null;
+    const cc = computi.filter(c => !c.annullata && !c.extra && !c.offerta_uid); if (!cc.length) return null;
     const ore = cc.reduce((t, c) => t + Number(c.ore_previste), 0), fatto = cc.reduce((t, c) => t + Number(c.ore_previste) * (c.finito_il ? 100 : Number(c.avanzamento || 0)), 0) / ore, date = cc.map(c => c.finito_il || c.avanzamento_il).filter(Boolean).sort();
     return { daComputi: true, ore_previste: A.cent(ore), ore_prima: 0, avanzamento: fatto ? Math.round(fatto * 10) / 10 : null, avanzamento_il: fatto ? date.at(-1) : null };
   },
@@ -60,7 +60,7 @@ else window.CmpUI = (() => {
   const K = AcqUI.kit, $ = id => document.getElementById(id), { campo, scelta, nIn, oggi, errore } = K, h = n => n == null ? '-' : n.toLocaleString('it-IT', { maximumFractionDigits: 1 }) + ' h';
   const COL = { Finito: 'b-ok', 'In corso': 'b-cyan', 'Da iniziare': 'b-gray', 'Non bastano': 'b-err', 'Ore superate': 'b-err' }, VCOL = { 'Da controllare': 'b-warn', 'Da ricontrollare': 'b-warn', 'Da sistemare': 'b-err', 'Pronta per la commessa': 'b-cyan', 'Commessa avvisata': 'b-cyan', 'Accettata dalla commessa': 'b-ok' }, picc = t => t ? `<div style="font-size:11.5px;color:var(--muted)">${t}</div>` : '';
   const segnato = (n, testo) => n == null ? '-' : `<strong style="color:${n < 0 ? 'var(--err)' : n > 0 ? 'var(--ok)' : 'inherit'}">${testo}</strong>`, euro = n => segnato(n, formatEuroIT(n).replace('€ ', n > 0 ? '€ +' : '€ ')), diOre = n => segnato(n, (n > 0 ? '+' : '') + h(n));
-  const computi = () => Acq.unisci(K.dati().computi, K.coda(), 'computo').filter(c => !c.annullata), cantieri = () => [...new Set(computi().map(c => c.cantiere))].sort();
+  const computi = () => OffUI.conNetti(Acq.unisci(K.dati().computi, K.coda(), 'computo').filter(c => !c.annullata)), cantieri = () => [...new Set(computi().map(c => c.cantiere))].sort();
   function tutti(soli) {
     const cc = computi(), nomi = soli || cantieri(); if (!nomi.length) return [];
     const rapporti = DB_DATA.rapporti, quote = Regole.quote(rapporti), costi = Cmp.costiRapporti(Bil.personale(rapporti, getDipendenteRates, DB_DATA.percFestivo ?? 50, '')), altre = puo('pagamenti') ? BilUI.altreSpese() : null;

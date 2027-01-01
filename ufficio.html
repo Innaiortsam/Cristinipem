@@ -250,6 +250,10 @@
     .pia-riga { display: flex; justify-content: space-between; gap: 10px; align-items: flex-start; background: #F0F9FF; border-radius: 8px; padding: 9px 11px; font-size: 13px; } .pia-pez { display: block; width: 100%; text-align: left; border: 0; border-radius: 6px; padding: 7px 9px; margin: 2px 0; font: inherit; font-size: 12px; font-weight: 600; cursor: pointer; background: #DBEAFE; color: #1E3A8A; } .pia-vis { background: #DCFCE7; color: #14532D; } .pia-vuo { background: #FEF3C7; color: #92400E; font-weight: 500; } .pia-cron td { vertical-align: top; min-width: 120px; }
     .ext-conv { background: #ECFDF5; border: 1px solid #A7F3D0; border-radius: 10px; padding: 12px 14px; margin-bottom: 10px; } .ext-conv span, .ext-conv small { display: block; font-size: 12.5px; color: var(--muted); } .ext-conv strong { font-size: 21px; }
     .bil-testa { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; } .bil-testa h3 { margin: 0; } .bil-voce { display: flex; justify-content: space-between; gap: 12px; padding: 7px 0; font-size: 14px; } .bil-barra { height: 12px; background: #E2E8F0; border-radius: 999px; overflow: hidden; margin: 6px 0; } .bil-barra div { height: 100%; } .bil-link { border: 0; background: none; padding: 0; font: inherit; color: var(--cyan); text-decoration: underline; cursor: pointer; text-align: left; }
+    .sal-passi { display: flex; gap: 4px; margin-bottom: 7px; } .sal-passi span { flex: 1; text-align: center; font-size: 10.5px; font-weight: 600; padding: 4px 3px; border-radius: 5px; background: #F1F5F9; color: #94A3B8; white-space: nowrap; } .sal-passi .fatto { background: #DCFCE7; color: #14532D; }
+    #fCosti input, #fCosti select, #iRighe input, #offAv .card-head input, #sRighe table input:not([type=checkbox]), #eCorpo table input { padding: 9px 11px; border: 1px solid var(--border); border-radius: 8px; font: inherit; font-size: 13.5px; }
+    #relStampe label { text-transform: none; font-size: 13px; letter-spacing: 0; color: inherit; font-weight: 500; }
+    .off-allarme { border: 3px solid var(--err); background: #FEF2F2; color: #7F1D1D; border-radius: 12px; padding: 16px 20px; margin-bottom: 18px; } .off-allarme strong { display: block; font-size: 23px; margin-bottom: 5px; } .off-allarme span { display: block; font-size: 14.5px; line-height: 1.55; } .off-allarme.buono { border-color: var(--ok); background: #F0FDF4; color: #14532D; } .off-allarme.neutro { border-color: #CBD5E1; background: #F8FAFC; color: var(--text); }
     #acqStampa { display: none; }
     @media print {
       body.stampa-ordine > *:not(#acqStampa) { display: none !important; }
@@ -396,6 +400,8 @@
           <button class="nav-btn" id="nav-squadre" data-permesso="squadre" onclick="window.SqUI?.filtro('cantieri');switchTab('squadre', 'Squadre e Veicoli', this)">🚐 Squadre e Veicoli <span id="sqBadge" class="pill-cnt" style="display:none;">0</span></button>
           <button class="nav-btn" id="nav-ore" data-permesso="ore" onclick="window.OreUI?.apri('');switchTab('ore', 'Ore per Cantiere', this)">⏱️ Ore per Cantiere <span id="oreBadge" class="pill-cnt" style="display:none;">0</span></button>
           <button class="nav-btn" id="nav-relazione" data-permesso="commessa" onclick="switchTab('relazione', 'Relazione per la Commessa', this)">📄 Relazione Commessa</button>
+          <button class="nav-btn" id="nav-offerte" data-permesso="offerte" onclick="switchTab('offerte', 'Computi e Utile', this)">📐 Computi e Utile <span id="offBadge" class="pill-cnt" style="display:none;">0</span></button>
+          <button class="nav-btn" id="nav-sal" data-permesso="vedeSal" onclick="switchTab('sal', 'Controllo SAL', this)">💶 Controllo SAL <span id="salBadge" class="pill-cnt" style="display:none;">0</span></button>
           <button class="nav-btn" id="nav-alloggi" data-permesso="alloggi" onclick="switchTab('alloggi', 'Alloggi, Cene e Noleggi', this)">🏨 Alloggi, Cene e Noleggi <span id="allBadge" class="pill-cnt" style="display:none;">0</span></button>
 
           <div class="nav-group">Consultazione &amp; Report</div>
@@ -414,7 +420,6 @@
 
           <div class="nav-group" data-permesso="pagamenti">Amministrazione</div>
           <button class="nav-btn" id="nav-spese" data-permesso="pagamenti" onclick="switchTab('spese', 'Spese e Scadenze', this)">💳 Spese e Scadenze <span id="speBadge" class="pill-cnt" style="display:none;">0</span></button>
-          <button class="nav-btn" id="nav-sal" data-permesso="pagamenti" onclick="switchTab('sal', 'Contratti e Incassi', this)">💶 Contratti e Incassi <span id="salBadge" class="pill-cnt" style="display:none;">0</span></button>
 
           <div class="nav-group">HR &amp; Documenti</div>
           <button class="nav-btn" id="nav-dipendenti" data-permesso="dipendenti" onclick="switchTab('dipendenti', 'Anagrafica & Gestione Dipendenti', this)">👥 Dipendenti</button>
@@ -1040,9 +1045,15 @@
               <div class="f" style="max-width:340px"><label for="relCant">Cantiere</label><select id="relCant" onchange="ExtUI.scegli()"></select></div>
               <div class="f" style="max-width:190px"><label for="relMese">Mese</label><input type="month" id="relMese" onchange="ExtUI.scegli()"></div>
               <button class="btn btn-outline" onclick="ExtUI.tutto()">Da inizio lavori</button>
-              <div id="relTasti" style="gap:8px;flex-wrap:wrap;margin-left:auto"><button class="btn btn-primary" onclick="ExtUI.scarica('xpwe')">⬇️ File per PriMus</button><button class="btn btn-outline" onclick="ExtUI.scarica('csv')">⬇️ Excel</button><button class="btn btn-outline" onclick="window.print()">🖨️ Stampa</button><button class="btn btn-ok" id="relSal" onclick="ExtUI.sal()">Crea il SAL</button></div>
+              <div id="relTasti" style="gap:8px;flex-wrap:wrap;margin-left:auto"><button class="btn btn-primary" onclick="ExtUI.scarica('xpwe')">⬇️ File per PriMus</button><button class="btn btn-outline" onclick="ExtUI.scarica('csv')">⬇️ Excel</button><button class="btn btn-outline" onclick="window.print()">🖨️ Stampa</button><button class="btn btn-ok" id="relSal" onclick="ExtUI.sal()">Prepara il SAL</button></div>
+              <div id="relStampe" style="flex-basis:100%;display:flex;gap:10px 16px;flex-wrap:wrap;align-items:center;font-size:13px"><strong>Relazione di cantiere:</strong><button class="btn btn-dark btn-xs" id="relInt" onclick="RelUI.apri(true)">🔒 Copia interna</button><button class="btn btn-outline btn-xs" onclick="RelUI.apri(false)">📄 Copia per il cliente</button><label style="display:flex;gap:6px;align-items:center"><input type="checkbox" id="relRib"> al cliente mostra prezzo originale e ribasso</label><label style="display:flex;gap:6px;align-items:center"><input type="checkbox" id="relAtt" checked> mostra gli extra da confermare</label></div>
             </div>
             <div id="relLista"></div>
+          </section>
+          <section id="tab-offerte" style="display:none;">
+            <div id="offAlert" class="alert-box"></div>
+            <div id="offTasti" class="no-print" style="display:flex;gap:12px;flex-wrap:wrap;align-items:center;margin-bottom:14px"><label class="btn btn-primary" style="cursor:pointer">📂 Importa un computo da Excel<input type="file" multiple accept=".xlsx,.xlsm,.xls" style="display:none" onchange="OffUI.importa(this)"></label><span style="font-size:12.5px;color:var(--muted)">Il file esportato da PriMus. Se hai anche un foglio con le fasi, sceglili insieme.</span></div>
+            <div id="offLista"></div>
           </section>
           <section id="tab-sal" style="display:none;">
             <div id="salAlert" class="alert-box"></div>
@@ -2637,7 +2648,7 @@
   function switchTab(name, title, btn) {
     CURRENT_TAB = name;
     document.getElementById('topTitle').textContent = title;
-    ['dashboard','mio','rapporti','cantiere','dipendente','presenze','correzioni','dipendenti','assenze','materiali','ddt','preventivi','ordini','fornitori','prezzi','spese','squadre','alloggi','sal','ore','relazione'].forEach(t => {
+    ['dashboard','mio','rapporti','cantiere','dipendente','presenze','correzioni','dipendenti','assenze','materiali','ddt','preventivi','ordini','fornitori','prezzi','spese','squadre','alloggi','sal','ore','relazione','offerte'].forEach(t => {
       document.getElementById('tab-' + t).style.display = (t === name) ? 'block' : 'none';
     });
     document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
@@ -2677,10 +2688,14 @@
 <script src="alloggi.js"></script>
 <script src="noleggi.js"></script>
 <script src="spese.js"></script>
+<script src="foglio.js"></script>
 <script src="bilancio.js"></script>
+<script src="sal.js"></script>
+<script src="offerta.js"></script>
 <script src="computi.js"></script>
 <script src="ore.js"></script>
 <script src="piano.js"></script>
 <script src="extra.js"></script>
+<script src="relazione.js"></script>
 </body>
 </html>

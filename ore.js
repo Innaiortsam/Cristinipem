@@ -55,14 +55,14 @@ else window.OreUI = (() => {
     if (CURRENT_TAB === 'dashboard') $('dashOre').innerHTML = CmpUI.daControllare() + $('dashOre').innerHTML + CmpUI.riassunto(CmpUI.tutti());
     if (CURRENT_TAB !== 'ore') return;
     const x = tt.find(y => y.cantiere === aperto); if (x) return dettaglio(x); aperto = '';
-    $('oreLista').innerHTML = PiaUI.visite(SqUI.tutte()) + CmpUI.daControllare() + `<div class="sq-griglia">${tt.map(y => scheda(y)).join('') || '<div class="card" style="padding:22px;color:var(--muted)">Nessun cantiere con ore o squadre.</div>'}</div>`;
+    $('oreLista').innerHTML = SalUI.promemoria() + PiaUI.visite(SqUI.tutte()) + CmpUI.daControllare() + `<div class="sq-griglia">${tt.map(y => scheda(y)).join('') || '<div class="card" style="padding:22px;color:var(--muted)">Nessun cantiere con ore o squadre.</div>'}</div>`;
     $('cmpLista').innerHTML = '<div style="height:16px"></div>' + CmpUI.riassunto(CmpUI.tutti());
   }
   // Dentro un cantiere: il quadro, i computi con chi ci ha lavorato e le settimane.
   function dettaglio(x) {
     const s = CmpUI.tutti([x.cantiere])[0], c = attr(x.cantiere);
     $('oreLista').innerHTML = `<div class="bil-testa"><button class="btn btn-outline no-print" onclick="OreUI.apri('')">← Tutti i cantieri</button><h3>🏗️ ${c}</h3></div><div class="ore-det">${scheda(x, true)}<div>${settimane(x, s)}</div></div>`;
-    $('cmpLista').innerHTML = s.righe.length ? CmpUI.scheda(s) + ExtUI.scheda(x.cantiere) : ExtUI.scheda(x.cantiere) + `<div class="card" style="padding:22px;color:var(--muted)">Ancora nessun computo in questo cantiere. Aggiungi le lavorazioni con le ore previste. <button class="btn btn-primary btn-xs no-print" data-c="${c}" onclick="CmpUI.apri('', this.dataset.c)">+ Nuovo computo</button></div>`;
+    $('cmpLista').innerHTML = OffUI.avanzamento(x.cantiere) + (s.righe.length ? CmpUI.scheda(s) + ExtUI.scheda(x.cantiere) : ExtUI.scheda(x.cantiere) + (OffUI.avanzamento(x.cantiere) ? '' : `<div class="card" style="padding:22px;color:var(--muted)">Ancora nessun computo in questo cantiere. Aggiungi le lavorazioni con le ore previste. <button class="btn btn-primary btn-xs no-print" data-c="${c}" onclick="CmpUI.apri('', this.dataset.c)">+ Nuovo computo</button></div>`));
   }
   function settimane(x, s) {
     const lun = lunedi(), ss = Cmp.settimane(s.lavoro), vedi = tutte ? ss : ss.slice(0, 8), nomi = new Map(s.righe.map(r => [r.c.uid, [r.c.codice, r.c.descrizione].filter(Boolean).join(' · ')])), nome = u => nomi.get(u) || 'Fuori dai computi', o1 = n => n.toLocaleString('it-IT', { maximumFractionDigits: 1 }) + ' h';
