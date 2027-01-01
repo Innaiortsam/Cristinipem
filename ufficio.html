@@ -128,6 +128,7 @@
     .page-title span { font-size: 12px; color: var(--muted); }
     .top-actions { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
 
+    .vista { display: flex; align-items: center; gap: 8px; font-size: 12.5px; font-weight: 600; color: var(--muted); white-space: nowrap; } .vista select { width: auto; max-width: 230px; padding: 7px 10px; } .vista.attiva { background: #FEF3C7; color: #92400E; border-radius: 10px; padding: 4px 4px 4px 12px; }
     .status-pill {
       display: inline-flex; align-items: center; gap: 6px; padding: 5px 11px;
       border-radius: 999px; font-size: 12px; font-weight: 600;
@@ -246,6 +247,8 @@
     .all-voce { display: flex; gap: 9px; font-size: 13.5px; } .all-tot { display: flex; gap: 10px; } .all-tot > div { flex: 1; background: #F0F9FF; border-radius: 8px; padding: 9px 12px; } .all-tot span { display: block; font-size: 11px; font-weight: 700; color: var(--muted); text-transform: uppercase; } .all-tot strong { font-size: 17px; } #gConto { margin-bottom: 14px; } .all-doppio { display: contents; } .sq-scelta .all-squadra { background: #ECFDF5; border-color: #6EE7B7; } #gGente { max-height: 150px; overflow: auto; }
     .ore-det { display: grid; grid-template-columns: minmax(280px, 340px) minmax(0, 1fr); gap: 16px; align-items: start; } @media (max-width: 1000px) { .ore-det { grid-template-columns: minmax(0, 1fr); } }
     .cmp-tot { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 12px; } .cmp-tot > div { background: #F0F9FF; border-radius: 10px; padding: 12px 14px; } .cmp-tot span { font-size: 12.5px; } .cmp-tot > div > span { display: block; color: var(--muted); font-weight: 600; margin-bottom: 3px; } .cmp-tot > div > strong { font-size: 18px; } .kpi.spento { opacity: .55; }
+    .pia-riga { display: flex; justify-content: space-between; gap: 10px; align-items: flex-start; background: #F0F9FF; border-radius: 8px; padding: 9px 11px; font-size: 13px; } .pia-pez { display: block; width: 100%; text-align: left; border: 0; border-radius: 6px; padding: 7px 9px; margin: 2px 0; font: inherit; font-size: 12px; font-weight: 600; cursor: pointer; background: #DBEAFE; color: #1E3A8A; } .pia-vis { background: #DCFCE7; color: #14532D; } .pia-vuo { background: #FEF3C7; color: #92400E; font-weight: 500; } .pia-cron td { vertical-align: top; min-width: 120px; }
+    .ext-conv { background: #ECFDF5; border: 1px solid #A7F3D0; border-radius: 10px; padding: 12px 14px; margin-bottom: 10px; } .ext-conv span, .ext-conv small { display: block; font-size: 12.5px; color: var(--muted); } .ext-conv strong { font-size: 21px; }
     .bil-testa { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; } .bil-testa h3 { margin: 0; } .bil-voce { display: flex; justify-content: space-between; gap: 12px; padding: 7px 0; font-size: 14px; } .bil-barra { height: 12px; background: #E2E8F0; border-radius: 999px; overflow: hidden; margin: 6px 0; } .bil-barra div { height: 100%; } .bil-link { border: 0; background: none; padding: 0; font: inherit; color: var(--cyan); text-decoration: underline; cursor: pointer; text-align: left; }
     #acqStampa { display: none; }
     @media print {
@@ -390,8 +393,9 @@
           <div class="nav-group">Direzione &amp; Operativo</div>
           <button class="nav-btn active" id="nav-dashboard" onclick="switchTab('dashboard', 'Dashboard Direzionale', this)">📊 Dashboard</button>
           <button class="nav-btn ufficio-only" id="nav-mio" onclick="switchTab('mio', 'Il Rapporto', this)">✍️ Il Rapporto <span id="outboxBadge" class="pill-cnt" style="display:none; background:#D97706;">0</span></button>
-          <button class="nav-btn" id="nav-squadre" data-permesso="squadre" onclick="switchTab('squadre', 'Squadre e Veicoli', this)">🚐 Squadre e Veicoli <span id="sqBadge" class="pill-cnt" style="display:none;">0</span></button>
+          <button class="nav-btn" id="nav-squadre" data-permesso="squadre" onclick="window.SqUI?.filtro('cantieri');switchTab('squadre', 'Squadre e Veicoli', this)">🚐 Squadre e Veicoli <span id="sqBadge" class="pill-cnt" style="display:none;">0</span></button>
           <button class="nav-btn" id="nav-ore" data-permesso="ore" onclick="window.OreUI?.apri('');switchTab('ore', 'Ore per Cantiere', this)">⏱️ Ore per Cantiere <span id="oreBadge" class="pill-cnt" style="display:none;">0</span></button>
+          <button class="nav-btn" id="nav-relazione" data-permesso="commessa" onclick="switchTab('relazione', 'Relazione per la Commessa', this)">📄 Relazione Commessa</button>
           <button class="nav-btn" id="nav-alloggi" data-permesso="alloggi" onclick="switchTab('alloggi', 'Alloggi, Cene e Noleggi', this)">🏨 Alloggi, Cene e Noleggi <span id="allBadge" class="pill-cnt" style="display:none;">0</span></button>
 
           <div class="nav-group">Consultazione &amp; Report</div>
@@ -435,6 +439,7 @@
             <span id="syncInfo" class="sync-time">Caricamento database locale...</span>
           </div>
           <div class="top-actions">
+            <label id="vistaBox" class="vista" style="display:none;">👁 Vedi come <select id="vistaSel" onchange="cambiaVista(this.value)"></select></label>
             <span id="netBadge" class="status-pill st-online">● Online</span>
             <button class="btn btn-primary" onclick="syncData()">🔄 Sincronizza</button>
             <button class="btn btn-dark" onclick="window.print()">🖨️ Stampa / PDF</button>
@@ -1029,6 +1034,16 @@
             <div id="oreAlert" class="alert-box"></div>
             <div id="oreLista"></div><div id="cmpLista"></div>
           </section>
+          <section id="tab-relazione" style="display:none;">
+            <div id="relAlert" class="alert-box"></div>
+            <div class="toolbar no-print">
+              <div class="f" style="max-width:340px"><label for="relCant">Cantiere</label><select id="relCant" onchange="ExtUI.scegli()"></select></div>
+              <div class="f" style="max-width:190px"><label for="relMese">Mese</label><input type="month" id="relMese" onchange="ExtUI.scegli()"></div>
+              <button class="btn btn-outline" onclick="ExtUI.tutto()">Da inizio lavori</button>
+              <div id="relTasti" style="gap:8px;flex-wrap:wrap;margin-left:auto"><button class="btn btn-primary" onclick="ExtUI.scarica('xpwe')">⬇️ File per PriMus</button><button class="btn btn-outline" onclick="ExtUI.scarica('csv')">⬇️ Excel</button><button class="btn btn-outline" onclick="window.print()">🖨️ Stampa</button><button class="btn btn-ok" id="relSal" onclick="ExtUI.sal()">Crea il SAL</button></div>
+            </div>
+            <div id="relLista"></div>
+          </section>
           <section id="tab-sal" style="display:none;">
             <div id="salAlert" class="alert-box"></div>
             <div id="salViste" class="no-print" style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px"></div>
@@ -1243,8 +1258,25 @@
     });
   }
 
+  // Login maestro: la vista scelta viaggia con ogni richiesta e i permessi li decide il server.
+  const vistaSettore = () => localStorage.getItem('cristiniVista') || '';
+  async function cambiaVista(v) {
+    if (v === vistaSettore()) return;
+    if (!navigator.onLine) { alert('Per cambiare vista serve la connessione.'); mostraVista(); return; }
+    document.getElementById('vistaSel').disabled = true;
+    localStorage.setItem('cristiniVista', v);
+    try { await clearLocalDB(); } catch (e) {}
+    location.reload(); // si riparte puliti: nessun dato della vista di prima
+  }
+  function mostraVista() {
+    const p = DB_DATA.permessi || {}, box = document.getElementById('vistaBox'), sel = document.getElementById('vistaSel');
+    box.style.display = p.maestro ? '' : 'none'; box.classList.toggle('attiva', Boolean(p.vista));
+    sel.innerHTML = ['', ...(p.viste || [])].map(v => `<option value="${attr(v)}">${v ? attr(v) : 'Accesso completo'}</option>`).join('');
+    sel.value = p.vista || '';
+  }
+
   async function postApi(payload) {
-    const res = await fetch(API_URL, { method: 'POST', body: JSON.stringify(payload) });
+    const res = await fetch(API_URL, { method: 'POST', body: JSON.stringify('vista' in payload ? payload : { ...payload, vista: vistaSettore() }) });
     return res.json();
   }
 
@@ -1258,6 +1290,7 @@
     msg.textContent = 'Connessione al database Cristini P&M...';
     const nega = testo => { msg.style.color = '#DC2626'; msg.textContent = testo; };
     let j;
+    localStorage.removeItem('cristiniVista');
     try { j = await postApi({ type: 'login', operaio: nome, pin }); }
     catch (e) { nega('Server non raggiungibile: controlla la connessione e riprova.'); return; }
     if (j.status === 'locked') { nega('Troppi tentativi: riprova tra 15 minuti.'); return; }
@@ -1272,22 +1305,24 @@
 
   // Cancella anche i dati dei dipendenti salvati su questo PC. La coda offline resta.
   async function logout() {
+    localStorage.removeItem('cristiniVista');
     localStorage.removeItem('cristiniUfficioAuth');
     try { await clearLocalDB(); } catch (e) {}
     location.reload();
   }
 
   function applyRolePermissions(ruolo) {
-    const isAdmin = (ruolo === 'Admin'), p = DB_DATA.permessi || {};
+    const p = DB_DATA.permessi || {}, isAdmin = ruolo === 'Admin' || p.vista === 'Direzione';
+    mostraVista();
     document.querySelectorAll('.ufficio-only').forEach(el => { el.style.display = isAdmin ? 'none' : 'flex'; });
     // Il server non invia comunque i dati riservati: qui si nascondono solo i menu.
     document.querySelectorAll('[data-permesso]').forEach(el => {
       el.style.display = p[el.dataset.permesso] ? '' : 'none';
     });
     document.querySelectorAll('[id^="dEuro"], [id^="rcEuro"]').forEach(el => { el.closest('.kpi').style.display = p.valori ? '' : 'none'; });
-    document.getElementById('sideRole').textContent = isAdmin ? 'Direzione · Admin' : 'Ufficio · ' + (p.sottoSettore || 'sotto-settore da assegnare');
+    document.getElementById('sideRole').textContent = (p.vista ? '👁 Vista: ' : '') + (isAdmin ? 'Direzione · Admin' : 'Ufficio · ' + (p.sottoSettore || 'sotto-settore da assegnare'));
     const op = document.querySelector('#dipRuolo option[value="Admin"]');
-    if (op) op.hidden = op.disabled = !isAdmin;
+    if (op) op.hidden = op.disabled = ruolo !== 'Admin';
     const ot = document.querySelector('#dipSotto option[value="Accesso Totale"]');
     if (ot) ot.hidden = ot.disabled = !(isAdmin || p.totale);
     if (!p.assenze) switchRapportoSubTab('ilmio');
@@ -1337,6 +1372,7 @@
 
     try {
       await flushOutbox();
+      const chiesta = vistaSettore();
 
       const [office, resInit] = await Promise.all([
         postApi({ type: 'office_sync', operaio: auth.nome, pin: auth.pin }),
@@ -1355,6 +1391,8 @@
         return false;
       }
 
+      if (!office.permessi?.maestro) localStorage.removeItem('cristiniVista');
+      else if ((office.permessi.vista || '') !== vistaSettore() || chiesta !== vistaSettore()) return false; // vista cambiata mentre arrivavano i dati
       DB_DATA.permessi = office.permessi || {};
       if (office.user) {
         auth.nome = office.user.nome;
@@ -2599,7 +2637,7 @@
   function switchTab(name, title, btn) {
     CURRENT_TAB = name;
     document.getElementById('topTitle').textContent = title;
-    ['dashboard','mio','rapporti','cantiere','dipendente','presenze','correzioni','dipendenti','assenze','materiali','ddt','preventivi','ordini','fornitori','prezzi','spese','squadre','alloggi','sal','ore'].forEach(t => {
+    ['dashboard','mio','rapporti','cantiere','dipendente','presenze','correzioni','dipendenti','assenze','materiali','ddt','preventivi','ordini','fornitori','prezzi','spese','squadre','alloggi','sal','ore','relazione'].forEach(t => {
       document.getElementById('tab-' + t).style.display = (t === name) ? 'block' : 'none';
     });
     document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
@@ -2616,10 +2654,13 @@
   (async function init() {
     const auth = localStorage.getItem('cristiniUfficioAuth');
     const cached = await loadLocalDB();
-    if (auth && cached) {
+    if (auth && cached && (cached.permessi?.vista || '') === vistaSettore()) {
       DB_DATA = cached;
       startApp();
       if (navigator.onLine) syncData();
+    } else if (auth && localStorage.getItem('cristiniVista') !== null) {
+      const msg = document.getElementById('loginMsg'); msg.style.color = '#0095D9'; msg.textContent = 'Carico la vista ' + (vistaSettore() || 'completa') + '...';
+      if (await syncData()) startApp(); else { msg.style.color = '#DC2626'; msg.textContent = 'Vista non caricata: ricarica la pagina o accedi di nuovo.'; }
     }
   })();
 
@@ -2639,5 +2680,7 @@
 <script src="bilancio.js"></script>
 <script src="computi.js"></script>
 <script src="ore.js"></script>
+<script src="piano.js"></script>
+<script src="extra.js"></script>
 </body>
 </html>

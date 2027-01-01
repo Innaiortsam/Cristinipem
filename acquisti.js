@@ -128,12 +128,12 @@ else (() => {
 
   async function scriviLocale() {
     const db = await openDB();
-    db.transaction('store', 'readwrite').objectStore('store').put({ chi: io()?.nome, dati: D }, 'acquisti');
+    db.transaction('store', 'readwrite').objectStore('store').put({ chi: io()?.nome, vista: vistaSettore(), dati: D }, 'acquisti');
   }
   async function carica() {
     const db = await openDB();
     const x = await new Promise(r => { const q = db.transaction('store').objectStore('store').get('acquisti'); q.onsuccess = () => r(q.result); q.onerror = () => r(null); });
-    if (x && x.chi === io()?.nome) { D = { ...VUOTO, ...x.dati }; render(); }
+    if (x && x.chi === io()?.nome && (x.vista || '') === vistaSettore()) { D = { ...VUOTO, ...x.dati }; render(); }
   }
   // Una sola spedizione alla volta. Ogni operazione ha un codice: se riparte due volte il server la registra una volta sola.
   function sync() { return invio ||= spedisci().catch(() => {}).finally(() => { invio = null; render(); }); }
@@ -142,28 +142,28 @@ else (() => {
     const a = io();
     if (!a || !navigator.onLine) return;
     if (!puo('prezzi') && !puo('ore')) { D = { ...VUOTO }; await scriviLocale(); return; }
-    const fermi = new Set(), auth = { operaio: a.nome, pin: a.pin };
+    const fermi = new Set(), auth = { operaio: a.nome, pin: a.pin }, mia = vistaSettore();
     for (const c of coda()) {
       if (c.errore || ['uid', 'fornitore_uid', 'struttura_uid', 'ristorante_uid', 'soggiorno_uid', 'noleggio_uid'].some(k => fermi.has(c.dati[k]))) { fermi.add(c.dati.uid); continue; }
-      const j = await postApi({ type: 'acquisti_scrivi', ...auth, op: c.op, tipo: c.tipo, dati: c.dati });
+      const j = await postApi({ type: 'acquisti_scrivi', ...auth, vista: c.vista || '', op: c.op, tipo: c.tipo, dati: c.dati });
       if (j.status === 'success') salva(tutta().filter(x => x.op !== c.op));
       else if (j.status === 'rifiutato') { salva(tutta().map(x => x.op === c.op ? { ...x, errore: j.message } : x)); fermi.add(c.dati.uid); }
       else break;
     }
-    const j = await postApi({ type: 'acquisti_leggi', ...auth });
-    if (j.status === 'success') { D = { ...VUOTO, ...j.dati }; await scriviLocale(); }
+    const j = await postApi({ type: 'acquisti_leggi', ...auth, vista: mia });
+    if (j.status === 'success' && mia === vistaSettore()) { D = { ...VUOTO, ...j.dati }; await scriviLocale(); }
   }
   async function accoda(tipo, dati) {
-    const c = tutta(), chi = io().nome, mia = x => x.chi === chi && x.dati.uid === dati.uid, op = { op: crypto.randomUUID(), tipo, dati, chi };
+    const c = tutta(), chi = io().nome, mia = x => x.chi === chi && x.dati.uid === dati.uid, op = { op: crypto.randomUUID(), tipo, dati, chi, vista: vistaSettore() }; // parte con i permessi di quando è stata scritta
     const i = c.findIndex(x => mia(x) && x.errore && x.tipo === tipo);
     if (i < 0) c.push(op);
     else {
       c[i] = op;
-      let v = (tipo === 'fornitore' ? D.fornitori : tipo === 'preventivo' ? D.preventivi : tipo === 'spesa' ? D.spese : tipo === 'squadra' ? D.squadre : tipo === 'carta' ? D.carte : tipo === 'struttura' ? D.strutture : tipo === 'soggiorno' ? D.soggiorni : /^sal/.test(tipo) ? D.sal : tipo === 'contratto' ? D.contratti : tipo === 'piano_ore' ? D.piani : tipo === 'noleggio' ? D.noleggi : tipo === 'computo' ? D.computi : D.ordini).find(x => x.uid === dati.uid)?.versione || 0;
+      let v = (tipo === 'fornitore' ? D.fornitori : tipo === 'preventivo' ? D.preventivi : tipo === 'spesa' ? D.spese : /^(squadra|visita)$/.test(tipo) ? D.squadre : tipo === 'carta' ? D.carte : tipo === 'struttura' ? D.strutture : tipo === 'soggiorno' ? D.soggiorni : /^sal/.test(tipo) ? D.sal : tipo === 'contratto' ? D.contratti : tipo === 'piano_ore' ? D.piani : tipo === 'noleggio' ? D.noleggi : tipo === 'computo' ? D.computi : D.ordini).find(x => x.uid === dati.uid)?.versione || 0;
       c.filter(x => mia(x) && !['arrivo_visto', 'squadra_stampata'].includes(x.tipo)).forEach(x => { x.dati.versione = v++; });
     }
     salva(c); render();
-    const box = { fornitore: 'fornAlert', preventivo: 'prevAlert', spesa: 'speAlert', carta: 'speAlert', squadra: 'sqAlert', squadra_stampata: 'sqAlert', struttura: 'allAlert', soggiorno: 'allAlert', sal: 'salAlert', sal_incasso: 'salAlert', contratto: 'salAlert', piano_ore: 'oreAlert', noleggio: 'allAlert', computo: 'oreAlert' }[tipo] || 'ordAlert';
+    const box = { fornitore: 'fornAlert', preventivo: 'prevAlert', spesa: 'speAlert', carta: 'speAlert', squadra: 'sqAlert', visita: CURRENT_TAB === 'ore' ? 'oreAlert' : 'sqAlert', squadra_stampata: 'sqAlert', struttura: 'allAlert', soggiorno: 'allAlert', sal: 'salAlert', sal_incasso: 'salAlert', contratto: 'salAlert', piano_ore: 'oreAlert', noleggio: 'allAlert', computo: CURRENT_TAB === 'relazione' ? 'relAlert' : 'oreAlert' }[tipo] || 'ordAlert';
     if (invio) await invio;
     await sync();
     const resta = coda().find(x => x.dati.uid === dati.uid);
@@ -178,7 +178,7 @@ else (() => {
   }
 
   /* ---------- elenchi ---------- */
-  function render() { elenchi(); window.SpeUI?.render(); window.SqUI?.render(); window.AllUI?.render(); window.BilUI?.render(); window.OreUI?.render(); }
+  function render() { elenchi(); window.SpeUI?.render(); window.SqUI?.render(); window.AllUI?.render(); window.BilUI?.render(); window.OreUI?.render(); window.ExtUI?.render(); }
   function elenchi() {
     if (!puo('acquisti')) ['tbFornitori', 'tbPreventivi'].forEach(x => { $(x).innerHTML = ''; });
     if (!puo('prezzi')) { $('azLista').innerHTML = ''; renderOrdini(); return; }
@@ -537,7 +537,7 @@ else (() => {
   $('acqForm').addEventListener('submit', e => { e.preventDefault(); conferma(); });
   const pronto = carica().catch(() => {});
   const carte = () => Acq.unisci(D.carte, coda(), 'carta').sort((a, b) => a.tipo.localeCompare(b.tipo) || a.nome.localeCompare(b.nome)).map(c => ({ ...c, etichetta: c.nome + (c.cifre ? ' · ' + c.cifre : '') }));
-  const kit = { accoda, carte, coda, ordini, nomeForn, segno, campo, scelta, nIn, oggi, io, foto, errore, dati: () => D, modulo(f, titolo, corpo, pie) { F = f; apri(titolo, corpo, f.x, pie); }, chiudi() { F.sporco = false; $('acqDialog').close(); } };
+  const kit = { accoda, carte, coda, ordini, nomeForn, segno, campo, scelta, nIn, oggi, io, foto, errore, dati: () => D, modulo(f, titolo, corpo, pie) { F = f; apri(titolo, corpo, f.x, pie); }, sporca() { if (F) F.sporco = true; }, chiudi() { F.sporco = false; $('acqDialog').close(); } };
   window.AcqUI = { kit, sync, render, fornitore, preventivo, chiudi, calcola, ordine, daPreventivo, arrivo, pagamento, stampa, dividi, contaRate, cambiaAnt, sceltoDdt, cambiaMotivo, allega,
     soloData() { const d = $('xResto').value, o = F.x; if (!d) return errore('Scrivi la nuova data comunicata dal fornitore.'); F.sporco = false; $('acqDialog').close(); accoda('consegna_data', { uid: o.uid, versione: o.versione, consegna_prevista: d }); },
     vista(v) { vista = v; renderOrdini(); }, filtro(f) { filtro[vista] = f; renderOrdini(); }, passa: uid => cambiaStato(uid, 'passa'), visto(uid) { accoda('arrivo_visto', { uid, arrivi: Acq.nonVisti(cercaOrd(uid)).map(a => a.arrivo_uid) }); },
