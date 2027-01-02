@@ -1,4 +1,4 @@
-// Menu a schede, Dashboard di ogni settore, «Chi è dove», «Veicoli e cantieri» e stampa per settore.
+// Menu laterale, Dashboard di ogni settore, «Chi è dove», «Veicoli e cantieri» e stampa per settore.
 const Casa = ((A, Q, O, R) => ({
   // Ultimo giorno di lavoro prima di oggi: niente sabato, domenica e festivi.
   ultimoLavorativo(oggi, festivo = () => false) { let d = A.piuGiorni(oggi, -1); for (let i = 0; i < 15 && ([0, 6].includes(new Date(d + 'T00:00:00Z').getUTCDay()) || festivo(d)); i++) d = A.piuGiorni(d, -1); return d; },
@@ -59,37 +59,25 @@ const Casa = ((A, Q, O, R) => ({
   },
   // Quanto resta all'azienda se per finire bastano ancora «ore» ore di lavoro.
   seBastano: (x, ore) => ({ ore: A.cent(x.previste - x.usate - ore), euro: x.costoOra == null ? null : A.cent((x.previste - x.usate - ore) * x.costoOra) }),
-  // Gruppi di menu che questa persona può davvero aprire.
-  gruppi: (menu, ok) => (menu || []).map(([icona, nome, pagine]) => ({ icona, nome, pagine: pagine.filter(ok) })).filter(g => g.pagine.length)
+  // Pagine del settore; null = dati salvati prima di questa versione, decidono solo i permessi.
+  pagine: p => p.pagine || (p.menu ? p.menu.flatMap(m => m[2]) : null)
 }))(...(typeof module !== 'undefined' ? [require('./acquisti.js'), require('./squadre.js'), require('./ore.js'), globalThis.Regole] : [Acq, Sq, Ore, Regole]));
 if (typeof module !== 'undefined') module.exports = Casa;
 else {
-  /* ---------- menu: un tasto per gruppo, le pagine diventano schede ---------- */
+  /* ---------- menu laterale: ogni settore vede solo le sue pagine ---------- */
   window.MenuUI = (() => {
-    const $ = id => document.getElementById(id), ultima = {}; let firma = '', gg = [];
-    const ok = p => { const b = $('nav-' + p); return b && (!b.dataset.permesso || puo(b.dataset.permesso)) && b.style.display !== 'none'; };
-    function gruppi() {
-      const p = DB_DATA.permessi || {};
-      if (p.menu) return Casa.gruppi(p.menu, ok);
-      // Dati salvati prima di questa versione: ogni pagina permessa da sola, fino alla prossima sincronizzazione.
-      return [...document.querySelectorAll('#schede .nav-btn')].map(b => b.id.slice(4)).filter(ok).map(x => ({ icona: '', nome: $('nav-' + x).firstChild.textContent.trim(), pagine: [x] }));
-    }
-    const conta = b => { const c = b.querySelector('.pill-cnt'); return c && c.style.display !== 'none' ? Number(c.textContent) || 0 : 0; };
+    const $ = id => document.getElementById(id), nome = b => b.id.slice(4);
     function aggiorna() {
-      if (!window.AcqUI) return;
-      gg = gruppi(); const qui = gg.findIndex(g => g.pagine.includes(CURRENT_TAB));
-      if (CURRENT_TAB !== 'dashboard' && qui < 0) return $('nav-dashboard').click();
-      const f = JSON.stringify(gg); if (f !== firma) { firma = f; $('menuGruppi').innerHTML = gg.map((g, i) => `<button class="nav-btn nav-gruppo" onclick="MenuUI.apri(${i})">${g.icona} ${attr(g.nome)} <span class="pill-cnt" style="display:none"></span></button>`).join(''); }
-      if (qui >= 0) ultima[gg[qui].nome] = CURRENT_TAB;
-      const mie = qui >= 0 ? gg[qui].pagine : [];
-      $('schede').hidden = mie.length < 2;
-      document.querySelectorAll('#schede .nav-btn').forEach(b => { const i = mie.indexOf(b.id.slice(4)); b.hidden = i < 0; b.style.order = i; });
-      document.querySelectorAll('.nav-gruppo').forEach((b, i) => b.classList.toggle('active', i === qui)); numeri();
+      const p = DB_DATA.permessi || {}, mie = Casa.pagine(p);
+      let titolo = null, vivo = false; const chiudi = () => { if (titolo) titolo.style.display = vivo ? '' : 'none'; };
+      [...document.querySelector('.side-nav').children].forEach(b => {
+        if (b.classList.contains('nav-group')) { chiudi(); titolo = b; vivo = false; return; }
+        const si = nome(b) === 'dashboard' || ((!b.dataset.permesso || !!p[b.dataset.permesso]) && (!mie || mie.includes(nome(b))));
+        b.style.display = si ? '' : 'none'; vivo ||= si;
+      }); chiudi();
+      const qui = $('nav-' + CURRENT_TAB); if (qui && qui.style.display === 'none') $('nav-dashboard').click();
     }
-    // I numeri rossi delle schede si sommano sul menu.
-    function numeri() { document.querySelectorAll('.nav-gruppo').forEach((b, i) => { const n = (gg[i]?.pagine || []).reduce((t, p) => t + conta($('nav-' + p)), 0), c = b.querySelector('.pill-cnt'); if (c.textContent !== String(n)) c.textContent = n; c.style.display = n ? '' : 'none'; }); }
-    new MutationObserver(numeri).observe($('schede'), { subtree: true, childList: true, characterData: true, attributes: true, attributeFilter: ['style'] });
-    return { aggiorna, pagine: () => gg.flatMap(g => g.pagine), apri(i) { const g = gg[i]; $('nav-' + (g.pagine.includes(ultima[g.nome]) ? ultima[g.nome] : g.pagine[0])).click(); } };
+    return { aggiorna };
   })();
 
   /* ---------- Dashboard di ogni settore e pagine nuove ---------- */
@@ -172,7 +160,7 @@ else {
     const quando = t => new Date(t).toLocaleString('it-IT', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
     function render() {
       MenuUI.aggiorna(); chiDove(); veicoli(); const box = $('casa'); if (CURRENT_TAB !== 'dashboard') return;
-      const s = chi(), F = SETTORI[s]; $('topTitle').textContent = s === 'Direzione' ? 'Dashboard Direzionale' : s === 'Produzione' ? 'Dashboard Produzione' : 'La mia Dashboard'; if (s !== 'Direzione') updatePrintMeta('Dashboard · ' + s);
+      const s = chi(), F = SETTORI[s]; $('topTitle').textContent = 'Dashboard Direzionale'; if (s !== 'Direzione') updatePrintMeta('Dashboard · ' + s);
       const ordine = ORDINE[s] || ORDINE.altri; if (ordine !== disposto) { $('tab-dashboard').append(...ordine.map($)); disposto = ordine; }
       if (!F) { box.innerHTML = '<div class="card" style="padding:22px">Il tuo sotto-settore non è ancora assegnato: chiedi all\'Amministrazione di completare la tua scheda.</div>'; return; }
       const x = F(), fare = x.fare.filter(v => v.l.length), tot = fare.reduce((t, v) => t + v.l.length, 0), att = D().attivita || []; azioni = [];

@@ -768,6 +768,7 @@
 
   let INIT_DATA = JSON.parse(localStorage.getItem('cristiniInit') || '{"operai":[],"cantieri":[],"settori":[],"veicoli":[]}');
   let SYNC_DATA = JSON.parse(localStorage.getItem('cristiniSync') || '{"dateInviate":[],"mieiRapporti":[],"mieiDdt":[],"mieiMateriali":[],"compiti":[],"assenze":[],"rapportiOggi":[],"assenzeGestione":[]}');
+  let NOMI = JSON.parse(localStorage.getItem('cristiniNomi') || 'null') || (INIT_DATA.operai || []).map(o => o.nome); // lista d'ingresso
   let ADMIN_DATA = JSON.parse(localStorage.getItem('cristiniAdminMob') || '{"rapporti":[],"assenze":[],"ddt":[],"dipendenti":[],"costiFissiAdmin":0}');
   if (SYNC_DATA.status && SYNC_DATA.status !== 'ok') SYNC_DATA = {};
   let AUTH = JSON.parse(localStorage.getItem('cristiniAuth') || 'null');
@@ -1028,18 +1029,22 @@
     populateLoginSelect();
     if (!navigator.onLine) return;
     try {
-      const res = await fetch(`${API_URL}?action=init`);
-      const json = await res.json();
-      if (json.operai) {
+      // Senza accesso arrivano solo i nomi per la lista; cantieri, settori e veicoli solo con il PIN.
+      const json = AUTH ? await postJsonRaw({ type: 'init', operaio: AUTH.nome, pin: AUTH.pin }) : await (await fetch(`${API_URL}?action=init`)).json();
+      if (json.nomi) {
+        NOMI = json.nomi;
+        localStorage.setItem('cristiniNomi', JSON.stringify(NOMI));
+        populateLoginSelect();
+      }
+      if (json.cantieri) {
         INIT_DATA = json;
         localStorage.setItem('cristiniInit', JSON.stringify(json));
-        populateLoginSelect();
         populateAppSelects();
         if (AUTH && AUTH.ruolo !== 'Admin') proponiAssegnazione();
-        document.getElementById('loginErr').textContent = '';
       }
+      document.getElementById('loginErr').textContent = '';
     } catch (e) {
-      if (!INIT_DATA.operai.length) {
+      if (!AUTH && !NOMI.length) {
         document.getElementById('loginErr').textContent = 'Errore di connessione al server.';
       }
     }
@@ -1047,9 +1052,11 @@
 
   function populateLoginSelect() {
     const sel = document.getElementById('loginUser');
-    if (!INIT_DATA.operai.length) return;
+    if (!NOMI.length) return;
+    const scelto = sel.value;
     sel.innerHTML = '<option value="">-- Scegli il tuo nome --</option>' +
-      INIT_DATA.operai.map(o => `<option class="notranslate" translate="no" value="${escHtml(o.nome)}">${escHtml(o.nome)}</option>`).join('');
+      NOMI.map(n => `<option class="notranslate" translate="no" value="${escHtml(n)}">${escHtml(n)}</option>`).join('');
+    if (scelto) sel.value = scelto;
   }
 
   function selectOptionCI(selectId, target) {
@@ -1195,8 +1202,9 @@
       err.textContent = 'Serve la connessione internet per accedere.';
       return;
     }
-    err.textContent = '';
     localStorage.setItem('cristiniAuth', JSON.stringify(AUTH));
+    await loadInit();
+    err.textContent = '';
     startApp();
   }
 

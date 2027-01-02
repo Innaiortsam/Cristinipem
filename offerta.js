@@ -81,7 +81,6 @@ else window.OffUI = (() => {
   const kpi = (et, v, sotto, c = '') => `<div class="kpi ${c}"><div class="k-label">${et}</div><div class="k-val" style="font-size:22px">${v}</div><div class="k-sub">${sotto}</div></div>`;
   function render() {
     const b = $('offBadge'), box = $('offLista'); if (!puo('vedeComputo')) { b.style.display = 'none'; box.innerHTML = ''; return; }
-    if (!puo('utile')) { b.firstChild.textContent = '📐 Computi '; if (CURRENT_TAB === 'offerte') $('topTitle').textContent = 'Computi'; }
     const oo = offerte(), n = puo('sal') ? oo.filter(o => o.stato === 'Da decidere').length : puo('offerte') ? oo.filter(o => o.stato === 'Da rivedere').length + daValutare().length : puo('disegno') ? nuovi().length : 0; b.textContent = n; b.style.display = n ? '' : 'none'; if (CURRENT_TAB !== 'offerte') return; updatePrintMeta('Computi e utile');
     const o = oo.find(x => x.uid === aperta); $('offTasti').style.display = o || !puo('offerte') ? 'none' : 'flex'; if (o) return dettaglio(o); aperta = '';
     if (!puo('utile')) { box.innerHTML = elencoVoci(oo); return; }
