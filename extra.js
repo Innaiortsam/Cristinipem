@@ -160,7 +160,7 @@ else window.ExtUI = (() => {
   function render() {
     const box = $('relLista'); if (!puo('commessa')) { box.innerHTML = ''; return; } if (CURRENT_TAB !== 'relazione') return; sm ??= oggi().slice(0, 7);
     const ll = [...new Set(CmpUI.computi().map(c => c.cantiere))].sort(); if (!ll.includes(sc)) sc = ll[0] || '';
-    $('relCant').innerHTML = ll.map(c => `<option ${c === sc ? 'selected' : ''}>${attr(c)}</option>`).join('') || '<option value="">Nessun computo</option>'; $('relMese').value = sm; $('relTasti').style.display = sc ? 'flex' : 'none'; $('relSal').style.display = puo('salTecnico') ? '' : 'none'; $('relStampe').style.display = sc ? 'flex' : 'none'; $('relInt').style.display = puo('offerte') ? '' : 'none';
+    $('relCant').innerHTML = ll.map(c => `<option ${c === sc ? 'selected' : ''}>${attr(c)}</option>`).join('') || '<option value="">Nessun computo</option>'; $('relMese').value = sm; $('relTasti').style.display = sc ? 'flex' : 'none'; $('relSal').style.display = puo('salTecnico') ? '' : 'none'; $('relStampe').style.display = sc ? 'flex' : 'none'; $('relInt').style.display = puo('utile') ? '' : 'none';
     if (!sc) { box.innerHTML = '<div class="card" style="padding:22px;color:var(--muted)">Ancora nessun cantiere con computi o lavori extra.</div>'; return; }
     const R = calcola(); updatePrintMeta('Relazione lavori · ' + sc + (sm ? ' · ' + formatMonthIT(sm) : ' · da inizio lavori'));
     box.innerHTML = (R.avvisi.length ? `<div class="card no-print"><div class="card-head"><h3>⚠️ Da controllare prima di inviare</h3></div><div class="card-body">${R.avvisi.map(a => `<div style="padding:4px 0">${attr(a)}</div>`).join('')}</div></div>` : '') + tabella(R) + '<div class="no-print" style="margin-top:16px">' + scheda(sc) + '</div>';

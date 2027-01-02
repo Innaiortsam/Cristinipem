@@ -231,5 +231,5 @@ else window.SpeUI = (() => {
   function visto(vai) { localStorage.setItem(VISTO(), oggi()); $('speAvviso').close(); if (vai) { vista = 'scadenze'; filtro = 'scadute'; $('nav-spese').click(); } }
   $('speAvviso').addEventListener('cancel', e => e.preventDefault());
   $('spMese').value = oggi().slice(0, 7);
-  return { render, conAlloggi, conto, carta, usi, uso, piuUso, cambiaCarta, proponi, menoUso(i) { if (U.righe.length > 1) { U.righe.splice(i, 1); disegnaUsi(); } }, senza() { soloSenza = !soloSenza; render(); }, dettaglio(c) { dett = dett === c ? '' : c; render(); }, spesa, nuova: c => spesa(null, c), cambia, pagata, elimina, visto, vista(v) { vista = v; render(); }, filtro(f) { filtro = f; render(); } };
+  return { render, agenda, spese, conAlloggi, conto, carta, usi, uso, piuUso, cambiaCarta, proponi, menoUso(i) { if (U.righe.length > 1) { U.righe.splice(i, 1); disegnaUsi(); } }, senza() { soloSenza = !soloSenza; render(); }, dettaglio(c) { dett = dett === c ? '' : c; render(); }, spesa, nuova: c => spesa(null, c), cambia, pagata, elimina, visto, vista(v) { vista = v; render(); }, filtro(f) { filtro = f; render(); } };
 })();

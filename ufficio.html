@@ -110,6 +110,31 @@
     .nav-btn.active { background: var(--cyan); color: #fff; font-weight: 600; box-shadow: 0 4px 12px rgba(0,149,217,0.3); }
     .pill-cnt { background: #DC2626; color: #fff; font-size: 11px; padding: 1px 7px; border-radius: 999px; font-weight: 700; }
     .nav-btn .pill-cnt { margin-left: auto; }
+    /* Schede dentro un menu */
+    .schede { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 20px; border-bottom: 2px solid var(--border); } .schede[hidden], .schede [hidden] { display: none !important; }
+    .schede .nav-btn { width: auto; margin: 0 0 -2px; padding: 10px 16px; border-radius: 8px 8px 0 0; color: var(--muted); font-weight: 600; border-bottom: 3px solid transparent; }
+    .schede .nav-btn:hover { background: #EAF1F8; color: var(--charcoal); } .schede .nav-btn.active { background: #fff; color: var(--cyan-dark); border-bottom-color: var(--cyan); box-shadow: none; }
+    /* Dashboard di settore */
+    .casa-due { display: grid; grid-template-columns: minmax(0, 2fr) minmax(260px, 1fr); gap: 18px; align-items: start; } @media (max-width: 1100px) { .casa-due { grid-template-columns: 1fr; } }
+    .casa-gruppo { border-left: 4px solid var(--cyan); padding: 2px 0 4px 14px; margin-bottom: 18px; } .casa-gruppo:last-child { margin-bottom: 0; } .casa-gruppo h4 { margin: 0 0 6px; font-size: 14px; } .casa-gruppo h4 span { color: var(--muted); font-weight: 600; }
+    .casa-warn { border-color: #D97706; } .casa-err { border-color: var(--err); } .casa-ok { border-color: var(--ok); }
+    .casa-riga { display: flex; justify-content: space-between; align-items: center; gap: 14px; padding: 7px 0; border-bottom: 1px solid #EEF2F6; font-size: 13.5px; } .casa-riga:last-of-type { border-bottom: none; } .casa-riga .btn { flex: none; }
+    .casa-att { display: flex; gap: 12px; padding: 7px 0; border-bottom: 1px solid #EEF2F6; font-size: 13px; } .casa-att > span { color: var(--muted); white-space: nowrap; font-size: 12px; padding-top: 1px; }
+    .card-head input { height: 38px; padding: 0 12px; border: 1px solid #CBD5E1; border-radius: 8px; font: inherit; font-size: 13.5px; }
+    #cdLista .sq-griglia { margin-bottom: 18px; }
+    /* Dashboard della Produzione */
+    .pr-testa { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin: 4px 0 14px; } .pr-testa h3 { margin: 0 auto 0 0; font-size: 17px; }
+    .pr-sett td, .pr-sett th { padding: 9px 8px; } .pr-sett .g { text-align: center; width: 62px; font-variant-numeric: tabular-nums; } .pr-sett .g span { display: block; border-radius: 7px; padding: 6px 2px; font-weight: 700; font-size: 13px; } .pr-sett th.oggi { color: var(--cyan-dark); box-shadow: inset 0 -3px var(--cyan); }
+    .pr-griglia { display: grid; grid-template-columns: repeat(auto-fill, minmax(430px, 1fr)); gap: 16px; margin-bottom: 22px; }
+    .pr-card { position: relative; background: #fff; border: 1px solid var(--border); border-radius: 12px; padding: 16px 18px 14px 22px; overflow: hidden; box-shadow: 0 1px 3px rgba(15,23,42,.06); break-inside: avoid; } .pr-card::before { content: ''; position: absolute; inset: 0 auto 0 0; width: 5px; background: var(--c, var(--cyan)); }
+    .pr-su { display: flex; justify-content: space-between; gap: 14px; } .pr-su h4 { margin: 0 0 2px; font-size: 15px; } .pr-soldi { text-align: right; flex: none; } .pr-soldi strong { display: block; font-size: 22px; font-weight: 800; font-variant-numeric: tabular-nums; } .pr-soldi > span, .pr-mini { font-size: 12px; color: var(--muted); }
+    .pr-avviso { margin: 10px 0; font-weight: 700; font-size: 13.5px; color: var(--c); }
+    .pr-barra { display: grid; grid-template-columns: 92px 1fr 46px; gap: 10px; align-items: center; font-size: 12.5px; margin: 6px 0; } .pr-barra div { height: 10px; background: #E6ECF2; border-radius: 6px; overflow: hidden; } .pr-barra i { display: block; height: 100%; border-radius: 6px; } .pr-barra b { text-align: right; }
+    .pr-date { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 12px 0; } .pr-date div { background: #F8FAFC; border-radius: 8px; padding: 8px 10px; font-size: 12px; color: var(--muted); } .pr-date strong { display: block; color: var(--charcoal); font-size: 14px; }
+    .pr-prova { border-top: 1px dashed #CBD5E1; padding-top: 10px; font-size: 13px; } .pr-prova input { width: 100%; margin: 6px 0 2px; accent-color: var(--cyan); }
+    .pr-piede { display: flex; justify-content: flex-end; gap: 8px; margin-top: 10px; }
+    @media (max-width: 1000px) { .pr-griglia { grid-template-columns: 1fr; } }
+    .off-alt { display: flex; justify-content: space-between; gap: 12px; align-items: center; background: #F8FAFC; border-radius: 8px; padding: 7px 10px; margin-top: 7px; font-size: 13px; }
     .side-footer {
       padding: 14px 16px; border-top: 1px solid rgba(255,255,255,0.08); background: #161A1E;
       display: flex; align-items: center; justify-content: space-between; gap: 8px;
@@ -315,6 +340,12 @@
       .kpi .k-val { font-size: 16px; }
       .print-only { display: block !important; }
       .letterhead { margin-bottom: 12px; }
+      /* Riepilogo Cantiere: foglio verticale e compatto per la cartella del cantiere */
+      @page cartella { size: A4 portrait; margin: 9mm 8mm; }
+      [data-tab=cantiere] .workspace { page: cartella; } [data-tab=cantiere] .letterhead { margin-bottom: 6px; } [data-tab=cantiere] .lh-top svg { width: 130px; height: 36px; } [data-tab=cantiere] .lh-tagline { font-size: 8px; } [data-tab=cantiere] .lh-bar, [data-tab=cantiere] .lh-contacts { font-size: 7.5px; padding: 1px 6px; }
+      .rc-testa { display: flex; justify-content: space-between; align-items: baseline; gap: 14px; margin: 4px 0 6px; font-size: 10px; } .rc-testa strong { font-size: 14px; }
+      .rc-tab { font-size: 9.5px; line-height: 1.25; table-layout: fixed; } .rc-tab th, .rc-tab td { padding: 2px 5px; border: none; border-bottom: 1px solid #D5DCE4; overflow-wrap: anywhere; } .rc-tab td:first-child { overflow-wrap: normal; } .rc-tab small { color: #475569; }
+      .rc-set td { font-weight: 800; background: #E6EEF5; border-bottom: 1px solid #94A3B8; -webkit-print-color-adjust: exact; print-color-adjust: exact; break-after: avoid; }
       .lh-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; }
       .lh-tagline { text-align: right; font-size: 10px; font-weight: 700; font-style: italic; color: #3D4145; line-height: 1.3; }
       .lh-bar { background: #4D5156; color: #fff; font-size: 9px; font-weight: 600; padding: 3px 8px; text-align: center; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
@@ -394,38 +425,8 @@
         </div>
 
         <nav class="side-nav">
-          <div class="nav-group">Direzione &amp; Operativo</div>
           <button class="nav-btn active" id="nav-dashboard" onclick="switchTab('dashboard', 'Dashboard Direzionale', this)">📊 Dashboard</button>
-          <button class="nav-btn ufficio-only" id="nav-mio" onclick="switchTab('mio', 'Il Rapporto', this)">✍️ Il Rapporto <span id="outboxBadge" class="pill-cnt" style="display:none; background:#D97706;">0</span></button>
-          <button class="nav-btn" id="nav-squadre" data-permesso="squadre" onclick="window.SqUI?.filtro('cantieri');switchTab('squadre', 'Squadre e Veicoli', this)">🚐 Squadre e Veicoli <span id="sqBadge" class="pill-cnt" style="display:none;">0</span></button>
-          <button class="nav-btn" id="nav-ore" data-permesso="ore" onclick="window.OreUI?.apri('');switchTab('ore', 'Ore per Cantiere', this)">⏱️ Ore per Cantiere <span id="oreBadge" class="pill-cnt" style="display:none;">0</span></button>
-          <button class="nav-btn" id="nav-relazione" data-permesso="commessa" onclick="switchTab('relazione', 'Relazione per la Commessa', this)">📄 Relazione Commessa</button>
-          <button class="nav-btn" id="nav-offerte" data-permesso="offerte" onclick="switchTab('offerte', 'Computi e Utile', this)">📐 Computi e Utile <span id="offBadge" class="pill-cnt" style="display:none;">0</span></button>
-          <button class="nav-btn" id="nav-sal" data-permesso="vedeSal" onclick="switchTab('sal', 'Controllo SAL', this)">💶 Controllo SAL <span id="salBadge" class="pill-cnt" style="display:none;">0</span></button>
-          <button class="nav-btn" id="nav-alloggi" data-permesso="alloggi" onclick="switchTab('alloggi', 'Alloggi, Cene e Noleggi', this)">🏨 Alloggi, Cene e Noleggi <span id="allBadge" class="pill-cnt" style="display:none;">0</span></button>
-
-          <div class="nav-group">Consultazione &amp; Report</div>
-          <button class="nav-btn" id="nav-rapporti" onclick="switchTab('rapporti', 'Rapporto Giornaliero', this)">📋 Rapporto Giornaliero</button>
-          <button class="nav-btn" id="nav-cantiere" onclick="switchTab('cantiere', 'Riepilogo Cantiere', this)">🏗️ Riepilogo Cantiere</button>
-          <button class="nav-btn" id="nav-dipendente" onclick="switchTab('dipendente', 'Riepilogo Dipendente', this)">👷 Riepilogo Dipendente</button>
-          <button class="nav-btn" id="nav-presenze" onclick="switchTab('presenze', 'Presenze Mensile (Matrice)', this)">📅 Presenze Mensile</button>
-
-          <button class="nav-btn" id="nav-correzioni" data-permesso="correzioni" onclick="switchTab('correzioni', 'Correggi Rapporti', this)">🛠️ Correggi Rapporti</button>
-
-          <div class="nav-group" data-permesso="prezzi">Acquisti</div>
-          <button class="nav-btn" id="nav-preventivi" data-permesso="acquisti" onclick="switchTab('preventivi', 'Preventivi', this)">📑 Preventivi</button>
-          <button class="nav-btn" id="nav-fornitori" data-permesso="acquisti" onclick="switchTab('fornitori', 'Fornitori', this)">🏭 Fornitori</button>
-          <button class="nav-btn" id="nav-ordini" data-permesso="ordini" onclick="switchTab('ordini', 'Ordini', this)"><span id="ordNome">🚚 Ordini</span> <span id="ordBadge" class="pill-cnt" style="display:none;">0</span></button>
-          <button class="nav-btn" id="nav-prezzi" data-permesso="prezzi" onclick="switchTab('prezzi', 'Prezzi Materiali', this)">💶 Prezzi Materiali</button>
-
-          <div class="nav-group" data-permesso="pagamenti">Amministrazione</div>
-          <button class="nav-btn" id="nav-spese" data-permesso="pagamenti" onclick="switchTab('spese', 'Spese e Scadenze', this)">💳 Spese e Scadenze <span id="speBadge" class="pill-cnt" style="display:none;">0</span></button>
-
-          <div class="nav-group">HR &amp; Documenti</div>
-          <button class="nav-btn" id="nav-dipendenti" data-permesso="dipendenti" onclick="switchTab('dipendenti', 'Anagrafica & Gestione Dipendenti', this)">👥 Dipendenti</button>
-          <button class="nav-btn" id="nav-assenze" data-permesso="assenze" onclick="switchTab('assenze', 'Richieste Assenze & Ferie', this)">🏖️ Richieste Assenze <span id="pendingAssBadge" class="pill-cnt" style="display:none;">0</span></button>
-          <button class="nav-btn" id="nav-materiali" onclick="switchTab('materiali', 'Richieste Materiale Cantiere', this)">🛒 Richieste Materiale <span id="pendingMatBadge" class="pill-cnt" style="display:none;">0</span></button>
-          <button class="nav-btn ufficio-only" id="nav-ddt" onclick="switchTab('ddt', 'DDT & Foto Cantiere', this)">📦 DDT &amp; Foto Cantiere</button>
+          <div id="menuGruppi"></div>
         </nav>
 
         <div class="side-footer">
@@ -452,6 +453,33 @@
         </header>
 
         <main class="content">
+
+          <!-- SCHEDE: le pagine del menu aperto. L'ordine lo dà il server (permessi.menu) -->
+          <div id="schede" class="schede no-print" hidden>
+            <button class="nav-btn ufficio-only" id="nav-mio" onclick="switchTab('mio', 'Il Rapporto', this)">✍️ Il Rapporto <span id="outboxBadge" class="pill-cnt" style="display:none; background:#D97706;">0</span></button>
+            <button class="nav-btn" id="nav-squadre" data-permesso="squadre" onclick="window.SqUI?.filtro('cantieri');switchTab('squadre', 'Squadre e Veicoli', this)">🚐 Squadre e Veicoli <span id="sqBadge" class="pill-cnt" style="display:none;">0</span></button>
+            <button class="nav-btn" id="nav-ore" data-permesso="vedeOre" onclick="window.OreUI?.apri('');switchTab('ore', 'Ore per Cantiere', this)">⏱️ Ore per Cantiere <span id="oreBadge" class="pill-cnt" style="display:none;">0</span></button>
+            <button class="nav-btn" id="nav-relazione" data-permesso="commessa" onclick="switchTab('relazione', 'Relazione per la Commessa', this)">📄 Relazione Commessa</button>
+            <button class="nav-btn" id="nav-offerte" data-permesso="vedeComputo" onclick="switchTab('offerte', 'Computi e Utile', this)">📐 Computi e Utile <span id="offBadge" class="pill-cnt" style="display:none;">0</span></button>
+            <button class="nav-btn" id="nav-sal" data-permesso="vedeSal" onclick="switchTab('sal', 'Controllo SAL', this)">💶 Controllo SAL <span id="salBadge" class="pill-cnt" style="display:none;">0</span></button>
+            <button class="nav-btn" id="nav-alloggi" data-permesso="alloggi" onclick="switchTab('alloggi', 'Alloggi, Cene e Noleggi', this)">🏨 Alloggi, Cene e Noleggi <span id="allBadge" class="pill-cnt" style="display:none;">0</span></button>
+            <button class="nav-btn" id="nav-rapporti" data-permesso="valori" onclick="switchTab('rapporti', 'Rapporto Giornaliero', this)">📋 Rapporto Giornaliero</button>
+            <button class="nav-btn" id="nav-cantiere" data-permesso="cantiere" onclick="switchTab('cantiere', 'Riepilogo Cantiere', this)">🏗️ Riepilogo Cantiere</button>
+            <button class="nav-btn" id="nav-dipendente" onclick="switchTab('dipendente', 'Riepilogo Dipendente', this)">👷 Riepilogo Dipendente</button>
+            <button class="nav-btn" id="nav-presenze" onclick="switchTab('presenze', 'Presenze Mensile (Matrice)', this)">📅 Presenze Mensile</button>
+            <button class="nav-btn" id="nav-correzioni" data-permesso="correzioni" onclick="switchTab('correzioni', 'Correggi Rapporti', this)">🛠️ Correggi Rapporti</button>
+            <button class="nav-btn" id="nav-preventivi" data-permesso="acquisti" onclick="switchTab('preventivi', 'Preventivi', this)">📑 Preventivi</button>
+            <button class="nav-btn" id="nav-fornitori" data-permesso="acquisti" onclick="switchTab('fornitori', 'Fornitori', this)">🏭 Fornitori</button>
+            <button class="nav-btn" id="nav-ordini" data-permesso="ordini" onclick="switchTab('ordini', 'Ordini', this)"><span id="ordNome">🚚 Ordini</span> <span id="ordBadge" class="pill-cnt" style="display:none;">0</span></button>
+            <button class="nav-btn" id="nav-prezzi" data-permesso="prezzi" onclick="switchTab('prezzi', 'Prezzi Materiali', this)">💶 Prezzi Materiali</button>
+            <button class="nav-btn" id="nav-spese" data-permesso="pagamenti" onclick="switchTab('spese', 'Spese e Scadenze', this)">💳 Spese e Scadenze <span id="speBadge" class="pill-cnt" style="display:none;">0</span></button>
+            <button class="nav-btn" id="nav-dipendenti" data-permesso="dipendenti" onclick="switchTab('dipendenti', 'Anagrafica & Gestione Dipendenti', this)">👥 Dipendenti</button>
+            <button class="nav-btn" id="nav-assenze" data-permesso="assenze" onclick="switchTab('assenze', 'Richieste Assenze & Ferie', this)">🏖️ Richieste Assenze <span id="pendingAssBadge" class="pill-cnt" style="display:none;">0</span></button>
+            <button class="nav-btn" id="nav-materiali" data-permesso="materiali" onclick="switchTab('materiali', 'Richieste Materiale Cantiere', this)">🛒 Richieste Materiale <span id="pendingMatBadge" class="pill-cnt" style="display:none;">0</span></button>
+            <button class="nav-btn" id="nav-ddt" data-permesso="ddt" onclick="switchTab('ddt', 'DDT & Foto Cantiere', this)">📦 DDT &amp; Foto Cantiere</button>
+            <button class="nav-btn" id="nav-chidove" data-permesso="ore" onclick="switchTab('chidove', 'Chi è dove', this)">📍 Chi è dove</button>
+            <button class="nav-btn" id="nav-veicoli" data-permesso="pagamenti" onclick="switchTab('veicoli', 'Veicoli e cantieri', this)">🚐 Veicoli e cantieri</button>
+          </div>
 
           <!-- CABEÇALHO OFICIAL A4 -->
           <div class="print-only letterhead">
@@ -487,14 +515,17 @@
           <!-- 1. DASHBOARD -->
           <section id="tab-dashboard">
             <div id="dashAlert" class="alert-box"></div>
-            <div class="toolbar no-print">
+            <div id="casa"></div>
+            <div id="dashToolbar" class="toolbar no-print" data-permesso="valori">
               <div class="f"><label>Mese di Analisi</label><input type="month" id="dashMese" onchange="renderDashboard()"></div>
               <button class="btn btn-outline" onclick="document.getElementById('dashMese').value=''; renderDashboard()">Tutto lo Storico</button>
               <button class="btn btn-outline" data-permesso="valori" style="margin-left:auto;" onclick="configuraFestivo()">🎄 Festivo: <strong id="btnFestivoVal">+50%</strong></button>
               <button class="btn btn-outline" data-permesso="valori" onclick="configuraCostiDirezione()">💼 Costi Direzione: <strong id="btnCostiAdminVal">€ 0,00</strong>/mese</button>
             </div>
-            <div id="dashOre"></div><div id="dashBilancio"></div>
+            <div id="dashOre"></div><div id="dashBilancio"></div><div id="dashRisultati"></div>
 
+            <!-- L'ordine dei blocchi cambia con il settore: lo decide CasaUI -->
+            <div id="dashKpi" data-permesso="generale">
             <div class="kpi-grid">
               <div class="kpi"><div class="k-label">Ore Totali Lavorate</div><div class="k-val" id="dOre">0 h</div><div class="k-sub" id="dOreSub">Ordinarie + Straordinari</div></div>
               <div class="kpi warn"><div class="k-label">Straordinari Reali</div><div class="k-val" id="dStr">0 h</div><div class="k-sub">Eccedenza su base mensile</div></div>
@@ -523,6 +554,8 @@
               </div>
             </div>
 
+            </div>
+            <div id="dashUltimi" data-permesso="generale">
             <div class="card">
               <div class="card-head"><h3>🕒 Ultimi Rapporti Ricevuti</h3></div>
               <div class="table-wrap">
@@ -531,6 +564,7 @@
                   <tbody id="tbDashRecent"></tbody>
                 </table>
               </div>
+            </div>
             </div>
           </section>
 
@@ -688,7 +722,8 @@
               <button class="btn btn-outline" onclick="scegliPeriodoCantiere('', '')">Tutto lo Storico</button>
             </div>
 
-            <div class="kpi-grid">
+            <div id="rcStampa" class="print-only"></div>
+            <div class="kpi-grid no-print">
               <div class="kpi"><div class="k-label">Ore Totali Cantiere</div><div class="k-val" id="rcOre">0 h</div></div>
               <div class="kpi ok"><div class="k-label">Giornate / Uomo</div><div class="k-val" id="rcGg">0</div></div>
               <div class="kpi dark"><div class="k-label">Operai Coinvolti</div><div class="k-val" id="rcOp">0</div></div>
@@ -703,13 +738,13 @@
             </div>
 
             <div id="rcSpese"></div><div id="rcComputi"></div>
-            <div class="card">
+            <div class="card no-print">
               <div class="card-head"><h3>⚙️ Distribuzione Ore per Settore</h3></div>
               <div class="card-body"><div id="rcSettoriChart" class="bar-list"></div></div>
             </div>
 
-            <div class="card">
-              <div class="card-head"><h3>📝 Dettaglio Cronologico Lavorazioni</h3></div>
+            <div class="card no-print">
+              <div class="card-head"><h3>📝 Dettaglio Cronologico Lavorazioni</h3><span style="font-size:12px;color:var(--muted)">in stampa le righe sono divise per settore</span></div>
               <div class="table-wrap">
                 <table>
                   <thead><tr><th>Data</th><th>Cantiere</th><th>Dipendente</th><th>Settore</th><th>Orario</th><th class="num">Ore</th><th>Descrizione Lavoro</th></tr></thead>
@@ -876,7 +911,7 @@
                       <option value="Admin">Admin</option>
                     </select>
                   </div>
-                  <div class="field">
+                  <div data-permesso="valori" class="field">
                     <label>Sotto-settore (solo Ufficio)</label>
                     <select id="dipSotto">
                       <option value="">Da assegnare (accesso minimo)</option>
@@ -887,14 +922,14 @@
                       <option value="Commerciale">Commerciale</option>
                     <option value="Accesso Totale">Accesso Totale</option></select>
                   </div>
-                  <div class="field"><label>Nome della Banca</label><input type="text" id="dipBanca" placeholder="Es. Intesa Sanpaolo, UniCredit..."></div>
-                  <div class="field"><label>IBAN</label><input type="text" id="dipIban" placeholder="IT00 ..." style="text-transform:uppercase;"></div>
+                  <div data-permesso="valori" class="field"><label>Nome della Banca</label><input type="text" id="dipBanca" placeholder="Es. Intesa Sanpaolo, UniCredit..."></div>
+                  <div data-permesso="valori" class="field"><label>IBAN</label><input type="text" id="dipIban" placeholder="IT00 ..." style="text-transform:uppercase;"></div>
 
-                  <div class="field"><label>Tariffa Ordinaria (€/h)</label><input type="number" step="0.01" id="dipTarOrd" placeholder="0.00"></div>
-                  <div class="field"><label>Tariffa Straordinario (€/h)</label><input type="number" step="0.01" id="dipTarStr" placeholder="0.00"></div>
-                  <div class="field"><label>Tariffa Trasferta (€)</label><input type="number" step="0.01" id="dipTarTrasf" placeholder="0.00"></div>
+                  <div data-permesso="valori" class="field"><label>Tariffa Ordinaria (€/h)</label><input type="number" step="0.01" id="dipTarOrd" placeholder="0.00"></div>
+                  <div data-permesso="valori" class="field"><label>Tariffa Straordinario (€/h)</label><input type="number" step="0.01" id="dipTarStr" placeholder="0.00"></div>
+                  <div data-permesso="valori" class="field"><label>Tariffa Trasferta (€)</label><input type="number" step="0.01" id="dipTarTrasf" placeholder="0.00"></div>
 
-                  <div class="field span-3"><label>Note (Visita medica, corsi sicurezza, patenti...)</label><input type="text" id="dipNote" placeholder="Eventuali note HR..."></div>
+                  <div data-permesso="valori" class="field span-3"><label>Note (Visita medica, corsi sicurezza, patenti...)</label><input type="text" id="dipNote" placeholder="Eventuali note HR..."></div>
 
                   <div class="span-3" style="display:flex; justify-content:flex-end; gap:10px;">
                     <button class="btn btn-primary" id="btnSalvaDip" style="padding:11px 24px;" onclick="salvaDipendente()">💾 Salva Dati</button>
@@ -928,7 +963,7 @@
               <table>
                 <thead>
                   <tr>
-                    <th>Dipendente</th><th>Mansione</th><th>Banca / IBAN</th>
+                    <th>Dipendente</th><th>Mansione</th><th data-permesso="valori">Banca / IBAN</th>
                     <th>Telefono</th><th>Assunzione</th><th>Scadenza</th><th>Stato</th>
                     <th class="no-print">Azioni</th>
                   </tr>
@@ -1038,6 +1073,20 @@
           <section id="tab-ore" style="display:none;">
             <div id="oreAlert" class="alert-box"></div>
             <div id="oreLista"></div><div id="cmpLista"></div>
+          </section>
+          <section id="tab-chidove" style="display:none;">
+            <div class="toolbar no-print">
+              <div class="f" style="max-width:190px"><label for="cdGiorno">Giorno</label><input type="date" id="cdGiorno" onchange="CasaUI.render()"></div>
+              <button class="btn btn-outline" onclick="CasaUI.giorno(-1)">← Giorno prima</button><button class="btn btn-outline" onclick="CasaUI.giorno()">Oggi</button><button class="btn btn-outline" onclick="CasaUI.giorno(1)">Giorno dopo →</button>
+            </div>
+            <div id="cdLista"></div>
+          </section>
+          <section id="tab-veicoli" style="display:none;">
+            <div class="toolbar no-print">
+              <div class="f" style="max-width:190px"><label for="veMese">Mese</label><input type="month" id="veMese" onchange="CasaUI.render()"></div>
+              <div class="f" style="max-width:240px"><label for="veVeic">Veicolo</label><select id="veVeic" onchange="CasaUI.render()"></select></div>
+            </div>
+            <div id="veLista"></div>
           </section>
           <section id="tab-relazione" style="display:none;">
             <div id="relAlert" class="alert-box"></div>
@@ -1332,13 +1381,13 @@
     });
     document.querySelectorAll('[id^="dEuro"], [id^="rcEuro"]').forEach(el => { el.closest('.kpi').style.display = p.valori ? '' : 'none'; });
     document.getElementById('sideRole').textContent = (p.vista ? '👁 Vista: ' : '') + (isAdmin ? 'Direzione · Admin' : 'Ufficio · ' + (p.sottoSettore || 'sotto-settore da assegnare'));
-    const op = document.querySelector('#dipRuolo option[value="Admin"]');
+    const op = document.querySelector('#dipRuolo option[value="Admin"]'), ou = document.querySelector('#dipRuolo option[value="Ufficio"]');
     if (op) op.hidden = op.disabled = ruolo !== 'Admin';
+    if (ou) ou.hidden = ou.disabled = !p.valori; // lo Sviluppo registra solo operai e capi cantiere
     const ot = document.querySelector('#dipSotto option[value="Accesso Totale"]');
     if (ot) ot.hidden = ot.disabled = !(isAdmin || p.totale);
     if (!p.assenze) switchRapportoSubTab('ilmio');
-    const attivo = document.getElementById('nav-' + CURRENT_TAB);
-    if (attivo && attivo.dataset.permesso && !p[attivo.dataset.permesso]) document.getElementById('nav-dashboard').click();
+    window.MenuUI?.aggiorna(); // se la pagina aperta non è più permessa torna alla Dashboard
   }
 
   function startApp() {
@@ -1360,7 +1409,7 @@
     document.getElementById('rppDal').value = todayISO;
     document.getElementById('rppAl').value = todayISO;
 
-    ['dashMese', 'rcMese', 'rdMese', 'pmMese'].forEach(id => {
+    ['dashMese', 'rdMese', 'pmMese'].forEach(id => {
       if (!document.getElementById(id).value) document.getElementById(id).value = ym;
     });
     if (!document.getElementById('fDal').value) document.getElementById('fDal').value = firstDay;
@@ -1886,12 +1935,12 @@
       return `<tr>
         <td><strong>${d.nome || '-'}</strong>${d.codiceFiscale ? `<div style="font-size:11px;color:var(--muted);">${d.codiceFiscale}</div>` : ''}</td>
         <td>${d.mansione || '-'}${d.livello ? ` (${d.livello})` : ''}</td>
-        <td>${bancaIban}</td>
+        ${puo('valori') ? `<td>${bancaIban}</td>` : ''}
         <td>${d.telefono || '-'}</td>
         <td>${formatDateIT(d.dataAssunzione)}</td>
         <td>${formatDateIT(d.scadenzaContratto)}</td>
         <td><span class="badge ${stCls}">${d.stato || 'Attivo'}</span></td>
-        <td class="no-print"><button type="button" class="btn btn-outline btn-xs" onclick="caricaDipendentePerModifica('${safeId}', '${safeNome}')">✏️ Modifica</button></td>
+        <td class="no-print">${puo('valori') || !/^(ufficio|admin)$/i.test(d.ruolo || '') ? `<button type="button" class="btn btn-outline btn-xs" onclick="caricaDipendentePerModifica('${safeId}', '${safeNome}')">✏️ Modifica</button>` : ''}</td>
       </tr>`;
     }).join('') || '<tr><td colspan="8" style="text-align:center;color:var(--muted);padding:24px;">Nessun dipendente trovato</td></tr>';
 
@@ -2186,7 +2235,7 @@
     }
   }
 
-  let RC_CAL = '';
+  let RC_CAL = '', RC_TUTTE = false;
   const nomeMese = ym => new Date(ym + '-01T12:00:00').toLocaleDateString('it-IT', { month: 'long', year: 'numeric' });
   function chiudiCalCantiere() {
     document.getElementById('rcCal').style.display = 'none';
@@ -2292,13 +2341,14 @@
 
     renderBars('rcSettoriChart', Object.entries(setMap).sort((a,b) => b[1] - a[1]));
 
-    document.getElementById('tbRiepilogoCantiere').innerHTML = rows.map(r => `
+    window.CasaUI?.stampaCantiere(rows.map(r => ({ data: r.data, cantiere: r.cantiere, dipendente: r.dipendente, settore: r.settore, descrizione: r.descrizione, ore: (quote.get(r) || { ore: 0 }).ore })), cant, periodo);
+    document.getElementById('tbRiepilogoCantiere').innerHTML = (RC_TUTTE ? rows : rows.slice(0, 200)).map(r => `
       <tr>
         <td>${formatDateIT(r.data)}</td><td><strong>${r.cantiere}</strong></td><td>${r.dipendente}</td><td>${r.settore}</td>
         <td>${r.inizio || '-'} - ${r.fine || '-'}</td><td class="num"><strong>${(quote.get(r) || { ore: 0 }).ore.toFixed(2)}</strong></td>
         <td>${r.descrizione}</td>
       </tr>
-    `).join('') || '<tr><td colspan="7" style="text-align:center;color:var(--muted);padding:24px;">Nessuna lavorazione nel periodo</td></tr>';
+    `).join('') + (!RC_TUTTE && rows.length > 200 ? `<tr><td colspan="7" style="text-align:center"><button class="btn btn-outline btn-xs" onclick="RC_TUTTE = true; renderRiepilogoCantiere()">Mostra tutte le ${rows.length} righe</button></td></tr>` : '') || '<tr><td colspan="7" style="text-align:center;color:var(--muted);padding:24px;">Nessuna lavorazione nel periodo</td></tr>';
 
     if (CURRENT_TAB === 'cantiere') updatePrintMeta(`Riepilogo Cantiere: ${cant || 'Tutti i Cantieri'} · ${giorno ? formatDateIT(giorno) : formatMonthIT(mese)}`);
   }
@@ -2361,7 +2411,9 @@
     const ruoloMap = getRuoloMap();
 
     const rows = DB_DATA.rapporti.filter(r => r.data.startsWith(mese));
-    const activeDips = (DB_DATA.operai || []).map(o => o.nome).filter(Boolean).sort();
+    // La Direzione non timbra: non compare. Chi non vede i compensi trova solo il proprio mese.
+    const io = (JSON.parse(localStorage.getItem('cristiniUfficioAuth') || '{}').nome || '').toLowerCase();
+    const activeDips = (DB_DATA.operai || []).filter(o => o.ruolo !== 'Admin').map(o => o.nome).filter(n => n && (puo('valori') || n.toLowerCase() === io)).sort();
     const dips = activeDips.filter(nome => matchGruppo(ruoloMap[nome.toLowerCase()], gruppo));
 
     const map = {};
@@ -2648,11 +2700,12 @@
   function switchTab(name, title, btn) {
     CURRENT_TAB = name;
     document.getElementById('topTitle').textContent = title;
-    ['dashboard','mio','rapporti','cantiere','dipendente','presenze','correzioni','dipendenti','assenze','materiali','ddt','preventivi','ordini','fornitori','prezzi','spese','squadre','alloggi','sal','ore','relazione','offerte'].forEach(t => {
+    ['dashboard','mio','rapporti','cantiere','dipendente','presenze','correzioni','dipendenti','assenze','materiali','ddt','preventivi','ordini','fornitori','prezzi','spese','squadre','alloggi','sal','ore','relazione','offerte','chidove','veicoli'].forEach(t => {
       document.getElementById('tab-' + t).style.display = (t === name) ? 'block' : 'none';
     });
     document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
     btn.classList.add('active');
+    window.MenuUI?.aggiorna();
     renderAll();
   }
 
@@ -2663,6 +2716,8 @@
   }
 
   (async function init() {
+    // Con l'accesso già salvato si parte solo quando tutti i moduli sono caricati.
+    if (document.readyState === 'loading') await new Promise(r => document.addEventListener('DOMContentLoaded', r, { once: true }));
     const auth = localStorage.getItem('cristiniUfficioAuth');
     const cached = await loadLocalDB();
     if (auth && cached && (cached.permessi?.vista || '') === vistaSettore()) {
@@ -2697,5 +2752,6 @@
 <script src="piano.js"></script>
 <script src="extra.js"></script>
 <script src="relazione.js"></script>
+<script src="settori.js"></script>
 </body>
 </html>
